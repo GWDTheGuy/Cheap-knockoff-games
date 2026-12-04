@@ -176,6 +176,13 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
 .mtext b{color:var(--acc)}
 .optrow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
 .optrow .chip{cursor:pointer}
+.ctl-btn{margin-top:8px;cursor:pointer}
+.krow{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.krow .keys{flex:0 0 38%;display:flex;flex-wrap:wrap;gap:4px}
+.krow .kdesc{flex:1;font-size:13px;line-height:1.35;color:#dfe3ee}
+.kbd{display:inline-block;min-width:26px;padding:3px 8px;border-radius:6px;background:#242a3a;border:1px solid #4a5370;border-bottom-width:3px;font:700 12px/1.2 var(--cond);color:#fff;text-align:center}
+.howto{list-style:none;display:flex;flex-direction:column;gap:9px;font-size:13.5px;line-height:1.4;color:#dfe3ee}
+.howto b{color:var(--acc)}
 #fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:35;transition:opacity .3s}
 #rotate-hint{position:absolute;left:50%;bottom:calc(10px + var(--sb));transform:translateX(-50%);z-index:25;background:rgba(0,0,0,.7);padding:6px 12px;border-radius:8px;font-size:12px;pointer-events:none}
 @media (max-height:430px){
@@ -212,6 +219,8 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         <div class="sec"><label>Character</label><div id="arch-list" class="chips"></div><div id="arch-desc" class="hint"></div></div>
         <div class="sec"><label>Outfit color</label><div id="color-list" class="swatches"></div></div>
         <div class="sec"><label>Essen district · live OpenStreetMap</label><div id="district-list" class="cards"></div></div>
+        <div class="sec"><label>Graphics</label><div id="q-list" class="chips"></div><div id="q-desc" class="hint"></div>
+          <button id="btn-controls" class="chip ctl-btn">🎮 Controls &amp; how to play</button></div>
         <div class="sec actions">
           <div id="lobby-msg" class="hint err"></div>
           <div class="act-rows">
@@ -1010,8 +1019,12 @@ function initRenderer() {
 // The light count is part of every shader program, so it never changes with the weather (that would
 // recompile every material mid-game); only intensities do. Battery saver picks a smaller rig once.
 function setLightRig(n) { R.pool.forEach((l, i) => { l.visible = i < n; }); }
+function setShadowSize(n) {
+  const s = R.sun.shadow; if (s.mapSize.x === n) return;
+  s.mapSize.set(n, n); if (s.map) { s.map.dispose(); s.map = null; }
+}
 function setPixelRatio(pr) {
-  pr = clamp(pr, 0.75, R.maxPR);
+  pr = clamp(pr, 0.5, R.maxPR);
   if (Math.abs(pr - R.pr) < 0.01) return;
   R.pr = pr; R.renderer.setPixelRatio(pr); R.renderer.setSize(window.innerWidth, window.innerHeight, false);
 }
@@ -1155,7 +1168,7 @@ const Env = {
     const c = this.cur, sky = R.sky.material.uniforms;
     sky.uTime.value = G.time;
     // rain & lightning
-    R.rain.visible = c.rain > 0.02 && !this.interior;
+    R.rain.visible = c.rain > 0.02 && !this.interior && R.rainOK !== false;
     if (R.rain.visible) { R.rain.material.uniforms.uTime.value = G.time; R.rain.material.uniforms.uCam.value.copy(R.camera.position); R.rain.material.uniforms.uOp.value = c.rain; }
     if (c.rain > 0.5 && !this.interior && Math.random() < dt * 0.06) { this.lightning = 1; setTimeout(() => SFX.thunder(), 400 + Math.random() * 1600); }
     if (this.lightning > 0) { this.lightning = Math.max(0, this.lightning - dt * 4); const f = this.lightning > 0.5 || (this.lightning > 0.2 && this.lightning < 0.35) ? this.lightning : 0; R.hemi.intensity = c.hemiI + f * 3; sky.uHor.value.copy(c.hor).lerp(_tmpC.set(0x8090c0), f * 0.6); }
@@ -1164,7 +1177,7 @@ const Env = {
     const c = this.cur, sky = R.sky.material.uniforms, int = this.interior;
     R.sun.color.copy(c.sunCol); R.sun.intensity = int ? 0 : c.sunI;
     R.hemi.color.copy(c.hemiSky); R.hemi.groundColor.copy(c.hemiGround); R.hemi.intensity = int ? 0.55 : c.hemiI;
-    R.scene.fog.color.copy(c.fog); R.scene.fog.density = int ? 0.012 : c.fogD;
+    R.scene.fog.color.copy(c.fog); R.scene.fog.density = (int ? 0.012 : c.fogD) * (R.fogMul || 1);
     sky.uTop.value.copy(c.top); sky.uHor.value.copy(c.hor); sky.uGround.value.copy(c.ground); sky.uSunDir.value.copy(c.sunDir); sky.uSunCol.value.copy(c.sunCol);
     sky.uMoonDir.value.copy(c.sunDir); sky.uCloud.value = c.cloud; sky.uNight.value = c.night; sky.uCloudCol.value.copy(c.cloudCol);
     for (const m of MAT.roads) { m.roughness = lerp(0.93, 0.26, c.wet); m.envMapIntensity = lerp(0.35, 1.5, c.wet); m.color.setScalar(lerp(1, 0.62, c.wet)); }
@@ -4048,6 +4061,7 @@ function renderEntities(dt) {
              Polizei pursuit (cars, officers, SEK) and the 5-star wanted level
    ========================================================================= */
 const AI_CFG = { peds: 24, gangs: 9, traffic: 13, parked: 6, pedMin: 36, pedMax: 112, carMin: 75, carMax: 170, despawnChar: 155, despawnCar: 225, maxPoliceCars: 6, maxSwat: 6 };
+const AI_BASE = Object.assign({}, AI_CFG);
 const STAR_HEAT = [1, 14, 38, 75, 130];
 const NPC_DMG = 0.5;
 const SPEED_LIMIT = [27, 18, 15.5, 13, 10, 6.5, 3, 14];
@@ -6348,6 +6362,7 @@ const Input = {
       if (UI.modalOpen) return;
       if (e.code === 'KeyT') { Main.cycleWeather(); return; }
       if (e.code === 'KeyM') { SFX.toggleMute(); return; }
+      if (e.code === 'KeyK' && G.state === 'game') { if (UI.modalOpen) UI.closeModal(); else Main.controls(false); return; }
       if (e.code === 'Backquote' || e.code === 'KeyP') { G.settings.showFps = !G.settings.showFps; Store.set('settings', G.settings); return; }
     }
     const n = KEYMAP[e.code]; if (!n) return;
@@ -7002,12 +7017,76 @@ const Boot = {
     if (G.role === 'host') setTimeout(() => UI.toast('Room code ' + Net.code + ' – friends can join any time', 4.5), 3600);
     else if (this.mapSrc && /fallback/i.test(this.mapSrc)) setTimeout(() => UI.toast('Overpass offline – playing the generated Essen layout', 3.5), 3600);
     Main.prBlock = 4;
+    if (!Store.get('tutorialSeen', false)) setTimeout(() => { if (G.state === 'game' && !UI.modalOpen) { Store.set('tutorialSeen', true); Main.controls(false); } }, G.role === 'host' ? 5200 : 2500);
   },
 };
 
 /* =========================================================================
    Main: menu, weather, loop
    ========================================================================= */
+
+/* ---------- graphics presets (shadow = shadow-map size, 0 = off; rig = dynamic lights; ai = crowd scale) ---------- */
+const QUALITY = {
+  auto:    { label: 'Auto',          pr: null,  shadow: 2048, rig: 99, ai: 1,    fog: 1,    rain: true,  hint: 'Adjusts resolution on the fly to hold the frame rate. Best for most phones.' },
+  high:    { label: 'Max quality',   pr: 'max', shadow: 2048, rig: 99, ai: 1,    fog: 1,    rain: true,  hint: 'Full resolution, soft shadows and all lights. Needs a recent phone.' },
+  low:     { label: 'Low',           pr: 0.85,  shadow: 1024, rig: 2,  ai: 0.6,  fog: 1.35, rain: true,  hint: 'Lower resolution, coarser shadows, fewer lights and a smaller crowd.' },
+  potato:  { label: 'Very low',      pr: 0.6,   shadow: 0,    rig: 0,  ai: 0.35, fog: 1.8,  rain: false, hint: 'Lowest resolution, no shadows, no rain, a thin crowd and closer fog. Use on older phones.' },
+  battery: { label: 'Battery saver', pr: 1,     shadow: 0,    rig: 2,  ai: 0.8,  fog: 1,    rain: true,  hint: 'No shadows and fewer lights at normal resolution to keep the phone cool.' },
+};
+const CONTROLS = {
+  kb: [
+    [['W', 'A', 'S', 'D'], 'Move on foot, accelerate / steer in a car (arrow keys work too)'],
+    [['Mouse'], 'Look around. Click the game once to lock the mouse'],
+    [['Left click'], 'Fire (X also fires)'],
+    [['Right click'], 'Aim (C also aims)'],
+    [['Space'], 'Jump on foot, handbrake in a car'],
+    [['Shift'], 'Sprint'],
+    [['F'], 'Get in, hijack or leave a car (Enter also works)'],
+    [['Q'], 'Next weapon (the mouse wheel does the same)'],
+    [['E'], 'Act: buy in shops, save at the safe house, start missions'],
+    [['H'], 'Siren while driving a Polizei car'],
+    [['T'], 'Change time of day and weather'],
+    [['M'], 'Sound on / off'],
+    [['P'], 'Show FPS counter'],
+    [['K'], 'Open this screen'],
+    [['Esc'], 'Pause menu with graphics settings'],
+  ],
+  touch: [
+    [['Left thumb'], 'Move on foot, steer and drive in a car'],
+    [['Drag right side'], 'Look around'],
+    [['FIRE'], 'Hold to auto-aim and shoot. Keep holding and drag to fine-aim'],
+    [['JUMP'], 'Jump on foot, handbrake in a car'],
+    [['CAR'], 'Get in, hijack or leave a car'],
+    [['⟳'], 'Next weapon'],
+    [['ACT'], 'Buy in shops, save at the safe house, start missions, siren in a Polizei car'],
+    [['☀'], 'Change time of day and weather'],
+    [['🔊'], 'Sound on / off'],
+    [['☰'], 'Pause menu with graphics settings and this screen'],
+  ],
+  pad: [
+    [['Left stick'], 'Move / steer'],
+    [['Right stick'], 'Look'],
+    [['RT'], 'Fire'],
+    [['LT'], 'Aim'],
+    [['A'], 'Jump / handbrake'],
+    [['B', 'Y'], 'Get in, hijack or leave a car'],
+    [['X'], 'Act: shops, safe house, missions'],
+    [['LB', 'RB'], 'Next weapon'],
+    [['L3'], 'Sprint'],
+    [['R3'], 'Siren in a Polizei car'],
+    [['Start'], 'Pause menu'],
+  ],
+};
+const HOWTO = [
+  '<b>Get a car.</b> Walk up to any parked or passing car and use the car control (F / CAR). Hijacking a driver is allowed.',
+  '<b>Earn cash.</b> Pick up cash around the city and finish missions. The yellow markers on the minimap show where to go.',
+  '<b>Shop.</b> Walk into <b>Ruhrpott Arms</b> for guns and ammo, or a food shop for a Döner that restores health. Use ACT / E inside.',
+  '<b>Save.</b> Use ACT / E at your <b>safe house</b> to save your weapons and cash.',
+  '<b>Wanted stars.</b> Shooting people, hijacking and crashing get the Polizei after you. Stay out of sight and the stars fade.',
+  '<b>Weather.</b> Switch between Golden Hour, Crisp Noon and Neon Rainy Night any time.',
+  '<b>Friends.</b> Create a room in the lobby and share the 4-letter code or invite link. Up to 6 players share one world.',
+  '<b>Running slowly?</b> Open the pause menu and lower the graphics preset. <b>Very low</b> is the lightest.',
+];
 const Main = {
   last: 0, prSum: 0, prN: 0, prBlock: 0, fast: 0, errs: 0,
   cycleWeather() {
@@ -7025,7 +7104,8 @@ const Main = {
       const w = sec('Time & weather');
       ENV_PRESETS.forEach((e, i) => chip(w, e.icon + ' ' + e.name, Env.idx === i, () => { if (G.role === 'client') Net.sendAct({ a: 'wx', i }); else Env.set(i); G.profile.weather = i; Lobby.saveProfile(); }));
       const q = sec('Graphics');
-      [['auto', 'Auto resolution'], ['high', 'Max quality'], ['battery', 'Battery saver']].forEach(([k, l]) => chip(q, l, G.settings.quality === k, () => this.setQuality(k)));
+      Object.keys(QUALITY).forEach(k => chip(q, QUALITY[k].label, G.settings.quality === k, () => this.setQuality(k)));
+      const qh = document.createElement('div'); qh.className = 'hint'; qh.style.marginTop = '-6px'; qh.style.marginBottom = '10px'; qh.textContent = QUALITY[G.settings.quality].hint; body.insertBefore(qh, q.nextSibling);
       chip(q, G.settings.showFps ? 'Hide FPS' : 'Show FPS', G.settings.showFps, () => { G.settings.showFps = !G.settings.showFps; Store.set('settings', G.settings); });
       chip(q, G.settings.muted ? '🔇 Sound off' : '🔊 Sound on', !G.settings.muted, () => SFX.toggleMute());
       if (G.role !== 'solo') {
@@ -7042,15 +7122,61 @@ const Main = {
       UI.btn(foot, G.role === 'host' ? 'Close room & leave' : 'Leave game', 'red', () => {
         UI.modal('Leave game?', (b2, f2) => { const d = document.createElement('div'); d.className = 'mtext'; d.textContent = G.role === 'host' ? 'You are the host – leaving ends the session for everyone in the room. Unsaved progress is lost (save at the Safehouse).' : 'Unsaved progress is lost – save at the Safehouse first.'; b2.appendChild(d); UI.btn(f2, 'Cancel', '', () => UI.closeModal()); UI.btn(f2, 'Leave', 'red', () => { Net.reset(); location.reload(); }); });
       });
+      UI.btn(foot, '🎮 Controls', '', () => { UI.closeModal(true); this.controls(true); });
       UI.btn(foot, 'Resume', 'pri', () => UI.closeModal());
     });
   },
   setQuality(k) {
+    if (!QUALITY[k]) k = 'auto';
+    const Q = QUALITY[k];
     G.settings.quality = k; Store.set('settings', G.settings);
-    const shadows = k !== 'battery', rig = shadows ? R.pool.length : 2;
-    if (R.sun.castShadow !== shadows || R.pool.filter(l => l.visible).length !== rig) { R.sun.castShadow = shadows; setLightRig(rig); R.scene.traverse(o => { if (o.material) { const m = Array.isArray(o.material) ? o.material : [o.material]; m.forEach(x => { x.needsUpdate = true; }); } }); }
-    if (k === 'high') setPixelRatio(R.maxPR); else if (k === 'battery') setPixelRatio(Math.min(R.maxPR, 1)); else setPixelRatio(Math.min(R.maxPR, Math.max(R.pr, 1.25)));
+    const shadows = Q.shadow > 0, rig = Math.min(Q.rig, R.pool.length);
+    const recompile = R.sun.castShadow !== shadows || R.pool.filter(l => l.visible).length !== rig;
+    R.sun.castShadow = shadows; if (shadows) setShadowSize(Q.shadow); setLightRig(rig);
+    if (recompile) R.scene.traverse(o => { if (o.material) { const m = Array.isArray(o.material) ? o.material : [o.material]; m.forEach(x => { x.needsUpdate = true; }); } });
+    R.fogMul = Q.fog; R.rainOK = Q.rain;
+    R.scene.fog.density = (Env.interior ? 0.012 : Env.cur.fogD) * Q.fog;
+    for (const key of ['peds', 'gangs', 'traffic', 'parked']) AI_CFG[key] = Math.max(key === 'parked' ? 2 : 4, Math.round(AI_BASE[key] * Q.ai));
+    AI_CFG.maxPoliceCars = Math.max(3, Math.round(AI_BASE.maxPoliceCars * Q.ai)); AI_CFG.maxSwat = Math.max(3, Math.round(AI_BASE.maxSwat * Q.ai));
+    if (Q.pr === 'max') setPixelRatio(R.maxPR); else if (Q.pr) setPixelRatio(Math.min(R.maxPR, Q.pr)); else setPixelRatio(Math.min(R.maxPR, Math.max(R.pr, 1.25)));
     this.prBlock = 3;
+  },
+  lobbyQuality() {
+    const l = $('q-list'); if (!l) return; l.textContent = '';
+    Object.keys(QUALITY).forEach(k => {
+      const b = document.createElement('button'); b.className = 'chip' + (G.settings.quality === k ? ' on' : ''); b.textContent = QUALITY[k].label;
+      b.onclick = () => { SFX.ui(); this.setQuality(k); this.lobbyQuality(); }; l.appendChild(b);
+    });
+    $('q-desc').textContent = QUALITY[G.settings.quality].hint;
+  },
+  // Controls & how-to-play screen (keyboard / touch / gamepad / goals). fromMenu adds a Back button.
+  controls(fromMenu, tab) {
+    tab = tab || (G.touch ? 'touch' : 'kb');
+    UI.modal('Controls & how to play', (body, foot) => {
+      const tabs = document.createElement('div'); tabs.className = 'optrow'; body.appendChild(tabs);
+      const box = document.createElement('div'); body.appendChild(box);
+      const show = (t) => {
+        tabs.textContent = ''; box.textContent = '';
+        [['kb', '⌨ Keyboard'], ['touch', '👆 Touch'], ['pad', '🎮 Gamepad'], ['play', '🎯 How to play']].forEach(([k, l]) => {
+          const b = document.createElement('button'); b.className = 'chip' + (k === t ? ' on' : ''); b.textContent = l; b.onclick = () => { SFX.ui(); show(k); }; tabs.appendChild(b);
+        });
+        if (t === 'play') {
+          const ul = document.createElement('ul'); ul.className = 'howto';
+          HOWTO.forEach(x => { const li = document.createElement('li'); li.innerHTML = x; ul.appendChild(li); }); box.appendChild(ul); return;
+        }
+        const rows = CONTROLS[t];
+        rows.forEach(([keys, what]) => {
+          const r = document.createElement('div'); r.className = 'krow';
+          const k = document.createElement('div'); k.className = 'keys';
+          keys.forEach(x => { const c = document.createElement('span'); c.className = 'kbd'; c.textContent = x; k.appendChild(c); });
+          const d = document.createElement('div'); d.className = 'kdesc'; d.textContent = what;
+          r.appendChild(k); r.appendChild(d); box.appendChild(r);
+        });
+      };
+      show(tab);
+      if (fromMenu) UI.btn(foot, '← Back to menu', '', () => { UI.closeModal(true); this.menu(); });
+      UI.btn(foot, fromMenu ? 'Resume' : 'Got it', 'pri', () => UI.closeModal());
+    });
   },
   adapt(raw) {
     if (G.state !== 'game' || G.settings.quality !== 'auto') return;
@@ -7105,7 +7231,7 @@ const Main = {
   },
   boot() {
     G.settings = Object.assign(G.settings, Store.get('settings', {}) || {});
-    if (!['auto', 'high', 'battery'].includes(G.settings.quality)) G.settings.quality = 'auto';
+    if (!QUALITY[G.settings.quality]) G.settings.quality = 'auto';
     const prof = Store.get('profile', null) || {};
     G.profile = {
       name: typeof prof.name === 'string' && prof.name.trim() ? prof.name.slice(0, 16) : ruhrNick(),
@@ -7119,8 +7245,9 @@ const Main = {
     try { initRenderer(); }
     catch (e) { console.error(e); $('lobby-msg').textContent = 'WebGL is not available on this device/browser – the 3D game cannot start.'; return; }
     buildTextures(); initModels(R.scene); FX.init(R.scene); Env.init(G.profile.weather);
-    if (G.settings.quality === 'battery') { R.sun.castShadow = false; setLightRig(2); setPixelRatio(Math.min(R.maxPR, 1)); }
+    if (G.settings.quality !== 'auto') this.setQuality(G.settings.quality);
     UI.init(); HUD.init(); Input.init(); SFX.init(); Lobby.init();
+    this.lobbyQuality(); $('btn-controls').onclick = () => { SFX.ui(); this.controls(false); };
     if (typeof Peer === 'undefined') { $('btn-host').disabled = true; $('btn-join').disabled = true; Lobby.msg('PeerJS could not be loaded – multiplayer is unavailable right now. Solo works offline.'); }
     window.addEventListener('pagehide', () => { if (G.role !== 'solo') Net.reset(); });
     window.addEventListener('error', e => { if (G.state === 'lobby') Lobby.msg('Error: ' + (e.message || 'unknown')); });
