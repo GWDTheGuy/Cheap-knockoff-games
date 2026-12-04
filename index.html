@@ -220,7 +220,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         <div class="sec"><label>Outfit color</label><div id="color-list" class="swatches"></div></div>
         <div class="sec"><label>Essen district · live OpenStreetMap</label><div id="district-list" class="cards"></div></div>
         <div class="sec"><label>Graphics</label><div id="q-list" class="chips"></div><div id="q-desc" class="hint"></div>
-          <button id="btn-controls" class="chip ctl-btn">🎮 Controls &amp; how to play</button></div>
+          <button id="btn-controls" class="chip ctl-btn">🎮 Controls &amp; how to play</button> <button id="btn-fs-lobby" class="chip ctl-btn hidden">⛶ Fullscreen</button></div>
         <div class="sec actions">
           <div id="lobby-msg" class="hint err"></div>
           <div class="act-rows">
@@ -260,7 +260,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         <div id="stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
       </div>
     </div>
-    <div id="topbtns"><button id="btn-weather" title="Time / weather">☀</button><button id="btn-mute" title="Mute">🔊</button><button id="btn-menu" title="Menu">☰</button></div>
+    <div id="topbtns"><button id="btn-weather" title="Time / weather">☀</button><button id="btn-mute" title="Mute">🔊</button><button id="btn-fs" class="hidden" title="Fullscreen (G)">⛶</button><button id="btn-menu" title="Menu">☰</button></div>
     <div id="killfeed"></div>
     <div id="mission-hud" class="hidden"><div id="mh-title"></div><div id="mh-obj"></div><div id="mh-timer"></div></div>
     <div id="prompt" class="hidden"></div>
@@ -6362,6 +6362,7 @@ const Input = {
       if (UI.modalOpen) return;
       if (e.code === 'KeyT') { Main.cycleWeather(); return; }
       if (e.code === 'KeyM') { SFX.toggleMute(); return; }
+      if (e.code === 'KeyG' && Main.fsOK()) { Main.fullscreen(); return; }
       if (e.code === 'KeyK' && G.state === 'game') { if (UI.modalOpen) UI.closeModal(); else Main.controls(false); return; }
       if (e.code === 'Backquote' || e.code === 'KeyP') { G.settings.showFps = !G.settings.showFps; Store.set('settings', G.settings); return; }
     }
@@ -7047,6 +7048,7 @@ const CONTROLS = {
     [['H'], 'Siren while driving a Polizei car'],
     [['T'], 'Change time of day and weather'],
     [['M'], 'Sound on / off'],
+    [['G'], 'Fullscreen on / off (also the ⛶ button)'],
     [['P'], 'Show FPS counter'],
     [['K'], 'Open this screen'],
     [['Esc'], 'Pause menu with graphics settings'],
@@ -7107,6 +7109,7 @@ const Main = {
       Object.keys(QUALITY).forEach(k => chip(q, QUALITY[k].label, G.settings.quality === k, () => this.setQuality(k)));
       const qh = document.createElement('div'); qh.className = 'hint'; qh.style.marginTop = '-6px'; qh.style.marginBottom = '10px'; qh.textContent = QUALITY[G.settings.quality].hint; body.insertBefore(qh, q.nextSibling);
       chip(q, G.settings.showFps ? 'Hide FPS' : 'Show FPS', G.settings.showFps, () => { G.settings.showFps = !G.settings.showFps; Store.set('settings', G.settings); });
+      if (this.fsOK()) chip(q, (document.fullscreenElement || document.webkitFullscreenElement) ? '🗗 Exit fullscreen' : '⛶ Fullscreen', false, () => this.fullscreen());
       chip(q, G.settings.muted ? '🔇 Sound off' : '🔊 Sound on', !G.settings.muted, () => SFX.toggleMute());
       if (G.role !== 'solo') {
         const r = sec('Room ' + Net.code);
@@ -7140,6 +7143,21 @@ const Main = {
     AI_CFG.maxPoliceCars = Math.max(3, Math.round(AI_BASE.maxPoliceCars * Q.ai)); AI_CFG.maxSwat = Math.max(3, Math.round(AI_BASE.maxSwat * Q.ai));
     if (Q.pr === 'max') setPixelRatio(R.maxPR); else if (Q.pr) setPixelRatio(Math.min(R.maxPR, Q.pr)); else setPixelRatio(Math.min(R.maxPR, Math.max(R.pr, 1.25)));
     this.prBlock = 3;
+  },
+  fsOK() { return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !G.touch; },
+  fullscreen() {
+    const d = document, el = d.documentElement, on = d.fullscreenElement || d.webkitFullscreenElement;
+    try {
+      if (on) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+      else { const f = el.requestFullscreen || el.webkitRequestFullscreen; const p = f && f.call(el); if (p && p.catch) p.catch(() => UI.toast('The browser blocked fullscreen. Try F11.', 3)); }
+    } catch (e) { UI.toast('Fullscreen is not available here. Try F11.', 3); }
+  },
+  fsSync() {
+    const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const a = $('btn-fs'), b = $('btn-fs-lobby');
+    if (a) a.textContent = on ? '🗗' : '⛶';
+    if (b) b.textContent = on ? '🗗 Exit fullscreen' : '⛶ Fullscreen';
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
   },
   lobbyQuality() {
     const l = $('q-list'); if (!l) return; l.textContent = '';
@@ -7247,6 +7265,8 @@ const Main = {
     buildTextures(); initModels(R.scene); FX.init(R.scene); Env.init(G.profile.weather);
     if (G.settings.quality !== 'auto') this.setQuality(G.settings.quality);
     UI.init(); HUD.init(); Input.init(); SFX.init(); Lobby.init();
+    if (this.fsOK()) { for (const id of ['btn-fs', 'btn-fs-lobby']) { const b = $(id); b.classList.remove('hidden'); b.onclick = e => { e.stopPropagation(); SFX.ui(); this.fullscreen(); }; } }
+    document.addEventListener('fullscreenchange', () => this.fsSync()); document.addEventListener('webkitfullscreenchange', () => this.fsSync());
     this.lobbyQuality(); $('btn-controls').onclick = () => { SFX.ui(); this.controls(false); };
     if (typeof Peer === 'undefined') { $('btn-host').disabled = true; $('btn-join').disabled = true; Lobby.msg('PeerJS could not be loaded – multiplayer is unavailable right now. Solo works offline.'); }
     window.addEventListener('pagehide', () => { if (G.role !== 'solo') Net.reset(); });
