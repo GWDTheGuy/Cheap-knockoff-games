@@ -1309,9 +1309,9 @@ async function loadMap(id, floor = 1, seed = 1) {
   clearWorld(); const grp = WORLD.map;
   scene.fog.color.set(T.fog); scene.background.set(T.fog);
   let built = false;
-  if (shell && D.kind === 'palace') { toonify(shell, T); grp.add(shell); built = true; shellCovers(shell); }
-  else if (shell) built = buildFromKit(shell, D);
-  if (!built) buildProcedural(D);
+  if (shell && D.kind === 'palace') { toonify(shell, T); grp.add(shell); built = true; shellCovers(shell); WORLD.built = 'glb'; }
+  else if (shell) { built = buildFromKit(shell, D); WORLD.built = 'kit'; }
+  if (!built) { buildProcedural(D); WORLD.built = 'procedural'; }
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(MW * CELL, MH * CELL), noOutline(new THREE.MeshBasicMaterial({ color: T.fog }))); ceil.name = 'ceil'; ceil.rotation.x = Math.PI / 2; ceil.position.set(MW * CELL / 2, WALL_H, MH * CELL / 2); grp.add(ceil);
   buildProps(D);
   if (!WORLD.lights.length) for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffc98a, 14, 16, 1.6); scene.add(l); WORLD.lights.push(l); }
@@ -3134,7 +3134,7 @@ async function boot() {
 // debug / test hook (used for automated checks; harmless in play)
 window.PP = {
   G, SAVE: () => SAVE, NET, BV, HB, GUARDS, WORLD, PL, THREE, MODELS, MAPS, DUNGEONS,
-  travel(id, floor = 1) { return hostTravel(id, floor); }, map() { return MAPDEF && { id: MAPDEF.id, floor: MAPDEF.floor, key: WORLD.mapKey, covers: WORLD.covers.length, check: WORLD.check, gateOpen: WORLD.gateOpen, levers: WORLD.levers.length, guards: GUARDS.size, mid: [...GUARDS.values()].filter(g => g.mid).length }; }, checkWalls() { return checkWalls(); },
+  travel(id, floor = 1) { return hostTravel(id, floor); }, map() { return MAPDEF && { id: MAPDEF.id, floor: MAPDEF.floor, key: WORLD.mapKey, built: WORLD.built, covers: WORLD.covers.length, check: WORLD.check, gateOpen: WORLD.gateOpen, levers: WORLD.levers.length, guards: GUARDS.size, mid: [...GUARDS.values()].filter(g => g.mid).length }; }, checkWalls() { return checkWalls(); },
   tp(x, z) { PL.pos.set(x, 0, z); PL.cover = null; PL.dashTo = null; return [x, z]; }, cover() { const o = nearestCover(3); if (o) enterCover(o); return !!o; },
   battle(comp = ['monitor', 'inkhound'], adv = 'party', lv = 3) { const g = [...GUARDS.values()].find(q => q.alive && !q.battle); if (!g) return 'no guard'; g.x = PL.pos.x + 1; g.z = PL.pos.z; g.post.zone = { enc: [comp], lv }; hostEngage(g.id, NET.myId, adv); return 'ok'; },
   downAll() { for (const B of HB.values()) { for (const u of B.units) if (u.side === 1 && !u.dead) u.down = true; B.prompt = 'finisher'; B.extra = true; const a = B.units.find(u => u.side === 0 && !u.dead); B.phase = 0; B.active = a.id; a.acted = false; sendBattle(B, [{ t: 'allDown', u: a.id }, { t: 'turn', u: a.id, phase: 0, extra: true }]); return 'ok'; } return 'no battle'; },
