@@ -738,7 +738,7 @@ const SOCIAL_STATS = ['smarts', 'courage', 'craft', 'empathy', 'charm'];
 function newSave() {
   const party = {}; for (const k of THIEF_KEYS) { const st = thiefStats(k, 1); party[k] = { lv: 1, xp: 0, hp: st.hp, sp: st.sp, spirit: null, tactic: 'direct', bonus: {}, extra: [] }; }
   return {
-    v: 2, name: '', leader: 'ACE', party, yen: 3000, items: { tonic: 3, focus: 1, cure: 1, bead: 1, flash: 1, pick: 1, goho: 1 }, spirits: [], chests: [], cleared: {}, depth: { undertrack: 1, spire: 1 },
+    v: 2, name: '', leader: 'ACE', party, yen: 3000, items: { tonic: 3, focus: 1, cure: 1, bead: 1, flash: 1, pick: 1, goho: 1 }, spirits: [], chests: [], flags: [], cleared: {}, lastMap: 'academy', depth: { undertrack: 1, spire: 1 },
     day: 1, slot: 0, social: { smarts: 0, courage: 0, craft: 0, empathy: 0, charm: 0 }, bonds: { ACE: { rank: 1, pts: 0 }, QUEEN: { rank: 1, pts: 0 }, JACK: { rank: 1, pts: 0 }, DEUCE: { rank: 1, pts: 0 } },
     mood: { ACE: 70, QUEEN: 70, JACK: 70, DEUCE: 70 }, fatigue: { ACE: 0, QUEEN: 0, JACK: 0, DEUCE: 0 }, story: 0, heists: 0,
     settings: { vol: .8, music: true, sens: 1, invY: false, glyphs: 'auto' },
@@ -755,6 +755,9 @@ function loadSave() {
       for (const k of ['social', 'bonds', 'mood', 'fatigue', 'depth', 'cleared']) SAVE[k] = Object.assign(n[k], s[k] || {});
       for (const k of THIEF_KEYS) SAVE.party[k] = Object.assign(n.party[k], (s.party || {})[k] || {});
       if (!Array.isArray(SAVE.spirits)) SAVE.spirits = [];
+      if (!Array.isArray(SAVE.flags)) SAVE.flags = []; if (!Array.isArray(SAVE.chests)) SAVE.chests = [];
+      SAVE.chests = SAVE.chests.filter(c => typeof c === 'string').map(c => c.includes(':') ? c : 'academy:' + c); // v2.0 chest ids had no map
+      if (!MAPS[SAVE.lastMap]) SAVE.lastMap = 'academy';
       SAVE.spirits = SAVE.spirits.filter(x => SPIRITS[x]);
       for (const k of THIEF_KEYS) if (SAVE.party[k].spirit && !SPIRITS[SAVE.party[k].spirit]) SAVE.party[k].spirit = null;
     }
@@ -1054,116 +1057,389 @@ function markSprite(ch, color) {
 }
 
 // =====================================================================
-//  THE GILDED HOTEL: level layout, props, guards, stealth, exploration
+//  MAPS: Palaces (hand-made grids, visuals from Blender GLBs) and
+//  the Undertrack / the Spire (seeded floors built from a Blender kit)
+// =====================================================================
+// legend: # wall  , polished floor  . carpet/stone  E entrance  H/h Safe Room (h = rest point)
+// o pillar  s bench  x crate  (o s x are cover)  c chest  k locked chest  g Shadow post  M mid-boss
+// * light  L laser grid  w lever  G gate (opens when every lever is pulled)  B the Ruler / floor boss  T Treasure  S stairs up
+const MAPS = {
+  academy: {
+    n: 'GILDED ACADEMY', sub: 'Palace of Pride', ruler: 'headmaster', rulerLv: 6, mid: 'vice', midLv: 4, glb: 'academy.glb', music: 'explore',
+    theme: { floor: '#7a0010', floor2: '#e8e2d6', wall: '#3a0008', trim: '#c9a23a', accent: '#ffd76a', cover: '#6a4524', safe: '#1b1430', fog: 0x120206 },
+    lore: 'Headmaster Vane ranks every student by a number only he can see. In his Palace the school is a gilded court where the top of the class is crowned and everyone else is furniture.',
+    grid: [
+      '##############################',
+      '#,,,,,,,,#....s.....#,,,,,,,c#',
+      '#,*,,,,*,#.*..o...*.#,*,,,,*,#',
+      '#,,o,,o,,#.........w,,,x,,x,,#',
+      '#E,,,,,,,L...g...o..#,,,,g,,,#',
+      '#,,o,,o,,#.s........#,,x,,x,,#',
+      '#,*,,,,*,#.*..o...*.#,*,,,,*,#',
+      '#,,,,,,,,#..c.......#,,,,M,,,#',
+      '###.###.#######L#########.####',
+      '#HHHH#.......*.......*.......#',
+      '#HHHH#.o..o..o..o..o..o..o...#',
+      '#HhHH........g...........g...#',
+      '#HHHH#.o..o..o..o..o..o..o..k#',
+      '#HHHH#...*.......*.....*.....#',
+      '######L########.########G#####',
+      '#.......x..#......#,,,,,,,,,,#',
+      '#.x..x...c.#.x..x.#,*,,,,,,*,#',
+      '#....g.....#..g...#,,,o,,o,,,#',
+      '#.x....x.......c..#,,,,B,,,,,#',
+      '#...x..g...#.x..x.#,*,,,T,,*,#',
+      '#c...w...x.#......#,,,,,,,,,,#',
+      '##############################',
+    ],
+    zones: [
+      { n: 'ENTRANCE HALL', x0: 1, x1: 8, y0: 1, y1: 7, marble: true },
+      { n: 'HALL OF HONORS', x0: 10, x1: 19, y0: 1, y1: 7, enc: [['monitor'], ['monitor', 'monitor'], ['monitor', 'inkhound']], lv: 1 },
+      { n: 'GRAND AUDITORIUM', x0: 21, x1: 28, y0: 1, y1: 7, marble: true, enc: [['inkhound', 'prefect'], ['gradewraith', 'monitor']], lv: 3, look: 'gradewraith' },
+      { n: 'SAFE ROOM', x0: 1, x1: 4, y0: 9, y1: 13, safe: true },
+      { n: 'PORTRAIT CORRIDOR', x0: 6, x1: 28, y0: 9, y1: 13, enc: [['monitor', 'inkhound'], ['prefect', 'monitor'], ['inkhound', 'inkhound']], lv: 2 },
+      { n: 'ARCHIVE VAULT', x0: 1, x1: 10, y0: 15, y1: 20, enc: [['inkhound', 'prefect', 'monitor'], ['gradewraith', 'inkhound']], lv: 4 },
+      { n: 'DETENTION KITCHENS', x0: 12, x1: 17, y0: 15, y1: 20, enc: [['prefect', 'gradewraith'], ['prefect', 'prefect', 'monitor']], lv: 5 },
+      { n: 'THRONE OF PRIDE', x0: 19, x1: 28, y0: 15, y1: 20, marble: true },
+    ],
+  },
+  casino: {
+    n: 'NEON CASINO', sub: 'Palace of Greed', ruler: 'jackpot', rulerLv: 14, mid: 'pitboss', midLv: 12, glb: 'casino.glb', unlock: 'academy',
+    theme: { floor: '#0f3d2a', floor2: '#141414', wall: '#120a24', trim: '#ff2fb0', accent: '#2fffd0', cover: '#6a0d2a', safe: '#1b1430', fog: 0x0a0414 },
+    lore: 'Madame Jackpot owns the debts of half the city. Her Palace is a casino where the house never loses, because every chip on the table is somebody\'s future.',
+    grid: [
+      '##############################',
+      '#,,,,,,,#....x..x....#,,,,,,c#',
+      '#,*,,*,,#.x...*....x.#,s,,s,,#',
+      '#E,o,,o,L....g.......L,,,g,,,#',
+      '#,,,,,,,#.x..x..x..x.#,s,,s,,#',
+      '#,*,,*,,#.....*......#,,,,*,,#',
+      '#,,,,,,,#c...x..x...k#,,w,,,,#',
+      '####.##########.#######.######',
+      '#HHHH#..............*........#',
+      '#HhHH...x..x..g..x..x..x..x..#',
+      '#HHHH#.......*.....M.....*...#',
+      '######L#################L#####',
+      '#......#,,,,,,,,,,,,,#.......#',
+      '#.x..x.#,,o,,,,,,,o,,#..x..x.#',
+      '#...g..G,,,,,,,,,,,,,#...g...#',
+      '#.x..x.#,,o,,,B,,,o,,#.x..x..#',
+      '#c.....#,,,,,,T,,,,,,#......c#',
+      '#..x...#,,*,,,,,,*,,,#.x...x.#',
+      '#......###############.......#',
+      '#.x..x.w.....g.........x..k..#',
+      '#....g.......................#',
+      '##############################',
+    ],
+    zones: [
+      { n: 'LOBBY OF CHANCE', x0: 1, x1: 7, y0: 1, y1: 6, marble: true },
+      { n: 'CARD FLOOR', x0: 9, x1: 20, y0: 1, y1: 6, enc: [['chipimp', 'chipimp'], ['dealer', 'chipimp'], ['roulette']], lv: 9 },
+      { n: 'HIGH ROLLER LOUNGE', x0: 22, x1: 28, y0: 1, y1: 6, marble: true, enc: [['roulette', 'dealer'], ['slotgolem', 'chipimp']], lv: 11, look: 'dealer' },
+      { n: 'SAFE ROOM', x0: 1, x1: 4, y0: 8, y1: 10, safe: true },
+      { n: 'SLOT ALLEY', x0: 6, x1: 28, y0: 8, y1: 10, enc: [['slotgolem', 'chipimp'], ['dealer', 'roulette']], lv: 10 },
+      { n: 'COUNTING ROOM', x0: 1, x1: 6, y0: 12, y1: 20, enc: [['dealer', 'slotgolem', 'chipimp'], ['roulette', 'roulette']], lv: 12 },
+      { n: 'BACK OFFICE', x0: 7, x1: 21, y0: 19, y1: 20, enc: [['slotgolem', 'dealer']], lv: 12 },
+      { n: 'VAULT TABLE', x0: 22, x1: 28, y0: 12, y1: 20, enc: [['roulette', 'slotgolem', 'dealer'], ['slotgolem', 'slotgolem']], lv: 13 },
+      { n: 'JACKPOT STAGE', x0: 8, x1: 20, y0: 12, y1: 18, marble: true },
+    ],
+  },
+  cathedral: {
+    n: 'CLOCKWORK CATHEDRAL', sub: 'Palace of Wrath', ruler: 'archbishop', rulerLv: 24, mid: 'deacon', midLv: 21, glb: 'cathedral.glb', unlock: 'casino',
+    theme: { floor: '#2a2a33', floor2: '#c8c2b0', wall: '#1d1a22', trim: '#8fa8ff', accent: '#ffb347', cover: '#3a2a1a', safe: '#1b1430', fog: 0x06060c },
+    lore: 'Archbishop Tock believes punishment is the only clock that keeps time. In his Palace the city\'s church is a cathedral of gears, and every bell tolls for someone who stepped out of line.',
+    grid: [
+      '##############################',
+      '#,,,,,,#.......o.......#,,,,c#',
+      '#,*,,*,#.s.s.s.*.s.s.s.#,*,,,#',
+      '#E,,,,,L.......g.......L,,x,,#',
+      '#,,o,,,#.s.s.s...s.s.s.#,,,,,#',
+      '#,*,,*,#.......o.......#,*,M,#',
+      '#,,,,,,#.c...........w.#,,,,,#',
+      '###.####.###########.###.#####',
+      '#HHHH#.....x.....*.....x.....#',
+      '#HhHH...o.....o..g..o.....o..#',
+      '#HHHH#.....x.....*.....x....k#',
+      '######.###################G###',
+      '#...........#,,,,,,,,,,,,,,,,#',
+      '#.x...x..g..#,,o,,,,,,,,,,o,,#',
+      '#.....*.....#,,,,,,,,,,,,,,,,#',
+      '#.x...x...x.#,,*,,,,B,,,,*,,,#',
+      '#.....c.....#,,,,,,,,,,,,,,,,#',
+      '#.x..x..g.x.#,,o,,,,T,,,,o,,,#',
+      '#...........#,,,,,,,,,,,,,,,,#',
+      '#.c..w..x...#,,,,,,,,,,,,,,,,#',
+      '#...........#,,,,,,,,,,,,,,,,#',
+      '##############################',
+    ],
+    zones: [
+      { n: 'NARTHEX', x0: 1, x1: 6, y0: 1, y1: 6, marble: true },
+      { n: 'NAVE OF HOURS', x0: 8, x1: 22, y0: 1, y1: 6, enc: [['acolyte', 'acolyte'], ['bellhound', 'acolyte'], ['censer']], lv: 17 },
+      { n: 'BELL CHAPEL', x0: 24, x1: 28, y0: 1, y1: 6, marble: true, enc: [['censer', 'bellhound'], ['clockknight']], lv: 20, look: 'censer' },
+      { n: 'SAFE ROOM', x0: 1, x1: 4, y0: 8, y1: 10, safe: true },
+      { n: 'GEAR CLOISTER', x0: 6, x1: 28, y0: 8, y1: 10, enc: [['bellhound', 'censer'], ['clockknight', 'acolyte']], lv: 19 },
+      { n: 'CRYPT OF PENANCE', x0: 1, x1: 11, y0: 12, y1: 20, enc: [['clockknight', 'acolyte', 'bellhound'], ['censer', 'censer']], lv: 21 },
+      { n: 'THE GREAT CLOCK', x0: 13, x1: 28, y0: 12, y1: 20, marble: true },
+    ],
+  },
+};
+const PALACE_ORDER = ['academy', 'casino', 'cathedral'];
+// ---------------------------------------------------------------- seeded dungeon floors
+const DUNGEONS = {
+  undertrack: { n: 'THE UNDERTRACK', sub: 'Tunnels under the city', kit: 'kit', style: 'track', base: 2, step: 1.4, maxFloor: 24, bossEvery: 4,
+    theme: { floor: '#2b2b30', floor2: '#3a3a40', wall: '#1a1416', trim: '#e60012', accent: '#ffe600', cover: '#4a3a2a', fog: 0x070506 },
+    lore: 'Below the subway lies the Undertrack: a collective Palace made of everyone\'s small grudges. Requests from people in the city lead you to the Shadows that grew down here.',
+    tiers: [[['ratking'], ['ratking', 'monitor'], ['inkhound', 'ratking']], [['conductor', 'ratking'], ['chipimp', 'conductor'], ['roulette', 'ratking']], [['sentry', 'conductor'], ['censer', 'sentry'], ['bellhound', 'conductor', 'sentry']]] },
+  spire: { n: 'THE SPIRE', sub: 'A tower that grows every night', kit: 'kit', style: 'spire', base: 8, step: 1.8, maxFloor: 30, bossEvery: 5,
+    theme: { floor: '#1a2240', floor2: '#26305a', wall: '#0d1020', trim: '#6fe0ff', accent: '#b98cff', cover: '#202a50', fog: 0x04060e },
+    lore: 'At midnight the old clock tower downtown keeps rising. Its floors rearrange every visit, and something at the top is waiting for climbers.',
+    tiers: [[['prefect', 'gradewraith'], ['inkhound', 'prefect']], [['dealer', 'slotgolem'], ['conductor', 'roulette'], ['clockknight']], [['clockknight', 'censer'], ['sentry', 'acolyte', 'bellhound'], ['clockknight', 'sentry']]] },
+};
+function rng32(seed) { let s = (seed >>> 0) || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+function dungeonLv(id, floor) { const D = DUNGEONS[id]; return Math.round(D.base + (floor - 1) * D.step); }
+function genDungeon(id, floor, seed) {
+  const D = DUNGEONS[id], R = rng32(seed * 7919 + floor * 104729 + (id === 'spire' ? 31 : 7)), W = 28, H = 20, ri = (a, b) => a + Math.floor(R() * (b - a + 1));
+  const g = Array.from({ length: H }, () => Array(W).fill('#'));
+  const rooms = [], boss = floor % D.bossEvery === 0;
+  for (let t = 0; t < 600 && rooms.length < (boss ? 6 : 7); t++) {
+    const w = ri(4, 7), h = ri(3, 5), x = ri(1, W - w - 2), y = ri(1, H - h - 2);
+    if (rooms.some(r => x <= r.x + r.w + 1 && x + w + 1 >= r.x && y <= r.y + r.h + 1 && y + h + 1 >= r.y)) continue;
+    rooms.push({ x, y, w, h, cx: x + (w >> 1), cy: y + (h >> 1) });
+  }
+  rooms.sort((a, b) => a.cx - b.cx || a.cy - b.cy);
+  for (const r of rooms) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) g[y][x] = '.';
+  const carve = (x, y) => { if (g[y][x] === '#') g[y][x] = ','; };
+  for (let i = 1; i < rooms.length; i++) { const a = rooms[i - 1], b = rooms[i]; let x = a.cx, y = a.cy; const hFirst = R() < .5;
+    if (hFirst) { while (x !== b.cx) { carve(x, y); x += Math.sign(b.cx - x); } while (y !== b.cy) { carve(x, y); y += Math.sign(b.cy - y); } }
+    else { while (y !== b.cy) { carve(x, y); y += Math.sign(b.cy - y); } while (x !== b.cx) { carve(x, y); x += Math.sign(b.cx - x); } } }
+  const free = r => { const c = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (g[y][x] === '.' && x !== r.cx && y !== r.cy) c.push([x, y]); return c; };
+  const put = (r, ch, n) => { for (let k = 0; k < n; k++) { const f = free(r); if (!f.length) return; const [x, y] = f[Math.floor(R() * f.length)]; g[y][x] = ch; } };
+  const first = rooms[0], last = rooms[rooms.length - 1];
+  g[first.cy][first.cx] = 'E'; g[last.cy][last.cx] = 'S';
+  if (boss) { const bx = last.cx - 1 >= last.x ? last.cx - 1 : last.cx + 1; g[last.cy][bx] = 'B'; }
+  const zones = [];
+  rooms.forEach((r, i) => {
+    if (i > 0 && r !== last) { g[r.cy][r.cx] = 'g'; put(r, 'x', ri(1, 3)); if (R() < .5) put(r, 'c', 1); if (R() < .15) put(r, 'k', 1); if (r.w * r.h > 20 && R() < .4) { const f = free(r); if (f.length) { const [x, y] = f[0]; g[y][x] = 'g'; } } }
+    else if (i > 0) { put(r, boss ? 'o' : 'x', 2); if (!boss) { const f = free(r); if (f.length) { const [x, y] = f[0]; g[y][x] = 'g'; } } }
+    if (r.w >= 5 && R() < .5) put(r, '*', 1);
+    zones.push({ n: (i === 0 ? 'LANDING' : r === last ? (boss ? 'GUARDIAN\'S ROOM' : 'STAIRWELL') : D.style === 'track' ? pick2(R, ['PLATFORM', 'SIGNAL ROOM', 'SIDING', 'MAINTENANCE BAY', 'TICKET HALL']) : pick2(R, ['GALLERY', 'CLOCK LOFT', 'MIRROR HALL', 'BELL LANDING', 'ARCHIVE'])), x0: r.x, x1: r.x + r.w - 1, y0: r.y, y1: r.y + r.h - 1, enc: i === 0 ? null : D.tiers[Math.min(2, Math.floor((floor - 1) / Math.max(1, Math.floor(D.maxFloor / 3))))], lv: dungeonLv(id, floor) });
+  });
+  return { grid: g.map(r => r.join('')), zones };
+}
+function pick2(R, a) { return a[Math.floor(R() * a.length)]; }
+// one place to ask "what is this map?"
+function mapDef(id, floor, seed) {
+  if (MAPS[id]) return Object.assign({ id, floor: 0, kind: 'palace' }, MAPS[id]);
+  const D = DUNGEONS[id]; if (!D) return null; const f = genDungeon(id, floor, seed);
+  return { id, floor, seed, kind: 'dungeon', n: D.n + ' · ' + (id === 'spire' ? 'FLOOR ' + floor : 'B' + floor), sub: D.sub, theme: D.theme, grid: f.grid, zones: f.zones, lore: D.lore, boss: floor % D.bossEvery === 0 ? 'warden' : null, bossLv: dungeonLv(id, floor) + 2 };
+}
+
+// =====================================================================
+//  THE FIELD: map loading (Blender GLB shells + JS props), guards, stealth
 // =====================================================================
 const CELL = 4, WALL_H = 5;
-// # wall  , marble  . carpet  E entrance  H/h safe room (h = rest point)  o pillar  s sofa  x crate (all cover)
-// c strongbox  k locked strongbox  g guard post  * chandelier  L laser door  B the Ruler  T the Treasure
-const MAP = [
-  '##############################',
-  '#,,,,,,,,#....s.....#,,,,,,,c#',
-  '#,*,,,,*,#.*..o...*.#,*,,,,*,#',
-  '#,,o,,o,,#..........,,,x,,x,,#',
-  '#E,,,,,,,L...g...o..#,,,,g,,,#',
-  '#,,o,,o,,#.s........#,,x,,x,,#',
-  '#,*,,,,*,#.*..o...*.#,*,,,,*,#',
-  '#,,,,,,,,#..c.......#,,,,,,,,#',
-  '###.###.#######L#########.####',
-  '#HHHH#.......*.......*.......#',
-  '#HHHH#.o..o..o..o..o..o..o...#',
-  '#HhHH........g...........g...#',
-  '#HHHH#.o..o..o..o..o..o..o..k#',
-  '#HHHH#...*.......*.....*.....#',
-  '######L########.########L#####',
-  '#.......x..#......#,,,,,,,,,,#',
-  '#.x..x...c.#.x..x.#,*,,,,,,*,#',
-  '#....g.....#..g...#,,,o,,o,,,#',
-  '#.x....x.......c..#,,,,B,,,,,#',
-  '#...x..g...#.x..x.#,*,,,T,,*,#',
-  '#c.......x.#......#,,,,,,,,,,#',
-  '##############################',
-];
-const MW = MAP[0].length, MH = MAP.length;
-const ZONES = [
-  { n: 'ENTRANCE HALL', x0: 1, x1: 8, y0: 1, y1: 7, marble: true },
-  { n: 'HALL OF HONORS', x0: 10, x1: 19, y0: 1, y1: 7, enc: [['monitor'], ['monitor', 'monitor'], ['monitor', 'inkhound']], lv: 1 },
-  { n: 'GRAND AUDITORIUM', x0: 21, x1: 28, y0: 1, y1: 7, marble: true, enc: [['inkhound', 'prefect'], ['gradewraith', 'monitor']], lv: 3, look: 'gradewraith' },
-  { n: 'SAFE ROOM', x0: 1, x1: 4, y0: 9, y1: 13, safe: true },
-  { n: 'PORTRAIT CORRIDOR', x0: 6, x1: 28, y0: 9, y1: 13, enc: [['monitor', 'inkhound'], ['prefect', 'monitor'], ['inkhound', 'inkhound']], lv: 2 },
-  { n: 'ARCHIVE VAULT', x0: 1, x1: 10, y0: 15, y1: 20, enc: [['inkhound', 'prefect', 'monitor'], ['gradewraith', 'inkhound']], lv: 4 },
-  { n: 'DETENTION KITCHENS', x0: 12, x1: 17, y0: 15, y1: 20, enc: [['prefect', 'gradewraith'], ['prefect', 'prefect', 'monitor']], lv: 5 },
-  { n: 'THRONE OF PRIDE', x0: 19, x1: 28, y0: 15, y1: 20, marble: true },
-];
+// the live map: set by loadMap() from ppmaps.js (legend at the top of that file)
+let MAP = ['#'], MW = 1, MH = 1, ZONES = [], MAPDEF = null;
 const zoneAt = (cx, cy) => ZONES.find(z => cx >= z.x0 && cx <= z.x1 && cy >= z.y0 && cy <= z.y1) || null;
 const cellAt = (x, z) => { const cx = Math.floor(x / CELL), cy = Math.floor(z / CELL); return (cy >= 0 && cy < MH && cx >= 0 && cx < MW) ? MAP[cy][cx] : '#'; };
 const cc = (cx, cy) => new THREE.Vector3(cx * CELL + CELL / 2, 0, cy * CELL + CELL / 2);
-const WORLD = { obstacles: [], covers: [], chests: [], lasers: [], guardPosts: [], chandeliers: [], lights: [], save: [], boss: null, treasure: null, entrance: null, group: new THREE.Group(), guardsVis: new Map() };
-
-function buildWorld() {
-  const W = WORLD, grp = W.group; scene.add(grp);
-  const wallpaper = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#3a0008'; x.fillRect(0, 0, w, h); x.fillStyle = '#52000c'; for (let i = 0; i < 8; i++) x.fillRect(i * 32, 0, 14, h); x.strokeStyle = 'rgba(255,200,60,.35)'; x.lineWidth = 2; for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { x.beginPath(); const cx = i * 32 + 7, cy = j * 64 + 32; x.moveTo(cx, cy - 18); x.lineTo(cx + 9, cy); x.lineTo(cx, cy + 18); x.lineTo(cx - 9, cy); x.closePath(); x.stroke(); } x.fillStyle = '#1a0004'; x.fillRect(0, h - 40, w, 40); x.fillStyle = '#c9a23a'; x.fillRect(0, h - 44, w, 5); x.fillRect(0, 0, w, 4); });
-  wallpaper.wrapS = wallpaper.wrapT = THREE.RepeatWrapping;
-  const carpet = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#7a0010'; x.fillRect(0, 0, w, h); x.strokeStyle = '#c9a23a'; x.lineWidth = 3; x.strokeRect(10, 10, w - 20, h - 20); x.fillStyle = '#5a000a'; x.beginPath(); x.moveTo(128, 30); x.lineTo(226, 128); x.lineTo(128, 226); x.lineTo(30, 128); x.closePath(); x.fill(); x.strokeStyle = 'rgba(201,162,58,.7)'; x.stroke(); x.fillStyle = '#c9a23a'; x.font = 'bold 60px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('♠', 128, 132); });
-  const marble = canvasTex(256, 256, (x, w, h) => { for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { x.fillStyle = (i + j) % 2 ? '#151515' : '#e8e2d6'; x.fillRect(i * 128, j * 128, 128, 128); } x.strokeStyle = 'rgba(120,110,100,.35)'; for (let k = 0; k < 14; k++) { x.beginPath(); x.moveTo(Math.random() * w, Math.random() * h); x.bezierCurveTo(Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h); x.stroke(); } x.strokeStyle = '#c9a23a'; x.lineWidth = 2; x.strokeRect(0, 0, w, h); });
-  const safeTex = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#1b1430'; x.fillRect(0, 0, w, h); x.strokeStyle = '#3e2f6a'; x.lineWidth = 4; x.strokeRect(4, 4, w - 8, h - 8); });
-  // floors: one instanced plane per material
-  const floorGeo = new THREE.PlaneGeometry(CELL, CELL); floorGeo.rotateX(-Math.PI / 2);
-  const floors = { carpet: [], marble: [], safe: [] }, walls = [];
-  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
-    const ch = MAP[y][x]; if (ch === '#') { walls.push([x, y]); continue; }
-    const z = zoneAt(x, y); floors[ch === 'H' || ch === 'h' ? 'safe' : (z && z.marble) || ch === ',' ? 'marble' : 'carpet'].push([x, y]);
+const WORLD = { obstacles: [], covers: [], chests: [], lasers: [], guardPosts: [], chandeliers: [], lights: [], save: [], levers: [], gates: [], stairs: null, exit: null, boss: null, bossPos: null, treasure: null, entrance: null, gateOpen: true, group: new THREE.Group(), map: null, guardsVis: new Map(), shells: {}, check: null, mapKey: '', loading: null };
+const MAP_LOADER = new GLTFLoader();
+function loadShell(file) {
+  if (!WORLD.shells[file]) WORLD.shells[file] = Promise.race([MAP_LOADER.loadAsync('assets/maps/' + file), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 30000))])
+    .then(g => g.scene).catch(e => { console.warn('map shell ' + file + ' unavailable, using the built-in layout', e && e.message); delete WORLD.shells[file]; return null; });
+  return WORLD.shells[file];
+}
+// themed surfaces painted on canvases (the GLB carries UVs and flat colours; these add pattern)
+const THEME_TEX = {};
+function themeTex(T, kind) {
+  const key = kind + T.floor + T.wall + T.trim; if (THEME_TEX[key]) return THEME_TEX[key];
+  let t;
+  if (kind === 'floor') t = canvasTex(256, 256, (x, w, h) => { x.fillStyle = T.floor; x.fillRect(0, 0, w, h); x.strokeStyle = T.trim; x.lineWidth = 3; x.strokeRect(10, 10, w - 20, h - 20); x.fillStyle = 'rgba(0,0,0,.22)'; x.beginPath(); x.moveTo(128, 30); x.lineTo(226, 128); x.lineTo(128, 226); x.lineTo(30, 128); x.closePath(); x.fill(); x.globalAlpha = .55; x.stroke(); x.globalAlpha = 1; });
+  else if (kind === 'floor2') t = canvasTex(256, 256, (x, w, h) => { for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { x.fillStyle = (i + j) % 2 ? '#151515' : T.floor2; x.fillRect(i * 128, j * 128, 128, 128); } x.strokeStyle = 'rgba(120,110,100,.35)'; for (let k = 0; k < 12; k++) { x.beginPath(); x.moveTo(Math.random() * w, Math.random() * h); x.bezierCurveTo(Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h); x.stroke(); } x.strokeStyle = T.trim; x.lineWidth = 2; x.strokeRect(0, 0, w, h); });
+  else if (kind === 'wall') t = canvasTex(256, 256, (x, w, h) => { x.fillStyle = T.wall; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 8; i++) x.fillRect(i * 32, 0, 14, h); x.strokeStyle = T.trim; x.globalAlpha = .3; x.lineWidth = 2; for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { x.beginPath(); const cx = i * 32 + 7, cy = j * 64 + 32; x.moveTo(cx, cy - 16); x.lineTo(cx + 8, cy); x.lineTo(cx, cy + 16); x.lineTo(cx - 8, cy); x.closePath(); x.stroke(); } x.globalAlpha = 1; });
+  else t = canvasTex(128, 128, (x, w, h) => { x.fillStyle = T.safe || '#1b1430'; x.fillRect(0, 0, w, h); x.strokeStyle = '#3e2f6a'; x.lineWidth = 4; x.strokeRect(4, 4, w - 8, h - 8); });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; THEME_TEX[key] = t; return t;
+}
+// GLB materials -> the game's toon look; walls/floors skip the ink outline
+function toonify(root, T) {
+  if (root.userData.toon) return; root.userData.toon = true; const cache = new Map();
+  root.traverse(o => {
+    if (!o.isMesh) return; o.castShadow = o.receiveShadow = false;
+    let top = o; while (top.parent && top.parent !== root) top = top.parent; const nm = top.name || '';
+    const outline = /^(cover_|door_|throne|stair_|kit_cover|kit_pillar)/.test(nm);
+    const conv = m => {
+      const k = m.uuid + (outline ? 'o' : ''); if (cache.has(k)) return cache.get(k);
+      const base = (m.name || '').replace(/\.\d+$/, '');
+      let r;
+      if (m.emissive && m.emissive.getHex() && (m.emissiveIntensity || 1) > 0 && /glow|stair_glow/.test(base)) r = noOutline(new THREE.MeshBasicMaterial({ color: m.emissive.clone() }));
+      else if (base === 'm_floor') r = noOutline(toonMat({ map: themeTex(T, 'floor') }));
+      else if (base === 'm_floor2') r = noOutline(toonMat({ map: themeTex(T, 'floor2') }));
+      else if (base === 'm_safe') r = noOutline(toonMat({ map: themeTex(T, 'safe') }));
+      else if (base === 'm_wall') r = noOutline(toonMat({ map: themeTex(T, 'wall') }));
+      else { r = toonMat({ color: m.color ? m.color.clone() : new THREE.Color(1, 1, 1) }); if (!outline) noOutline(r); }
+      cache.set(k, r); return r;
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material);
+  });
+}
+const COVER_KIND = { o: 'pillar', s: 'sofa', x: 'crate' };
+function addCoverBox(box, ch, cx, cy) {
+  const kind = COVER_KIND[ch] || 'crate', x = (box.min.x + box.max.x) / 2, z = (box.min.z + box.max.z) / 2;
+  const o = { x, z, r: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, kind, h: box.max.y, box: { x0: box.min.x, x1: box.max.x, z0: box.min.z, z1: box.max.z }, cell: [cx, cy] };
+  WORLD.covers.push(o); WORLD.obstacles.push(o); return o;
+}
+// distance from a point to a cover's footprint (0 inside)
+function coverDist(o, x, z) { if (!o.box) return Math.max(0, Math.hypot(x - o.x, z - o.z) - o.r); const b = o.box, nx = clamp(x, b.x0, b.x1), nz = clamp(z, b.z0, b.z1); return Math.hypot(x - nx, z - nz); }
+function clearWorld() {
+  const W = WORLD;
+  if (W.map) { W.map.remove(...W.map.children.filter(o => o.userData.toon)); W.group.remove(W.map); } // cached shells are detached, not disposed
+  for (const V of W.guardsVis.values()) W.group.remove(V.C.root); W.guardsVis.clear(); GUARDS.clear();
+  for (const k of ['obstacles', 'covers', 'chests', 'lasers', 'guardPosts', 'chandeliers', 'save', 'levers', 'gates']) W[k] = [];
+  W.stairs = W.exit = W.boss = W.bossPos = W.treasure = W.entrance = null; W.gateOpen = true;
+  W.map = new THREE.Group(); W.group.add(W.map);
+}
+// the Palace or dungeon floor named by (id, floor, seed): visuals from Blender, props/AI from the grid
+async function loadMap(id, floor = 1, seed = 1) {
+  const D = mapDef(id, floor, seed); if (!D) throw new Error('no map ' + id);
+  const job = (WORLD.loading = {}); const T = D.theme;
+  const shell = D.kind === 'palace' ? await loadShell(D.glb) : await loadShell('kit.glb');
+  if (WORLD.loading !== job) return false; // a newer load won the race
+  MAPDEF = D; MAP = D.grid; MW = MAP[0].length; MH = MAP.length; ZONES = D.zones;
+  WORLD.mapKey = D.kind === 'palace' ? id : id + ':' + floor + ':' + seed;
+  clearWorld(); const grp = WORLD.map;
+  scene.fog.color.set(T.fog); scene.background.set(T.fog);
+  let built = false;
+  if (shell && D.kind === 'palace') { toonify(shell, T); grp.add(shell); built = true; shellCovers(shell); }
+  else if (shell) built = buildFromKit(shell, D);
+  if (!built) buildProcedural(D);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(MW * CELL, MH * CELL), noOutline(new THREE.MeshBasicMaterial({ color: T.fog }))); ceil.name = 'ceil'; ceil.rotation.x = Math.PI / 2; ceil.position.set(MW * CELL / 2, WALL_H, MH * CELL / 2); grp.add(ceil);
+  buildProps(D);
+  if (!WORLD.lights.length) for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffc98a, 14, 16, 1.6); scene.add(l); WORLD.lights.push(l); }
+  const lc = new THREE.Color(T.accent).lerp(new THREE.Color(0xffffff), .45); WORLD.lights.forEach(l => l.color.copy(lc)); G.lightT = 0;
+  initGuards();
+  // progress for this map
+  const C = SAVE.cleared[id] || {};
+  G.bossDone = D.kind === 'palace' ? !!C.ruler : !D.boss; G.heistDone = D.kind === 'palace' && !!C.treasure; G.bossBattle = false; G.bossPending = false;
+  if (D.kind === 'palace') { for (const c of SAVE.chests) if (c.startsWith(id + ':')) openChestLocal(c, false); for (const f of SAVE.flags) if (f.startsWith(id + ':')) pullLeverLocal(f, false); if (C.mid) killMid(); }
+  if (D.kind === 'dungeon' && floor > (SAVE.depth[id] || 1)) { SAVE.depth[id] = floor; writeSave(); }
+  WORLD.check = checkCovers(); if (WORLD.check.errors.length) console.warn('map check', WORLD.check.errors.slice(0, 5));
+  G.zone = null; return true;
+}
+function shellCovers(shell) {
+  shell.updateMatrixWorld(true);
+  if (!shell.userData.covers) {
+    const L = [];
+    for (const o of shell.children) { const m = /^cover_([osx])_/.exec(o.name || ''); if (!m) continue; const b = new THREE.Box3().setFromObject(o); const cx = Math.floor((b.min.x + b.max.x) / 2 / CELL), cy = Math.floor((b.min.z + b.max.z) / 2 / CELL); L.push([b, m[1], cx, cy]); }
+    shell.userData.covers = L;
   }
-  const fmat = { carpet: noOutline(toonMat({ map: carpet })), marble: noOutline(toonMat({ map: marble })), safe: noOutline(toonMat({ map: safeTex })) };
-  const m4 = new THREE.Matrix4();
-  for (const k in floors) { const L = floors[k]; if (!L.length) continue; const im = new THREE.InstancedMesh(floorGeo, fmat[k], L.length); L.forEach(([x, y], i) => im.setMatrixAt(i, m4.makeTranslation(x * CELL + CELL / 2, 0, y * CELL + CELL / 2))); grp.add(im); }
-  const wallGeo = new THREE.BoxGeometry(CELL, WALL_H, CELL); wallGeo.translate(0, WALL_H / 2, 0);
-  const wim = new THREE.InstancedMesh(wallGeo, noOutline(toonMat({ map: wallpaper })), walls.length);
-  walls.forEach(([x, y], i) => wim.setMatrixAt(i, m4.makeTranslation(x * CELL + CELL / 2, 0, y * CELL + CELL / 2))); grp.add(wim);
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(MW * CELL, MH * CELL), noOutline(new THREE.MeshBasicMaterial({ color: 0x120206 }))); ceil.rotation.x = Math.PI / 2; ceil.position.set(MW * CELL / 2, WALL_H, MH * CELL / 2); grp.add(ceil);
-  // props
-  const pillarM = toonMat({ color: 0xe8dcc4 }), goldM = toonMat({ color: 0xd8a72c, emissive: 0x3a2400 }), sofaM = toonMat({ color: 0x8a0014 }), crateM = toonMat({ color: 0x6a4524 }), darkM = toonMat({ color: 0x1a1a1a });
-  const addObs = (x, z, r, kind, h = 2) => { W.obstacles.push({ x, z, r, kind }); W.covers.push({ x, z, r, kind, h }); };
-  let chestId = 0, gid = 0, lid = 0;
+  for (const [b, ch, cx, cy] of shell.userData.covers) addCoverBox(b, ch, cx, cy);
+}
+// a dungeon floor: Blender kit pieces laid out with instancing
+function buildFromKit(kit, D) {
+  const st = DUNGEONS[D.id].style, grp = WORLD.map; toonify(kit, D.theme); kit.updateMatrixWorld(true);
+  const cache = kit.userData.pieces || (kit.userData.pieces = {});
+  const piece = name => { if (name in cache) return cache[name]; const P = kit.getObjectByName(name); if (!P) return (cache[name] = null); const inv = P.matrixWorld.clone().invert(), parts = []; P.traverse(o => { if (o.isMesh) parts.push({ geo: o.geometry.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)), mat: o.material }); }); const box = new THREE.Box3(); parts.forEach(p => { p.geo.computeBoundingBox(); box.union(p.geo.boundingBox); }); return (cache[name] = { parts, box }); };
+  const pf = piece('kit_floor_' + st), pw = piece('kit_wall_' + st), pc = piece('kit_cover_' + st), pp = piece('kit_pillar_' + st), ps = piece('stair_kit');
+  if (!pf || !pw || !pc || !pp) return false;
+  const lists = new Map([[pf, []], [pw, []], [pc, []], [pp, []]]), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
+  const near = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const r = MAP[y + dy]; if (r && r[x + dx] && r[x + dx] !== '#') return true; } return false; };
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
     const ch = MAP[y][x], p = cc(x, y);
-    if (ch === 'o') { const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(.55, .65, WALL_H, 14), pillarM); c.position.y = WALL_H / 2; g.add(c); for (const yy of [.15, WALL_H - .15]) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.5, .3, 1.5), goldM); b.position.y = yy; g.add(b); } g.position.copy(p); grp.add(g); addObs(p.x, p.z, .75, 'pillar', WALL_H); }
-    if (ch === 's') { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(2.6, .55, 1.1), sofaM); b.position.y = .45; g.add(b); const bk = new THREE.Mesh(new THREE.BoxGeometry(2.6, .9, .3), sofaM); bk.position.set(0, .9, -.4); g.add(bk); for (const sx of [-1.3, 1.3]) { const a = new THREE.Mesh(new THREE.BoxGeometry(.3, .75, 1.1), sofaM); a.position.set(sx, .6, 0); g.add(a); } g.position.copy(p); g.rotation.y = (x + y) % 2 ? 0 : Math.PI; grp.add(g); addObs(p.x, p.z, 1.25, 'sofa', 1.2); }
-    if (ch === 'x') { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.3, 1.5), crateM); b.position.y = .65; g.add(b); const t = new THREE.Mesh(new THREE.BoxGeometry(1.1, .5, 1.1), darkM); t.position.y = 1.55; g.add(t); g.position.copy(p); g.rotation.y = (x * 7 + y) % 3 * .4; grp.add(g); addObs(p.x, p.z, 1, 'crate', 1.8); }
-    if (ch === 'c' || ch === 'k') {
-      const g = new THREE.Group(), base = new THREE.Mesh(new THREE.BoxGeometry(1.1, .6, .7), ch === 'k' ? toonMat({ color: 0x2a2f38 }) : toonMat({ color: 0x8a0014 })); base.position.y = .3; g.add(base);
-      const lid = new THREE.Mesh(new THREE.BoxGeometry(1.12, .22, .72), goldM); lid.position.set(0, .7, 0); g.add(lid); const lk = new THREE.Mesh(new THREE.BoxGeometry(.16, .2, .05), goldM); lk.position.set(0, .45, .37); g.add(lk);
-      g.position.copy(p); grp.add(g); W.chests.push({ id: 'c' + (chestId++), x: p.x, z: p.z, locked: ch === 'k', g, lid, open: false }); W.obstacles.push({ x: p.x, z: p.z, r: .6, kind: 'chest' });
+    if (ch === '#') { if (near(x, y)) lists.get(pw).push(m4.clone().makeTranslation(p.x, 0, p.z)); continue; }
+    lists.get(pf).push(m4.clone().makeTranslation(p.x, 0, p.z));
+    if (ch === 'o' || ch === 's' || ch === 'x') {
+      const P = ch === 'o' ? pp : pc, rot = ((x * 7 + y * 3) % 4) * Math.PI / 2, M = new THREE.Matrix4().compose(p, q.setFromAxisAngle(up, rot), one);
+      lists.get(P).push(M); addCoverBox(P.box.clone().applyMatrix4(M), ch, x, y);
     }
-    if (ch === 'g') { const z = zoneAt(x, y); W.guardPosts.push({ id: 'g' + (gid++), cx: x, cy: y, zone: z }); }
-    if (ch === '*') { const g = new THREE.Group(); const ring = new THREE.Mesh(new THREE.TorusGeometry(.9, .07, 6, 20), goldM); ring.rotation.x = Math.PI / 2; g.add(ring); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const d = new THREE.Mesh(new THREE.OctahedronGeometry(.12), noOutline(new THREE.MeshBasicMaterial({ color: 0xfff0b0 }))); d.position.set(Math.cos(a) * .9, -.25, Math.sin(a) * .9); g.add(d); } const bulb = new THREE.Mesh(new THREE.SphereGeometry(.3, 10, 8), noOutline(new THREE.MeshBasicMaterial({ color: 0xffe6a0 }))); bulb.position.y = -.1; g.add(bulb); const ch2 = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.2), goldM); ch2.position.y = .6; g.add(ch2); g.position.set(p.x, WALL_H - 1.2, p.z); grp.add(g); W.chandeliers.push(g.position.clone()); }
+    if (ch === 'S' && ps) { const g = new THREE.Group(); g.name = 'stair_kit'; ps.parts.forEach(pt => g.add(new THREE.Mesh(pt.geo, pt.mat))); g.position.copy(p); grp.add(g); }
+  }
+  for (const [P, L] of lists) { if (!L.length) continue; for (const pt of P.parts) { const im = new THREE.InstancedMesh(pt.geo, pt.mat, L.length); L.forEach((M, i) => im.setMatrixAt(i, M)); im.computeBoundingSphere(); grp.add(im); } }
+  return true;
+}
+// last resort (no GLB): flat floors, box walls and box cover
+function buildProcedural(D) {
+  const T = D.theme, grp = WORLD.map, m4 = new THREE.Matrix4();
+  const floorGeo = new THREE.PlaneGeometry(CELL, CELL); floorGeo.rotateX(-Math.PI / 2);
+  const wallGeo = new THREE.BoxGeometry(CELL, WALL_H, CELL); wallGeo.translate(0, WALL_H / 2, 0);
+  const fl = [], wl = [];
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) (MAP[y][x] === '#' ? wl : fl).push([x, y]);
+  const inst = (geo, mat, L) => { const im = new THREE.InstancedMesh(geo, mat, L.length); L.forEach(([x, y], i) => im.setMatrixAt(i, m4.makeTranslation(x * CELL + CELL / 2, 0, y * CELL + CELL / 2))); grp.add(im); };
+  inst(floorGeo, noOutline(toonMat({ map: themeTex(T, 'floor') })), fl); inst(wallGeo, noOutline(toonMat({ map: themeTex(T, 'wall') })), wl);
+  const cm = toonMat({ color: new THREE.Color(T.cover) });
+  for (const [x, y] of fl) { const ch = MAP[y][x]; if (!COVER_KIND[ch]) continue; const p = cc(x, y), s = ch === 'o' ? [1.3, WALL_H, 1.3] : ch === 's' ? [2.6, 1.3, 1.1] : [1.5, 1.7, 1.5]; const m = new THREE.Mesh(new THREE.BoxGeometry(...s), cm); m.position.set(p.x, s[1] / 2, p.z); grp.add(m); addCoverBox(new THREE.Box3().setFromObject(m), ch, x, y); }
+}
+// interactive props are always built here, so they work with any shell
+function buildProps(D) {
+  const W = WORLD, grp = W.map, T = D.theme;
+  const goldM = toonMat({ color: new THREE.Color(T.trim), emissive: 0x2a1a00 }), darkM = toonMat({ color: 0x1a1a1a });
+  const glowM = noOutline(new THREE.MeshBasicMaterial({ color: new THREE.Color(T.accent) }));
+  let chestId = 0, gid = 0, lid = 0, lev = 0;
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+    const ch = MAP[y][x], p = cc(x, y);
+    if (ch === 'c' || ch === 'k') {
+      const g = new THREE.Group(), base = new THREE.Mesh(new THREE.BoxGeometry(1.1, .6, .7), toonMat({ color: ch === 'k' ? 0x2a2f38 : new THREE.Color(T.cover) })); base.position.y = .3; g.add(base);
+      const lid2 = new THREE.Mesh(new THREE.BoxGeometry(1.12, .22, .72), goldM); lid2.position.set(0, .7, 0); g.add(lid2); const lk = new THREE.Mesh(new THREE.BoxGeometry(.16, .2, .05), goldM); lk.position.set(0, .45, .37); g.add(lk);
+      g.position.copy(p); grp.add(g); W.chests.push({ id: W.mapKey + ':c' + (chestId++), x: p.x, z: p.z, locked: ch === 'k', g, lid: lid2, open: false }); W.obstacles.push({ x: p.x, z: p.z, r: .6, kind: 'chest' });
+    }
+    if (ch === 'g' || ch === 'M') { const z = zoneAt(x, y); W.guardPosts.push({ id: 'g' + (gid++), cx: x, cy: y, zone: z, mid: ch === 'M' }); }
+    if (ch === '*') {
+      const g = new THREE.Group();
+      if (D.kind === 'palace') { const ring = new THREE.Mesh(new THREE.TorusGeometry(.9, .07, 6, 20), goldM); ring.rotation.x = Math.PI / 2; g.add(ring); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const d = new THREE.Mesh(new THREE.OctahedronGeometry(.12), glowM); d.position.set(Math.cos(a) * .9, -.25, Math.sin(a) * .9); g.add(d); } }
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(.3, 10, 8), noOutline(new THREE.MeshBasicMaterial({ color: 0xfff0c0 }))); bulb.position.y = -.1; g.add(bulb); const ch2 = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.2), darkM); ch2.position.y = .6; g.add(ch2);
+      g.position.set(p.x, WALL_H - 1.2, p.z); grp.add(g); W.chandeliers.push(g.position.clone());
+    }
     if (ch === 'L') {
-      const ns = MAP[y][x - 1] === '#' && MAP[y][x + 1] === '#'; // passage runs north-south -> beams span x
-      const g = new THREE.Group(), beams = [];
+      const ns = MAP[y][x - 1] === '#' && MAP[y][x + 1] === '#'; const g = new THREE.Group(), beams = [];
       for (const hh of [.35, .85, 1.35]) { const b = new THREE.Mesh(new THREE.BoxGeometry(ns ? CELL : .05, .05, ns ? .05 : CELL), noOutline(new THREE.MeshBasicMaterial({ color: 0xff1020, transparent: true, opacity: .9 }))); b.position.y = hh; g.add(b); beams.push(b); }
       for (const s of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(.18, 1.7, .18), darkM); post.position.set(ns ? s * (CELL / 2 - .1) : 0, .85, ns ? 0 : s * (CELL / 2 - .1)); g.add(post); }
       g.position.copy(p); grp.add(g); W.lasers.push({ id: lid++, x: p.x, z: p.z, ns, g, beams, phase: lid * 1.37, on: true });
     }
-    if (ch === 'h') { const g = new THREE.Group(); const t = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, .1, 20), toonMat({ color: 0x0d4a2a })); t.position.y = .85; g.add(t); const leg = new THREE.Mesh(new THREE.CylinderGeometry(.12, .3, .85), darkM); leg.position.y = .42; g.add(leg); const card = new THREE.Mesh(new THREE.PlaneGeometry(.7, 1), noOutline(new THREE.MeshBasicMaterial({ map: canvasTex(70, 100, (c2) => { c2.fillStyle = '#fff'; c2.fillRect(0, 0, 70, 100); c2.fillStyle = '#e60012'; c2.font = 'bold 60px serif'; c2.textAlign = 'center'; c2.fillText('♥', 35, 70); }), side: THREE.DoubleSide }))); card.position.y = 1.8; card.name = 'spin'; g.add(card); g.position.copy(p); grp.add(g); W.save.push({ x: p.x, z: p.z, g, card }); W.obstacles.push({ x: p.x, z: p.z, r: 1, kind: 'table' }); }
-    if (ch === 'E') W.entrance = p.clone();
+    if (ch === 'h') { const g = new THREE.Group(); const t = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, .1, 20), toonMat({ color: 0x0d4a2a })); t.position.y = .85; g.add(t); const leg = new THREE.Mesh(new THREE.CylinderGeometry(.12, .3, .85), darkM); leg.position.y = .42; g.add(leg); const card = new THREE.Mesh(new THREE.PlaneGeometry(.7, 1), noOutline(new THREE.MeshBasicMaterial({ map: canvasTex(70, 100, (c2) => { c2.fillStyle = '#fff'; c2.fillRect(0, 0, 70, 100); c2.fillStyle = '#e60012'; c2.font = 'bold 60px serif'; c2.textAlign = 'center'; c2.fillText('♥', 35, 70); }), side: THREE.DoubleSide }))); card.position.y = 1.8; g.add(card); g.position.copy(p); grp.add(g); W.save.push({ x: p.x, z: p.z, g, card }); W.obstacles.push({ x: p.x, z: p.z, r: 1, kind: 'table' }); }
+    if (ch === 'w') { // lever on a post
+      const g = new THREE.Group(), base = new THREE.Mesh(new THREE.BoxGeometry(.7, 1.1, .5), darkM); base.position.y = .55; g.add(base);
+      const arm = new THREE.Group(), stick = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .9), goldM); stick.position.y = .45; arm.add(stick); const knob = new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 6), noOutline(new THREE.MeshBasicMaterial({ color: 0xff2020 }))); knob.position.y = .9; arm.add(knob);
+      arm.position.y = 1.1; arm.rotation.x = -.7; g.add(arm); g.position.copy(p); grp.add(g); W.levers.push({ id: W.mapKey + ':w' + (lev++), x: p.x, z: p.z, g, arm, knob, pulled: false }); W.obstacles.push({ x: p.x, z: p.z, r: .5, kind: 'lever' });
+    }
+    if (ch === 'G') { // portcullis: closed until every lever is pulled
+      const ns = MAP[y][x - 1] === '#' && MAP[y][x + 1] === '#', g = new THREE.Group();
+      for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.12, WALL_H, .12), goldM); const o = -CELL / 2 + .3 + i * (CELL - .6) / 6; b.position.set(ns ? o : 0, WALL_H / 2, ns ? 0 : o); g.add(b); }
+      for (const hh of [.6, 2.2, 3.8]) { const b = new THREE.Mesh(new THREE.BoxGeometry(ns ? CELL : .1, .12, ns ? .1 : CELL), goldM); b.position.y = hh; g.add(b); }
+      g.position.copy(p); grp.add(g); W.gates.push({ x: p.x, z: p.z, g, cx: x, cy: y });
+    }
+    if (ch === 'E') { W.entrance = p.clone(); W.exit = { x: p.x, z: p.z }; const sig = new THREE.Mesh(new THREE.TorusGeometry(1.1, .1, 6, 28), glowM); sig.rotation.x = Math.PI / 2; sig.position.set(p.x, .08, p.z); sig.name = 'spin'; grp.add(sig); W.exit.g = sig; }
+    if (ch === 'S') { W.stairs = { x: p.x, z: p.z }; if (!grp.getObjectByName('stair_kit')) { const g = new THREE.Mesh(new THREE.BoxGeometry(2.4, .2, 2.4), glowM); g.position.set(p.x, .1, p.z); grp.add(g); } }
     if (ch === 'B') W.bossPos = p.clone();
-    if (ch === 'T') { const g = new THREE.Group(); const ped = new THREE.Mesh(new THREE.CylinderGeometry(.6, .8, 1.1, 8), toonMat({ color: 0x111111 })); ped.position.y = .55; g.add(ped); const sh = new THREE.Shape(); sh.moveTo(-.6, .1); sh.quadraticCurveTo(-.5, .4, -.15, .3); sh.quadraticCurveTo(0, .2, .15, .3); sh.quadraticCurveTo(.5, .4, .6, .1); sh.quadraticCurveTo(.4, -.35, .05, -.2); sh.lineTo(-.05, -.2); sh.quadraticCurveTo(-.4, -.35, -.6, .1); for (const s of [-1, 1]) { const ho = new THREE.Path(); ho.absellipse(s * .27, .05, .12, .08, 0, 7, false, 0); sh.holes.push(ho); } const mk = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .06, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 1 }), toonMat({ color: 0xe60012, emissive: 0x500006 })); mk.position.y = 1.7; mk.name = 'spin'; g.add(mk); g.position.copy(p); grp.add(g); W.treasure = { x: p.x, z: p.z, g, mask: mk }; W.obstacles.push({ x: p.x, z: p.z, r: .8, kind: 'ped' }); }
+    if (ch === 'T') { const g = new THREE.Group(); const ped = new THREE.Mesh(new THREE.CylinderGeometry(.6, .8, 1.1, 8), toonMat({ color: 0x111111 })); ped.position.y = .55; g.add(ped); const sh = new THREE.Shape(); sh.moveTo(-.6, .1); sh.quadraticCurveTo(-.5, .4, -.15, .3); sh.quadraticCurveTo(0, .2, .15, .3); sh.quadraticCurveTo(.5, .4, .6, .1); sh.quadraticCurveTo(.4, -.35, .05, -.2); sh.lineTo(-.05, -.2); sh.quadraticCurveTo(-.4, -.35, -.6, .1); for (const s of [-1, 1]) { const ho = new THREE.Path(); ho.absellipse(s * .27, .05, .12, .08, 0, 7, false, 0); sh.holes.push(ho); } const mk = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .06, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 1 }), toonMat({ color: 0xe60012, emissive: 0x500006 })); mk.position.y = 1.7; g.add(mk); g.position.copy(p); grp.add(g); W.treasure = { x: p.x, z: p.z, g, mask: mk }; W.obstacles.push({ x: p.x, z: p.z, r: .8, kind: 'ped' }); }
   }
-  // paintings along the gallery & hall walls
-  const paint = (x, z, ry) => { const c = canvasTex(96, 128, (q, w, h) => { q.fillStyle = '#c9a23a'; q.fillRect(0, 0, w, h); q.fillStyle = `hsl(${Math.random() * 360},40%,25%)`; q.fillRect(8, 8, w - 16, h - 16); for (let i = 0; i < 6; i++) { q.fillStyle = `hsla(${Math.random() * 60},80%,${30 + Math.random() * 40}%,.8)`; q.beginPath(); q.arc(8 + Math.random() * 80, 8 + Math.random() * 112, 6 + Math.random() * 22, 0, 7); q.fill(); } q.fillStyle = '#000'; q.beginPath(); q.ellipse(48, 52, 18, 24, 0, 0, 7); q.fill(); }); const m = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.9), noOutline(new THREE.MeshBasicMaterial({ map: c }))); m.position.set(x, 2.6, z); m.rotation.y = ry; grp.add(m); };
-  for (let x = 6; x <= 28; x += 3) { if (MAP[8][x] === '#') paint(x * CELL + 2, 9 * CELL + .02, 0); if (MAP[14][x] === '#') paint(x * CELL + 2, 14 * CELL - .02, Math.PI); }
-  // pooled chandelier lights
-  for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffc98a, 14, 16, 1.6); scene.add(l); W.lights.push(l); }
-  // the Ruler waits on the throne
-  if (W.bossPos) { const B = makeChar('foe', 'headmaster'); B.root.position.copy(W.bossPos); B.root.rotation.y = Math.PI; grp.add(B.root); W.boss = B; const aura = auraMesh(0xffb000, 2.2); B.root.add(aura); }
+  W.gateOpen = !W.gates.length || !W.levers.length;
+  // the Ruler (or floor boss) waits in its room
+  const bossKey = D.kind === 'palace' ? D.ruler : D.boss;
+  if (W.bossPos && bossKey && FOES[bossKey]) { const B = makeChar('foe', bossKey); B.root.position.copy(W.bossPos); B.root.rotation.y = Math.PI; grp.add(B.root); W.boss = B; B.root.add(auraMesh(0xffb000, 2.2)); }
+}
+function checkCovers() {
+  const errors = [];
+  for (const o of WORLD.covers) { const cx = Math.floor(o.x / CELL), cy = Math.floor(o.z / CELL); if (!COVER_KIND[(MAP[cy] || '')[cx]]) errors.push('cover off its cell at ' + cx + ',' + cy); }
+  let want = 0; for (const r of MAP) for (const c of r) if (COVER_KIND[c]) want++;
+  if (want !== WORLD.covers.length) errors.push('cover count ' + WORLD.covers.length + ' / grid ' + want);
+  return { covers: WORLD.covers.length, errors };
+}
+// slower check, run by the test hook: every wall cell next to the floor has geometry over it
+function checkWalls() {
+  const ray = new THREE.Raycaster(), meshes = []; WORLD.map.traverse(o => { if ((o.isMesh || o.isInstancedMesh) && o.name !== 'ceil') meshes.push(o); }); WORLD.map.updateMatrixWorld(true);
+  let n = 0, miss = []; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+    if (MAP[y][x] !== '#') continue; if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => (MAP[y + dy] || '')[x + dx] && MAP[y + dy][x + dx] !== '#')) continue;
+    n++; const p = cc(x, y); ray.set(new THREE.Vector3(p.x, WALL_H + 2, p.z), new THREE.Vector3(0, -1, 0)); ray.far = 3; ray.near = 0; // must land on a wall top
+    const h = ray.intersectObjects(meshes, false); if (!h.length) miss.push(x + ',' + y);
+  }
+  return { walls: n, missing: miss };
 }
 function auraMesh(color, r = 1) {
   const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24), noOutline(new THREE.MeshBasicMaterial({ map: SPRITE_TEX, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
   m.rotation.x = -Math.PI / 2; m.position.y = .03; m.name = 'aura'; return m;
 }
 // ---------------------------------------------------------------- collision & sight
-function blockedCell(ch) { return ch === '#'; }
+function blockedCell(ch) { return ch === '#' || (ch === 'G' && !WORLD.gateOpen); }
 function collide(p, r = .38) {
-  // grid walls
   for (let i = 0; i < 2; i++) {
     const cx = Math.floor(p.x / CELL), cy = Math.floor(p.z / CELL);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
@@ -1171,64 +1447,96 @@ function collide(p, r = .38) {
       const nx = clamp(p.x, gx * CELL, gx * CELL + CELL), nz = clamp(p.z, gy * CELL, gy * CELL + CELL), ddx = p.x - nx, ddz = p.z - nz, d = Math.hypot(ddx, ddz);
       if (d < r) { if (d > 1e-5) { p.x = nx + ddx / d * r; p.z = nz + ddz / d * r; } else { p.x += r; } }
     }
-    for (const o of WORLD.obstacles) { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), m = o.r + r; if (d < m && d > 1e-5) { p.x = o.x + dx / d * m; p.z = o.z + dz / d * m; } }
+    for (const o of WORLD.obstacles) {
+      if (o.box) {
+        const b = o.box, nx = clamp(p.x, b.x0, b.x1), nz = clamp(p.z, b.z0, b.z1), dx = p.x - nx, dz = p.z - nz, d = Math.hypot(dx, dz);
+        if (d >= r) continue;
+        if (d > 1e-5) { p.x = nx + dx / d * r; p.z = nz + dz / d * r; }
+        else { const e = [[p.x - b.x0, 'x', b.x0 - r], [b.x1 - p.x, 'x', b.x1 + r], [p.z - b.z0, 'z', b.z0 - r], [b.z1 - p.z, 'z', b.z1 + r]].sort((a, c) => a[0] - c[0])[0]; p[e[1]] = e[2]; }
+        continue;
+      }
+      const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), m = o.r + r; if (d < m && d > 1e-5) { p.x = o.x + dx / d * m; p.z = o.z + dz / d * m; }
+    }
   }
 }
-function lineOfSight(ax, az, bx, bz) {
+// slab test: does the segment cross the box (shrunk by pad)?
+function segBox(ax, az, bx, bz, b, pad) {
+  let t0 = 0, t1 = 1;
+  for (const [a, d, lo, hi] of [[ax, bx - ax, b.x0 + pad, b.x1 - pad], [az, bz - az, b.z0 + pad, b.z1 - pad]]) {
+    if (Math.abs(d) < 1e-9) { if (a < lo || a > hi) return false; continue; }
+    let u0 = (lo - a) / d, u1 = (hi - a) / d; if (u0 > u1) { const s = u0; u0 = u1; u1 = s; }
+    t0 = Math.max(t0, u0); t1 = Math.min(t1, u1); if (t0 > t1) return false;
+  }
+  return true;
+}
+// can a Shadow at a see a target at b? Walls, closed gates and pillars always block;
+// low = the target is crouched in cover, so every piece of cover blocks too
+function lineOfSight(ax, az, bx, bz, low, skip) {
   const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / .4);
-  for (let i = 1; i < n; i++) { const t = i / n, x = lerp(ax, bx, t), z = lerp(az, bz, t); if (blockedCell(cellAt(x, z))) return false; for (const o of WORLD.covers) if (o.kind === 'pillar' && Math.hypot(x - o.x, z - o.z) < o.r * .9) return false; }
+  for (let i = 1; i < n; i++) { const t = i / n; if (blockedCell(cellAt(lerp(ax, bx, t), lerp(az, bz, t)))) return false; }
+  for (const o of WORLD.covers) { if (o === skip || (o.kind !== 'pillar' && !low)) continue; if (o.box && segBox(ax, az, bx, bz, o.box, .06)) return false; }
   return true;
 }
 function laserOn(L, t) { return ((t + L.phase) % 4.6) < 2.7; }
 // ---------------------------------------------------------------- guards (simulated by the host, drawn everywhere)
 const GUARDS = new Map();
+const SIGHT = 12, FOV = .95;
 function initGuards() {
+  const C = (MAPDEF && SAVE.cleared[MAPDEF.id]) || {};
   for (const gp of WORLD.guardPosts) {
     const p = cc(gp.cx, gp.cy), wps = [p.clone()];
-    for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { let k = 0; while (k < 3) { const ch = MAP[gp.cy + dy * (k + 1)] && MAP[gp.cy + dy * (k + 1)][gp.cx + dx * (k + 1)]; if (!ch || '#osxck hHLTB'.includes(ch)) break; k++; } if (k >= 2) wps.push(cc(gp.cx + dx * k, gp.cy + dy * k)); }
+    if (!gp.mid) for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { let k = 0; while (k < 3) { const ch = MAP[gp.cy + dy * (k + 1)] && MAP[gp.cy + dy * (k + 1)][gp.cx + dx * (k + 1)]; if (!ch || '#osxck hHLTBwGMSE'.includes(ch)) break; k++; } if (k >= 2) wps.push(cc(gp.cx + dx * k, gp.cy + dy * k)); }
     const route = []; for (let i = 1; i < wps.length; i++) route.push(wps[0], wps[i]); if (!route.length) route.push(wps[0]);
-    GUARDS.set(gp.id, { id: gp.id, post: gp, x: p.x, z: p.z, ry: 0, route, wi: 0, state: 'patrol', meter: 0, target: null, lost: 0, alive: true, respawn: 0, look: (gp.zone && gp.zone.look) || 'monitor', wait: rand(0, 2), anim: 'walk', battle: false });
+    const z = gp.zone, look = gp.mid ? MAPDEF.mid : (z && (z.look || (z.enc && z.enc[0][0]))) || 'monitor';
+    const g = { id: gp.id, post: gp, mid: !!gp.mid, x: p.x, z: p.z, ry: rand(-3, 3), route, wi: 0, state: 'patrol', meter: 0, target: null, lost: 0, alive: true, respawn: 0, look: FOES[look] ? look : 'monitor', wait: rand(0, 2), anim: 'walk', battle: false };
+    if (g.mid && C.mid) { g.alive = false; g.respawn = Infinity; }
+    GUARDS.set(gp.id, g);
   }
+}
+const CONE_TEX = canvasTex(128, 128, (x, w, h) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.75, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+const CONE_COL = { patrol: [0x5fb8ff, .42], return: [0x5fb8ff, .42], sus: [0xffd000, .5], chase: [0xff5030, .6], stun: [0x5fb8ff, .1] };
+function coneMesh() {
+  const geo = new THREE.CircleGeometry(SIGHT, 28, -Math.PI / 2 - FOV, FOV * 2); geo.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(geo, noOutline(new THREE.MeshBasicMaterial({ map: CONE_TEX, color: 0x8fd0ff, transparent: true, opacity: .32, depthWrite: false, blending: THREE.AdditiveBlending }))); m.position.y = .06; m.renderOrder = 2; m.name = 'cone'; return m;
 }
 function guardVisual(g) {
   let V = WORLD.guardsVis.get(g.id);
-  if (!V) { const C = makeChar('foe', g.look); C.root.add(auraMesh(0xff0018, 1.3)); const mk = markSprite('?', '#ffe600'); mk.position.y = C.h + .5; mk.visible = false; C.root.add(mk); WORLD.group.add(C.root); V = { C, mk, x: g.x, z: g.z, ry: g.ry, anim: '' }; WORLD.guardsVis.set(g.id, V); }
+  if (!V) { const C = makeChar('foe', g.look); if (g.mid) C.root.scale.setScalar(1.15); C.root.add(auraMesh(g.mid ? 0xffb000 : 0xff0018, 1.3)); const mk = markSprite('?', '#ffe600'); mk.position.y = C.h + .5; mk.visible = false; C.root.add(mk); const cone = coneMesh(); C.root.add(cone); WORLD.group.add(C.root); V = { C, mk, cone, x: g.x, z: g.z, ry: g.ry, anim: '', st: '' }; WORLD.guardsVis.set(g.id, V); }
   return V;
 }
 // host-side guard brain
 function updateGuardsHost(dt) {
   const players = allExplorers();
   for (const g of GUARDS.values()) {
-    if (!g.alive) { g.respawn -= dt; if (g.respawn <= 0 && !players.some(p => Math.hypot(p.x - g.route[0].x, p.z - g.route[0].z) < 22)) { g.alive = true; g.x = g.route[0].x; g.z = g.route[0].z; g.state = 'patrol'; g.meter = 0; g.battle = false; } continue; }
+    if (!g.alive) { if (g.mid) continue; g.respawn -= dt; if (g.respawn <= 0 && !players.some(p => Math.hypot(p.x - g.route[0].x, p.z - g.route[0].z) < 22)) { g.alive = true; g.x = g.route[0].x; g.z = g.route[0].z; g.state = 'patrol'; g.meter = 0; g.battle = false; } continue; }
     if (g.battle) { g.anim = 'idle'; continue; }
     if (g.state === 'stun') { g.lost -= dt; g.anim = 'idle'; if (g.lost <= 0) g.state = 'return'; continue; }
-    // perception
+    // perception: inside the cone, in range, and with a clear line (crouched thieves hide behind any cover)
     let seen = null, best = 1e9;
     for (const p of players) {
-      if (p.battle) continue; const dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz); if (d > 12) continue;
-      if (p.hidden && d > 1.4) continue;
-      const a = Math.atan2(dx, dz), fov = g.state === 'chase' ? Math.PI : .95;
-      if (Math.abs(angDiff(g.ry, a)) > fov && d > 1.6) continue;
-      if (!lineOfSight(g.x, g.z, p.x, p.z)) continue;
+      if (p.battle) continue; const dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz); if (d > SIGHT) continue;
+      const fov = g.state === 'chase' ? Math.PI : FOV;
+      if (Math.abs(angDiff(g.ry, Math.atan2(dx, dz))) > fov && d > 1.6) continue;
+      if (!lineOfSight(g.x, g.z, p.x, p.z, p.hidden && d > 1.4)) continue;
       if (d < best) { best = d; seen = p; }
     }
     if (seen) {
-      const rate = (seen.dash ? 1.6 : 1) * (2.6 * (1 - best / 12) + .55);
+      const rate = (seen.dash ? 1.6 : 1) * (seen.hidden ? .7 : 1) * (2.6 * (1 - best / SIGHT) + .55);
       g.meter = Math.min(1, g.meter + rate * dt);
       if (g.state !== 'chase') { if (g.meter >= 1) { g.state = 'chase'; g.target = seen.id; netEvent({ t: 'spotted', gid: g.id, pid: seen.id }); } else { g.state = 'sus'; g.ry += angDiff(g.ry, Math.atan2(seen.x - g.x, seen.z - g.z)) * Math.min(1, dt * 3); } }
       if (g.state === 'chase') { g.target = seen.id; g.lost = 0; }
     } else { g.meter = Math.max(0, g.meter - dt * .35); if (g.state === 'sus' && g.meter <= 0) g.state = 'patrol'; if (g.state === 'chase') { g.lost += dt; if (g.lost > 3.5) { g.state = 'return'; g.meter = 0; } } }
     // movement
     let tx = null, tz = null, sp = 1.5;
-    if (g.state === 'patrol' || g.state === 'return') { const w = g.route[g.wi % g.route.length]; tx = w.x; tz = w.z; if (Math.hypot(tx - g.x, tz - g.z) < .4) { if (g.state === 'return') g.state = 'patrol'; g.wait -= dt; if (g.wait <= 0) { g.wi++; g.wait = rand(.6, 2.2); } tx = null; } }
-    if (g.state === 'chase') { const p = players.find(q => q.id === g.target); if (p && !p.battle) { tx = p.x; tz = p.z; sp = 4.6; if (Math.hypot(tx - g.x, tz - g.z) < 1.15) { hostEngage(g.id, p.id, 'enemy'); continue; } } else g.state = 'return'; }
+    if (g.state === 'patrol' || g.state === 'return') { const w = g.route[g.wi % g.route.length]; tx = w.x; tz = w.z; if (Math.hypot(tx - g.x, tz - g.z) < .4) { if (g.state === 'return') g.state = 'patrol'; g.wait -= dt; if (g.mid) g.ry += dt * .5; if (g.wait <= 0) { g.wi++; g.wait = rand(.6, 2.2); } tx = null; } }
+    if (g.state === 'chase') { const p = players.find(q => q.id === g.target); if (p && !p.battle) { tx = p.x; tz = p.z; sp = g.mid ? 3.6 : 4.6; if (Math.hypot(tx - g.x, tz - g.z) < 1.15) { hostEngage(g.id, p.id, 'enemy'); continue; } } else g.state = 'return'; }
     if (g.state === 'sus') { tx = null; }
     if (tx !== null) { const dx = tx - g.x, dz = tz - g.z, d = Math.hypot(dx, dz); if (d > .05) { const st = Math.min(d, sp * dt); g.x += dx / d * st; g.z += dz / d * st; const q = { x: g.x, z: g.z }; collide(q, .45); g.x = q.x; g.z = q.z; g.ry += angDiff(g.ry, Math.atan2(dx, dz)) * Math.min(1, dt * 6); } g.anim = sp > 3 ? 'run' : 'walk'; } else g.anim = 'idle';
   }
 }
-function guardsSnapshot() { return [...GUARDS.values()].map(g => [g.id, +g.x.toFixed(2), +g.z.toFixed(2), +g.ry.toFixed(2), g.alive && !g.battle ? 1 : 0, g.state, g.anim, +g.meter.toFixed(2), g.look]); }
+function guardsSnapshot() { return [...GUARDS.values()].map(g => [g.id, +g.x.toFixed(2), +g.z.toFixed(2), +g.ry.toFixed(2), g.alive && !g.battle ? 1 : 0, g.state, g.anim, +g.meter.toFixed(2), g.look, g.mid ? 1 : 0]); }
 function applyGuardsSnapshot(list) {
-  for (const [id, x, z, ry, alive, state, anim, meter, look] of list) { let g = GUARDS.get(id); if (!g) { g = { id, x, z, ry, look }; GUARDS.set(id, g); } g.tx = x; g.tz = z; g.try = ry; if (g.x === undefined) { g.x = x; g.z = z; } g.alive = !!alive; g.state = state; g.anim = anim; g.meter = meter; g.look = look || g.look; g.remote = true; }
+  for (const [id, x, z, ry, alive, state, anim, meter, look, mid] of list) { let g = GUARDS.get(id); if (!g) { g = { id, x, z, ry, look, mid: !!mid }; GUARDS.set(id, g); } g.tx = x; g.tz = z; g.try = ry; if (g.x === undefined) { g.x = x; g.z = z; } g.alive = !!alive; g.state = state; g.anim = anim; g.meter = meter; if (FOES[look]) g.look = look; g.remote = true; }
 }
 function drawGuards(dt) {
   for (const g of GUARDS.values()) {
@@ -1239,63 +1547,101 @@ function drawGuards(dt) {
     if (V.anim !== g.anim) { V.anim = g.anim; V.C.play(g.anim); }
     const show = g.state === 'sus' || g.state === 'chase'; V.mk.visible = show;
     if (show) { const want = g.state === 'chase' ? '!' : '?'; if (V.mkc !== want) { V.mkc = want; V.C.root.remove(V.mk); V.mk = markSprite(want, want === '!' ? '#ff1a1a' : '#ffe600'); V.mk.position.y = V.C.h + .5; V.C.root.add(V.mk); } V.mk.scale.setScalar(.6 + (g.meter || 0) * .4); }
-    const d = PL.C ? Math.hypot(PL.pos.x - g.x, PL.pos.z - g.z) : 0; if (d < 40) V.C.update(dt);
+    if (V.st !== g.state) { V.st = g.state; const c = CONE_COL[g.state] || CONE_COL.patrol; V.cone.material.color.setHex(c[0]); V.cone.material.opacity = c[1]; }
+    const d = PL.C ? Math.hypot(PL.pos.x - g.x, PL.pos.z - g.z) : 0; V.cone.visible = d < 34; if (d < 40) V.C.update(dt);
   }
 }
 // ---------------------------------------------------------------- the local player in the field
-const PL = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), ry: 0, C: null, yaw: Math.PI, pitch: .28, hidden: false, cover: null, dash: false, anim: 'idle', battle: false, stepT: 0, alarmCD: 0, jumpT: 0, prompt: null };
+const PL = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), ry: 0, C: null, yaw: Math.PI, pitch: .28, hidden: false, cover: null, dash: false, dashTo: null, leaveT: 0, anim: 'idle', battle: false, stepT: 0, alarmCD: 0, jumpT: 0, prompt: null };
+function spawnPoint() {
+  const E = WORLD.entrance; if (!E) return { p: cc(1, 1), ry: 0 };
+  const cx = Math.floor(E.x / CELL), cy = Math.floor(E.z / CELL);
+  for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const c = (MAP[cy + dy] || '')[cx + dx]; if (c && !'#osxckhwGLTBM'.includes(c)) return { p: new THREE.Vector3(E.x + dx * 2.4, 0, E.z + dy * 2.4), ry: Math.atan2(dx, dy) }; }
+  return { p: E.clone(), ry: 0 };
+}
 function spawnPlayer(at) {
   if (PL.C) { WORLD.group.remove(PL.C.root); }
   PL.C = makeChar('thief', SAVE.leader); PL.C.showWeapon('melee'); WORLD.group.add(PL.C.root);
-  const p = at || WORLD.entrance; PL.pos.set(p.x + 1.5, 0, p.z); PL.ry = Math.PI / 2; PL.yaw = -Math.PI / 2; PL.pitch = .28; PL.cover = null; PL.hidden = false;
+  const s = spawnPoint(); if (at) PL.pos.copy(at); else { PL.pos.copy(s.p); PL.ry = s.ry; PL.yaw = s.ry + Math.PI; PL.pitch = .28; }
+  PL.cover = null; PL.hidden = false; PL.dashTo = null; PL.vel.set(0, 0, 0);
+  CAMS.pos.copy(PL.pos).add(new THREE.Vector3(Math.sin(PL.yaw) * 4, 2, Math.cos(PL.yaw) * 4)); CAMS.look.copy(PL.pos);
 }
-function interactTarget() {
-  // ambush: an unaware guard close by, from behind or from cover
+function nearestCover(maxD = 1.2, skip) { let best = null, bd = 1e9; for (const o of WORLD.covers) { if (o === skip) continue; const d = coverDist(o, PL.pos.x, PL.pos.z); if (d < maxD && d < bd) { bd = d; best = o; } } return best; }
+// where a thief crouches against a cover, on the side facing (x, z)
+function coverSpot(o, x, z) {
+  const b = o.box, nx = clamp(x, b.x0, b.x1), nz = clamp(z, b.z0, b.z1); let dx = x - nx, dz = z - nz, d = Math.hypot(dx, dz);
+  if (d < 1e-4) { dx = x - o.x; dz = z - o.z; d = Math.hypot(dx, dz) || 1; }
+  return { x: nx + dx / d * .45, z: nz + dz / d * .45, nx: dx / d, nz: dz / d };
+}
+function enterCover(o) { const s = coverSpot(o, PL.pos.x, PL.pos.z); PL.cover = o; PL.pos.x = s.x; PL.pos.z = s.z; PL.ry = Math.atan2(s.nx, s.nz); PL.leaveT = 0; AUDIO.sx('card'); }
+// from cover: the next piece of cover the stick points at (clear path, within 10 m)
+function dashTarget(dir, mag) {
+  if (!PL.cover || mag < .5) return null; let best = null, bs = -1;
+  for (const o of WORLD.covers) {
+    if (o === PL.cover) continue; const s = coverSpot(o, PL.pos.x, PL.pos.z), dx = s.x - PL.pos.x, dz = s.z - PL.pos.z, d = Math.hypot(dx, dz);
+    if (d < 1.5 || d > 10) continue; const dot = (dx * dir.x + dz * dir.z) / d; if (dot < .64) continue;
+    const score = dot * 2 - d / 10; if (score > bs && lineOfSight(PL.pos.x, PL.pos.z, s.x, s.z, false, PL.cover)) { bs = score; best = { o, s }; }
+  }
+  return best;
+}
+function interactTarget(dir, mag) {
+  // ambush: an unaware Shadow close by, from cover or from behind
   let best = null, bd = 1e9;
   for (const g of GUARDS.values()) {
     if (!g.alive || g.battle) continue; const dx = PL.pos.x - g.x, dz = PL.pos.z - g.z, d = Math.hypot(dx, dz);
     const behind = Math.abs(angDiff(g.ry, Math.atan2(dx, dz))) > 1.9, unaware = g.state !== 'chase';
-    if (unaware && ((PL.hidden && d < 5.5 && behind) || (d < 2.3 && (behind || g.state === 'patrol' && d < 1.6)))) { if (d < bd) { bd = d; best = { type: 'ambush', g, d }; } }
+    if (unaware && ((PL.hidden && d < 3.6) || (d < 2.3 && (behind || g.state === 'patrol' && d < 1.6)))) { if (d < bd) { bd = d; best = { type: 'ambush', g, d }; } }
     else if (d < 1.8 && bd > 1.8) { bd = d; best = { type: 'clash', g, d }; }
   }
   if (best) return best;
-  for (const c of WORLD.chests) if (!c.open && Math.hypot(PL.pos.x - c.x, PL.pos.z - c.z) < 1.8) return { type: 'chest', c };
-  for (const s of WORLD.save) if (Math.hypot(PL.pos.x - s.x, PL.pos.z - s.z) < 2.4) return { type: 'save', s };
-  if (WORLD.treasure && G.bossDone && Math.hypot(PL.pos.x - WORLD.treasure.x, PL.pos.z - WORLD.treasure.z) < 2.4) return { type: 'treasure' };
-  return null;
+  const near = (o, r) => Math.hypot(PL.pos.x - o.x, PL.pos.z - o.z) < r;
+  for (const c of WORLD.chests) if (!c.open && near(c, 1.8)) return { type: 'chest', c };
+  for (const s of WORLD.save) if (near(s, 2.4)) return { type: 'save', s };
+  for (const l of WORLD.levers) if (!l.pulled && near(l, 1.8)) return { type: 'lever', l };
+  if (WORLD.treasure && G.bossDone && !G.heistDone && near(WORLD.treasure, 2.4)) return { type: 'treasure' };
+  if (WORLD.stairs && near(WORLD.stairs, 2.2)) return { type: 'stairs' };
+  if (WORLD.exit && near(WORLD.exit, 1.9)) return { type: 'exit' };
+  if (PL.cover) { const t = dashTarget(dir, mag); return t ? { type: 'dash', t } : null; }
+  const o = nearestCover(1.2); return o ? { type: 'cover', o } : null;
 }
-function nearestCover() { let best = null, bd = 1e9; for (const o of WORLD.covers) { const d = Math.hypot(PL.pos.x - o.x, PL.pos.z - o.z) - o.r; if (d < 1.3 && d < bd) { bd = d; best = o; } } return best; }
 function updateExplore(dt) {
   const C = PL.C; if (!C) return;
   // camera look
   const sens = SAVE.settings.sens || 1, inv = SAVE.settings.invY ? -1 : 1;
   PL.yaw -= INPUT.mdx * .0026 * sens; PL.pitch = clamp(PL.pitch + INPUT.mdy * .0022 * sens * inv, -.25, 1.05);
   PL.yaw -= INPUT.ax[2] * 2.6 * dt * sens; PL.pitch = clamp(PL.pitch + INPUT.ax[3] * 1.8 * dt * sens * inv, -.25, 1.05);
-  // movement
+  // movement input relative to the camera
   let mx = 0, mz = 0;
   if (INPUT.keys.has('KeyW')) mz += 1; if (INPUT.keys.has('KeyS')) mz -= 1; if (INPUT.keys.has('KeyA')) mx -= 1; if (INPUT.keys.has('KeyD')) mx += 1;
   mx += INPUT.ax[0]; mz -= INPUT.ax[1];
   const mag = Math.min(1, Math.hypot(mx, mz));
   const fwd = new THREE.Vector3(-Math.sin(PL.yaw), 0, -Math.cos(PL.yaw)), right = new THREE.Vector3(-fwd.z, 0, fwd.x);
   const dir = fwd.multiplyScalar(mz).add(right.multiplyScalar(mx)); if (dir.lengthSq() > 0) dir.normalize();
-  if (inp.hit('cover')) { if (PL.cover) { PL.cover = null; } else { const o = nearestCover(); if (o) { PL.cover = o; const dx = PL.pos.x - o.x, dz = PL.pos.z - o.z, d = Math.hypot(dx, dz) || 1; PL.pos.x = o.x + dx / d * (o.r + .45); PL.pos.z = o.z + dz / d * (o.r + .45); PL.ry = Math.atan2(-dx, -dz) + Math.PI; AUDIO.sx('card'); } else toast('Nothing to hide behind', ''); } }
-  if (PL.cover && mag > .6) { // slide along cover, leave it if pushing away
-    const o = PL.cover, nx = (PL.pos.x - o.x), nz = (PL.pos.z - o.z), nd = Math.hypot(nx, nz) || 1;
-    const outward = (dir.x * nx + dir.z * nz) / nd; if (outward > .55) PL.cover = null;
-    else { const tx = -nz / nd, tz = nx / nd, s = dir.x * tx + dir.z * tz; PL.pos.x += tx * s * 2.2 * dt; PL.pos.z += tz * s * 2.2 * dt; const dd = Math.hypot(PL.pos.x - o.x, PL.pos.z - o.z) || 1; PL.pos.x = o.x + (PL.pos.x - o.x) / dd * (o.r + .45); PL.pos.z = o.z + (PL.pos.z - o.z) / dd * (o.r + .45); }
+  const coverHit = inp.hit('cover');
+  if (PL.dashTo) { // cover-to-cover sprint
+    const D = PL.dashTo; D.t = Math.min(1, D.t + dt / D.dur); const e = D.t * (2 - D.t);
+    PL.pos.x = lerp(D.fx, D.tx, e); PL.pos.z = lerp(D.fz, D.tz, e); PL.ry += angDiff(PL.ry, D.ry) * Math.min(1, dt * 16);
+    if (D.t >= 1) { PL.dashTo = null; enterCover(D.o); }
+  } else {
+    if (coverHit) { if (PL.cover) PL.cover = null; else { const o = nearestCover(1.6); if (o) enterCover(o); else toast('Nothing to hide behind', ''); } }
+    if (PL.cover && mag > .3) { // slide along the cover; hold away from it to step out
+      const o = PL.cover, s0 = coverSpot(o, PL.pos.x, PL.pos.z), outward = dir.x * s0.nx + dir.z * s0.nz;
+      if (outward > .55) { PL.leaveT += dt; if (PL.leaveT > .35) PL.cover = null; }
+      else { PL.leaveT = 0; const tx = -s0.nz, tz = s0.nx, s = (dir.x * tx + dir.z * tz) * mag; PL.pos.x += tx * s * 2.2 * dt; PL.pos.z += tz * s * 2.2 * dt; const s1 = coverSpot(o, PL.pos.x, PL.pos.z); PL.pos.x = s1.x; PL.pos.z = s1.z; if (Math.abs(s) > .1) PL.ry = Math.atan2(tx * Math.sign(s), tz * Math.sign(s)); }
+    } else PL.leaveT = 0;
   }
-  PL.hidden = !!PL.cover; PL.dash = false;
-  if (!PL.cover) {
+  PL.hidden = !!PL.cover && !PL.dashTo; PL.dash = !!PL.dashTo;
+  if (!PL.cover && !PL.dashTo) {
     const dashing = inp.down('dash') && mag > .2; PL.dash = dashing; const sp = (dashing ? 7.4 : 4.6) * mag;
     PL.vel.x = lerp(PL.vel.x, dir.x * sp, Math.min(1, dt * 12)); PL.vel.z = lerp(PL.vel.z, dir.z * sp, Math.min(1, dt * 12));
     PL.pos.x += PL.vel.x * dt; PL.pos.z += PL.vel.z * dt; collide(PL.pos);
     if (mag > .1) PL.ry += angDiff(PL.ry, Math.atan2(dir.x, dir.z)) * Math.min(1, dt * 12);
   } else PL.vel.set(0, 0, 0);
-  if (inp.hit('jump') && PL.jumpT <= 0 && !PL.cover) { PL.jumpT = .55; }
+  if (inp.hit('jump') && PL.jumpT <= 0 && !PL.cover && !PL.dashTo) { PL.jumpT = .55; }
   PL.jumpT -= dt; PL.pos.y = PL.jumpT > 0 ? Math.sin((1 - PL.jumpT / .55) * Math.PI) * .8 : 0;
-  const spd = Math.hypot(PL.vel.x, PL.vel.z);
-  PL.anim = PL.cover ? 'cover' : PL.jumpT > 0 ? 'jump' : spd > 5.5 ? 'run' : spd > .6 ? 'run' : 'idle';
-  if (C.cur !== PL.anim && !(C.cur === 'jump' && PL.jumpT > 0)) C.play(PL.anim, { speed: PL.anim === 'run' ? clamp(spd / 5, .7, 1.4) : 1 });
+  const spd = PL.dashTo ? 8 : Math.hypot(PL.vel.x, PL.vel.z);
+  PL.anim = PL.cover && !PL.dashTo ? 'cover' : PL.jumpT > 0 ? 'jump' : spd > .6 ? 'run' : 'idle';
+  if (C.cur !== PL.anim && !(C.cur === 'jump' && PL.jumpT > 0)) C.play(PL.anim, { speed: PL.anim === 'run' ? clamp(spd / 5, .7, 1.5) : 1 });
   if (PL.anim === 'run') { PL.stepT -= dt * spd; if (PL.stepT <= 0) { PL.stepT = 2.2; AUDIO.sx('step', .7); } }
   C.root.position.copy(PL.pos); C.root.rotation.y = PL.ry; C.update(dt);
   // lasers
@@ -1303,11 +1649,14 @@ function updateExplore(dt) {
   for (const L of WORLD.lasers) {
     if (!L.on || PL.pos.y > 1.2) continue; const dx = Math.abs(PL.pos.x - L.x), dz = Math.abs(PL.pos.z - L.z);
     const hit = L.ns ? (dz < .3 && dx < CELL / 2) : (dx < .3 && dz < CELL / 2);
-    if (hit && PL.alarmCD <= 0) { PL.alarmCD = 2; AUDIO.sx('alarm'); toast('ALARM! Security rising', 'bad'); netEvent({ t: 'heat', v: 14 }); const back = L.ns ? Math.sign(PL.pos.z - L.z) || 1 : Math.sign(PL.pos.x - L.x) || 1; if (L.ns) PL.pos.z += back * .9; else PL.pos.x += back * .9; SHAKE = .3; }
+    if (hit && PL.alarmCD <= 0) { PL.alarmCD = 2; AUDIO.sx('alarm'); toast('ALARM! Security rising', 'bad'); netEvent({ t: 'heat', v: 14 }); const back = L.ns ? Math.sign(PL.pos.z - L.z) || 1 : Math.sign(PL.pos.x - L.x) || 1; if (L.ns) PL.pos.z += back * .9; else PL.pos.x += back * .9; SHAKE = .3; PL.dashTo = null; }
   }
   // interaction prompt
-  const it = interactTarget(); PL.prompt = it; showPrompt(it);
-  if (it && ((it.type === 'ambush' || it.type === 'clash') ? inp.hit('ambush') || inp.hit('interact') : inp.hit('interact')) || it && INPUT.mclick) doInteract(it);
+  const it = PL.dashTo ? null : interactTarget(dir, mag); PL.prompt = it; showPrompt(it);
+  if (it && it.type !== 'cover') {
+    const key = PROMPT[it.type][0], go = key === 'ambush' ? inp.hit('ambush') || (it.type !== 'dash' && inp.hit('interact')) : inp.hit('interact');
+    if (go || INPUT.mclick) doInteract(it);
+  }
   // boss
   if (WORLD.boss && !G.bossDone && WORLD.bossPos && Math.hypot(PL.pos.x - WORLD.bossPos.x, PL.pos.z - WORLD.bossPos.z) < 7 && !G.bossPending) { G.bossPending = true; netEngage('boss', 'none'); setTimeout(() => { if (G.mode === 'explore') G.bossPending = false; }, 4000); }
   // zone label / music
@@ -1315,34 +1664,51 @@ function updateExplore(dt) {
   if (G.zone !== zn) { G.zone = zn; $('zoneName').textContent = zn; AUDIO.play(z && z.safe ? 'calm' : 'explore'); }
   updateCamExplore(dt);
 }
+const PROMPT = { ambush: ['ambush', 'AMBUSH!'], clash: ['ambush', 'ATTACK'], chest: ['interact', it => it.c.locked ? 'PICK THE LOCK' : 'OPEN CHEST'], save: ['interact', 'REST &amp; SAVE'], treasure: ['interact', 'STEAL THE TREASURE'], lever: ['interact', 'PULL THE LEVER'], stairs: ['interact', () => G.bossDone ? (MAPDEF.id === 'spire' ? 'CLIMB TO ' : 'GO DOWN TO ') + floorName(MAPDEF.id, MAPDEF.floor + 1) : 'SEALED: DEFEAT THE WARDEN'], exit: ['interact', () => MAPDEF.kind === 'palace' ? 'LEAVE THE PALACE' : 'LEAVE ' + MAPDEF.n.split(' ·')[0]], cover: ['cover', 'TAKE COVER'], dash: ['ambush', 'DASH TO COVER'] };
 function showPrompt(it) {
-  const el = $('prompt'); if (!it) { el.classList.add('hid'); return; } el.classList.remove('hid');
-  const k = it.type, txt = k === 'ambush' ? 'AMBUSH!' : k === 'clash' ? 'ATTACK' : k === 'chest' ? (it.c.locked ? 'PICK THE LOCK' : 'OPEN STRONGBOX') : k === 'save' ? 'REST &amp; SAVE' : 'STEAL THE TREASURE';
-  const html = glyph(k === 'ambush' || k === 'clash' ? 'ambush' : 'interact') + ' ' + txt; if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
-  el.classList.toggle('ambush', k === 'ambush');
+  const el = $('prompt'); if (!it) { if (!el.classList.contains('hid')) { el.classList.add('hid'); el.innerHTML = ''; el.dataset.h = ''; } return; } el.classList.remove('hid');
+  const P = PROMPT[it.type], txt = typeof P[1] === 'function' ? P[1](it) : P[1];
+  const html = glyph(P[0]) + ' ' + txt; if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  el.classList.toggle('ambush', it.type === 'ambush');
 }
 function doInteract(it) {
   if (it.type === 'ambush' || it.type === 'clash') {
-    const g = it.g; if (it.type === 'ambush') { // dash in
-      const dx = g.x - PL.pos.x, dz = g.z - PL.pos.z, d = Math.hypot(dx, dz); PL.pos.x += dx / d * Math.max(0, d - 1); PL.pos.z += dz / d * Math.max(0, d - 1); PL.cover = null; PL.C.play('stab', { once: true }); AUDIO.sx('slash'); burst(new THREE.Vector3(g.x, 1.4, g.z), 0xff1020, 30, 6, .4, .5);
+    const g = it.g; if (it.type === 'ambush') { // leap in
+      const dx = g.x - PL.pos.x, dz = g.z - PL.pos.z, d = Math.hypot(dx, dz) || 1; PL.pos.x += dx / d * Math.max(0, d - 1); PL.pos.z += dz / d * Math.max(0, d - 1); PL.cover = null; PL.C.play('stab', { once: true }); AUDIO.sx('slash'); burst(new THREE.Vector3(g.x, 1.4, g.z), 0xff1020, 30, 6, .4, .5);
     }
     netEngage(g.id, it.type === 'ambush' ? 'party' : 'none');
+  } else if (it.type === 'dash') {
+    const { o, s } = it.t; PL.dashTo = { o, fx: PL.pos.x, fz: PL.pos.z, tx: s.x, tz: s.z, t: 0, dur: clamp(Math.hypot(s.x - PL.pos.x, s.z - PL.pos.z) / 13, .18, .6), ry: Math.atan2(s.x - PL.pos.x, s.z - PL.pos.z) }; PL.cover = null; AUDIO.sx('step');
   } else if (it.type === 'chest') {
     const c = it.c; if (c.locked) { if (!(SAVE.items.pick > 0)) { toast('Locked. You need a Lockpick.', 'bad'); return; } SAVE.items.pick--; }
     netEvent({ t: 'chest', id: c.id });
-  } else if (it.type === 'save') openSafeRoom();
+  } else if (it.type === 'lever') netEvent({ t: 'lever', id: it.l.id });
+  else if (it.type === 'save') openSafeRoom();
   else if (it.type === 'treasure') heistComplete();
+  else if (it.type === 'stairs') { if (!G.bossDone) { toast('The stairs are sealed until the Floor Warden falls.', 'bad'); return; } netEvent({ t: 'stairs' }); }
+  else if (it.type === 'exit') openTravel();
 }
 function openChestLocal(id, mine) {
   const c = WORLD.chests.find(q => q.id === id); if (!c || c.open) return; c.open = true; c.lid.rotation.x = -1.2; c.lid.position.set(0, .85, -.3);
   burst(new THREE.Vector3(c.x, 1, c.z), 0xffe600, 24, 3, .3, .9);
-  if (!SAVE.chests.includes(id)) SAVE.chests.push(id);
+  if (MAPDEF.kind === 'palace' && !SAVE.chests.includes(id)) SAVE.chests.push(id);
   if (mine) {
-    AUDIO.sx('chest'); const r = Math.random(), loot = c.locked ? [['bead', 1], ['focus', 2], ['yen', 9000]] : r < .35 ? [['tonic', 2]] : r < .55 ? [['focus', 1]] : r < .7 ? [['flash', 1]] : r < .85 ? [['pick', 1]] : [['yen', 4000]];
+    const deep = MAPDEF.kind === 'dungeon' ? 1 + MAPDEF.floor / 6 : 1 + PALACE_ORDER.indexOf(MAPDEF.id) * .8;
+    AUDIO.sx('chest'); const r = Math.random(), loot = c.locked ? [['bead', 1], ['focus', 2], ['yen', Math.round(9000 * deep)]] : r < .35 ? [['tonic', 2]] : r < .55 ? [['focus', 1]] : r < .7 ? [['flash', 1]] : r < .85 ? [['pick', 1]] : [['yen', Math.round(4000 * deep)]];
     for (const [k, n] of loot) { if (k === 'yen') { SAVE.yen += n; toast('+ ¥' + n.toLocaleString(), 'good'); } else { SAVE.items[k] = (SAVE.items[k] || 0) + n; toast('Got ' + ITEMS[k].n + ' ×' + n, 'good'); } }
-    writeSave(); refreshHUD();
+    refreshHUD();
   }
+  writeSave();
 }
+function pullLeverLocal(id, mine) {
+  const l = WORLD.levers.find(q => q.id === id); if (!l || l.pulled) return; l.pulled = true; l.arm.rotation.x = .7; l.knob.material = noOutline(new THREE.MeshBasicMaterial({ color: 0x40ff7a }));
+  if (MAPDEF.kind === 'palace' && !SAVE.flags.includes(id)) { SAVE.flags.push(id); writeSave(); }
+  const n = WORLD.levers.filter(q => q.pulled).length;
+  if (n === WORLD.levers.length) { if (!WORLD.gateOpen) { WORLD.gateOpen = true; if (mine !== false) { toast('A gate grinds open somewhere in the Palace!', 'good'); AUDIO.sx('chest'); SHAKE = .25; } } }
+  else if (mine) toast('Lever pulled (' + n + '/' + WORLD.levers.length + ')', 'good');
+}
+function killMid() { for (const g of GUARDS.values()) if (g.mid) { g.alive = false; g.respawn = Infinity; } }
+function floorName(id, f) { return id === 'spire' ? 'FLOOR ' + f : 'B' + f; }
 // ---------------------------------------------------------------- camera
 const CAMS = { pos: new THREE.Vector3(), look: new THREE.Vector3(), roll: 0 };
 function updateCamExplore(dt) {
@@ -1358,9 +1724,11 @@ function updateCamExplore(dt) {
 function updateWorldFx(dt, t) {
   for (const L of WORLD.lasers) { const on = laserOn(L, t); L.on = on; for (const b of L.beams) { b.visible = on; b.material.opacity = .65 + Math.sin(t * 30) * .25; } }
   for (const s of WORLD.save) s.card.rotation.y += dt * 1.5;
+  for (const gt of WORLD.gates) gt.g.position.y = lerp(gt.g.position.y, WORLD.gateOpen ? -WALL_H + .25 : 0, Math.min(1, dt * 2));
+  if (WORLD.exit && WORLD.exit.g) WORLD.exit.g.rotation.z += dt * 1.2;
   if (WORLD.treasure) { WORLD.treasure.mask.rotation.y += dt; WORLD.treasure.g.visible = !G.heistDone; }
   if (WORLD.boss) { WORLD.boss.root.visible = !G.bossDone && !G.bossBattle; if (WORLD.boss.root.visible && PL.C && Math.hypot(PL.pos.x - WORLD.boss.root.position.x, PL.pos.z - WORLD.boss.root.position.z) < 35) WORLD.boss.update(dt); }
-  // nearest chandelier lights follow the player
+  // nearest lamps light the player's surroundings
   if ((G.lightT = (G.lightT || 0) - dt) <= 0 && PL.C) { G.lightT = .5; const s = WORLD.chandeliers.slice().sort((a, b) => a.distanceToSquared(PL.pos) - b.distanceToSquared(PL.pos)); WORLD.lights.forEach((l, i) => { if (s[i]) { l.position.copy(s[i]); l.position.y -= .5; l.visible = true; } else l.visible = false; }); }
   for (const g of WORLD.guardsVis.values()) { const a = g.C.root.getObjectByName('aura'); if (a) a.material.opacity = .55 + Math.sin(t * 5 + g.x) * .25; }
 }
@@ -1368,11 +1736,12 @@ function updateWorldFx(dt, t) {
 function drawMinimap() {
   const c = $('mini'), x = c.getContext('2d'), s = 6, ox = c.width / 2 - PL.pos.x / CELL * s, oy = c.height / 2 - PL.pos.z / CELL * s;
   x.clearRect(0, 0, c.width, c.height);
-  for (let y = 0; y < MH; y++) for (let i = 0; i < MW; i++) { const ch = MAP[y][i]; if (ch === '#') continue; x.fillStyle = ch === 'H' || ch === 'h' ? '#2f2550' : ch === 'L' ? '#a00010' : '#4a1018'; x.fillRect(ox + i * s, oy + y * s, s, s); }
+  for (let y = 0; y < MH; y++) for (let i = 0; i < MW; i++) { const ch = MAP[y][i]; if (ch === '#') continue; x.fillStyle = ch === 'H' || ch === 'h' ? '#2f2550' : ch === 'L' ? '#a00010' : ch === 'G' && !WORLD.gateOpen ? '#c98a00' : ch === 'S' ? '#2fd07a' : ch === 'E' ? '#00b8d0' : '#4a1018'; x.fillRect(ox + i * s, oy + y * s, s, s); }
   for (const ch of WORLD.chests) if (!ch.open) { x.fillStyle = '#ffe600'; x.fillRect(ox + ch.x / CELL * s - 2, oy + ch.z / CELL * s - 2, 4, 4); }
+  for (const l of WORLD.levers) { x.fillStyle = l.pulled ? '#40ff7a' : '#ff4040'; x.fillRect(ox + l.x / CELL * s - 2, oy + l.z / CELL * s - 2, 4, 4); }
   for (const sv of WORLD.save) { x.fillStyle = '#40ff7a'; x.fillRect(ox + sv.x / CELL * s - 2, oy + sv.z / CELL * s - 2, 5, 5); }
   if (WORLD.bossPos && !G.bossDone) { x.fillStyle = '#ffb000'; x.font = 'bold 10px Arial'; x.fillText('♛', ox + WORLD.bossPos.x / CELL * s - 4, oy + WORLD.bossPos.z / CELL * s + 4); }
-  for (const g of GUARDS.values()) if (g.alive && !g.battle && Math.hypot(g.x - PL.pos.x, g.z - PL.pos.z) < 26) { x.fillStyle = g.state === 'chase' ? '#ff2020' : '#e60012'; x.beginPath(); x.arc(ox + g.x / CELL * s, oy + g.z / CELL * s, 3, 0, 7); x.fill(); }
+  for (const g of GUARDS.values()) if (g.alive && !g.battle && Math.hypot(g.x - PL.pos.x, g.z - PL.pos.z) < 26) { x.fillStyle = g.mid ? '#ffb000' : g.state === 'chase' ? '#ff2020' : '#e60012'; x.beginPath(); x.arc(ox + g.x / CELL * s, oy + g.z / CELL * s, g.mid ? 4 : 3, 0, 7); x.fill(); }
   for (const r of REMOTES.values()) { x.fillStyle = '#00e5ff'; x.beginPath(); x.arc(ox + r.pos.x / CELL * s, oy + r.pos.z / CELL * s, 3, 0, 7); x.fill(); }
   x.save(); x.translate(c.width / 2, c.height / 2); x.rotate(-PL.ry + Math.PI); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, -6); x.lineTo(4, 5); x.lineTo(-4, 5); x.closePath(); x.fill(); x.restore();
 }
@@ -2109,7 +2478,7 @@ async function battleOver(st) {
   if (st.boss && st.over === 'win') G.bossDone = true;
   G.bossBattle = false; G.bossPending = false;
   await leaveBattle();
-  if (G.respawnSafe) { G.respawnSafe = false; const s = WORLD.save[0]; if (s) { PL.pos.set(s.x + 2, 0, s.z + 1.5); } toast('You were dragged back to the safe room.', 'bad'); }
+  if (G.respawnSafe) { G.respawnSafe = false; const s = WORLD.save[0]; if (s) { PL.pos.set(s.x + 2, 0, s.z + 1.5); } else PL.pos.copy(spawnPoint().p); PL.cover = null; toast('You were dragged back to the safe room.', 'bad'); }
   if (st.boss && st.over === 'win' && typeof onBossBeaten === 'function') onBossBeaten(st);
 }
 function showResults(st, lvls) {
@@ -2372,14 +2741,14 @@ const NET = {
         if (this.conns.size >= 3 && !this.conns.has(id)) { csend(c, { t: 'full' }); setTimeout(() => c.close(), 300); return; }
         this.conns.set(id, c); const name = safeName(m.name), card = safeCard(m.card, name);
         upsertRemote(id, name, card.key, card);
-        csend(c, { t: 'welcome', id, code: this.code, started: this.started, duel: this.duel, world: { chests: WORLD.chests.filter(q => q.open).map(q => q.id), heat: G.heat, bossDone: G.bossDone, heistDone: G.heistDone }, players: lobbyRoster() });
+        csend(c, { t: 'welcome', id, code: this.code, started: this.started, duel: this.duel, world: worldState(), players: lobbyRoster() });
         this.broadcast({ t: 'roster', players: lobbyRoster() }); renderLobbyPlayers(); toast(name + ' joined the raid', 'good');
         if (this.started && !this.duel) this.broadcast({ t: 'join', id, name, key: card.key }, id);
         break;
       }
       case 'card': { const r = REMOTES.get(id); if (r) { r.card = safeCard(m.card, r.name); if (r.key !== r.card.key) { r.key = r.card.key; rebuildRemote(r); this.broadcast({ t: 'roster', players: lobbyRoster() }); renderLobbyPlayers(); } } break; }
       case 'p': { const r = REMOTES.get(id); if (r) applyRemotePos(r, m); break; }
-      case 'engage': hostEngage(String(m.gid), id, m.adv === 'party' ? 'party' : 'none'); break;
+      case 'engage': if (m.k === WORLD.mapKey) hostEngage(String(m.gid), id, m.adv === 'party' ? 'party' : 'none'); break;
       case 'bact': hostBattleAct(id, m.bid, m.uid, m.a || {}); break;
       case 'ev': hostEvent(m.e || {}, id); break;
     }
@@ -2404,21 +2773,24 @@ const NET = {
   // messages from the host (client) or loop-backs (host)
   handle(m) {
     if (!m || typeof m.t !== 'string') return;
+    if (G.mapLoading && ['chest', 'lever', 'mid', 'boss', 'g'].includes(m.t)) { if (m.t !== 'g') G.mapQueue.push(m); return; }
     switch (m.t) {
       case 'roster': { for (const p of m.players || []) if (p.id !== this.myId) { const r = REMOTES.get(p.id); if (!r) upsertRemote(p.id, safeName(p.name), safeKey(p.key)); else if (r.key !== safeKey(p.key)) { r.key = safeKey(p.key); rebuildRemote(r); } } for (const id of [...REMOTES.keys()]) if (!(m.players || []).some(p => p.id === id)) removeRemote(id); renderLobbyPlayers(); break; }
       case 'join': if (m.id !== this.myId && !REMOTES.has(m.id)) { upsertRemote(m.id, safeName(m.name), safeKey(m.key)); toast(safeName(m.name) + ' joined the raid', 'good'); } break;
       case 'leave': { const r = REMOTES.get(m.id); if (r) toast(r.name + ' left', ''); removeRemote(m.id); renderLobbyPlayers(); break; }
       case 'go': if (!G.duel) startHeist(); break;
       case 'ps': for (const [id, x, z, ry, a, h, b] of m.list || []) { if (id === this.myId) continue; const r = REMOTES.get(id); if (r) applyRemotePos(r, { x, z, ry, a, h, b }); } break;
-      case 'g': applyGuardsSnapshot(m.list || []); break;
+      case 'g': if (m.k === WORLD.mapKey) applyGuardsSnapshot(m.list || []); break;
+      case 'lever': pullLeverLocal(String(m.id), m.by === this.myId); break;
+      case 'mid': killMid(); markCleared('mid'); break;
+      case 'map': if (this.mode === 'client') clientTravel(m); break;
       case 'chest': openChestLocal(m.id, m.by === this.myId); break;
       case 'heat': G.heat = clamp(num(m.v), 0, 100); refreshHUD(); break;
       case 'spotted': if (m.pid === this.myId) { AUDIO.sx('spot'); toast('SPOTTED!', 'bad'); } break;
       case 'busted': busted(); break;
-      case 'boss': G.bossDone = !!m.done; break;
+      case 'boss': G.bossDone = !!m.done; if (m.done) markCleared('ruler'); break;
       case 'bstate': onBattleMsg(m); break;
       case 'duel': G.duel = true; break;
-      case 'reset': resetWorld(false); break;
     }
   },
 };
@@ -2450,7 +2822,7 @@ function netTick(dt) {
   if (NET.mode === 'client') NET.send({ t: 'p', x: +PL.pos.x.toFixed(2), z: +PL.pos.z.toFixed(2), ry: +PL.ry.toFixed(2), a: PL.anim, h: PL.hidden ? 1 : 0, d: PL.dash ? 1 : 0, b: G.mode !== 'explore' ? 1 : 0 });
   else if (NET.mode === 'host') {
     NET.broadcast({ t: 'ps', list: allExplorers().map(p => [p.id, +p.x.toFixed(2), +p.z.toFixed(2), p.id === NET.myId ? +PL.ry.toFixed(2) : +(REMOTES.get(p.id) || {}).try || 0, p.id === NET.myId ? PL.anim : (REMOTES.get(p.id) || {}).a || 'idle', p.hidden ? 1 : 0, p.battle ? 1 : 0]) });
-    NET.broadcast({ t: 'g', list: guardsSnapshot() });
+    NET.broadcast({ t: 'g', k: WORLD.mapKey, list: guardsSnapshot() });
   }
 }
 // field events (chests, heat) always go through the host
@@ -2458,6 +2830,8 @@ function netEvent(e) { if (NET.isHost()) hostEvent(e, NET.myId); else NET.send({
 function hostEvent(e, pid) {
   const all = m => { NET.broadcast(m); NET.handle(JSON.parse(JSON.stringify(m))); };
   if (e.t === 'chest') { const c = WORLD.chests.find(q => q.id === e.id); if (c && !c.open) all({ t: 'chest', id: c.id, by: pid }); }
+  else if (e.t === 'lever') { const l = WORLD.levers.find(q => q.id === e.id); const p = explorerPos(pid); if (l && !l.pulled && p && Math.hypot(p.x - l.x, p.z - l.z) < 4) all({ t: 'lever', id: l.id, by: pid }); }
+  else if (e.t === 'stairs') { const p = explorerPos(pid); if (MAPDEF.kind === 'dungeon' && G.bossDone && WORLD.stairs && p && Math.hypot(p.x - WORLD.stairs.x, p.z - WORLD.stairs.z) < 4) hostTravel(MAPDEF.id, Math.min(MAPDEF.floor + 1, DUNGEONS[MAPDEF.id].maxFloor)); }
   else if (e.t === 'heat') addHeat(clamp(num(e.v), 0, 30));
   else if (e.t === 'spotted') { addHeat(8); all({ t: 'spotted', gid: e.gid, pid: e.pid }); }
 }
@@ -2465,20 +2839,22 @@ function addHeat(v) {
   G.heat = clamp(G.heat + v, 0, 100); const m = { t: 'heat', v: G.heat }; NET.broadcast(m); refreshHUD();
   if (G.heat >= 100) { G.heat = 55; NET.broadcast({ t: 'busted' }); busted(); NET.broadcast({ t: 'heat', v: G.heat }); for (const g of GUARDS.values()) { g.state = 'return'; g.meter = 0; } }
 }
-function busted() { if (G.mode !== 'explore') return; banner('SECURITY LOCKDOWN!', 'ink', 1500); AUDIO.sx('alarm'); const s = WORLD.save[0]; if (s) PL.pos.set(s.x + 2, 0, s.z + 1.5); PL.cover = null; toast('Heat maxed out. Regroup in the safe room.', 'bad'); }
+function busted() { if (G.mode !== 'explore') return; banner('SECURITY LOCKDOWN!', 'ink', 1500); AUDIO.sx('alarm'); const s = WORLD.save[0]; if (s) PL.pos.set(s.x + 2, 0, s.z + 1.5); else PL.pos.copy(spawnPoint().p); PL.cover = null; PL.dashTo = null; toast('Heat maxed out. Regroup in the safe room.', 'bad'); }
 // ---------------------------------------------------------------- host: battles
-function netEngage(gid, adv) { if (NET.isHost()) hostEngage(gid, NET.myId, adv); else NET.send({ t: 'engage', gid, adv }); }
+function netEngage(gid, adv) { if (NET.isHost()) hostEngage(gid, NET.myId, adv); else NET.send({ t: 'engage', gid, adv, k: WORLD.mapKey }); }
 function explorerPos(pid) { if (pid === NET.myId) return { x: PL.pos.x, z: PL.pos.z, battle: G.mode !== 'explore' }; const r = REMOTES.get(pid); return r ? { x: r.pos.x, z: r.pos.z, battle: r.battle } : null; }
 function playerCard(pid) { if (pid === NET.myId) return Object.assign(unitCard(SAVE.leader), { pname: SAVE.name }); const r = REMOTES.get(pid); return r && r.card ? Object.assign({}, r.card, { pname: r.name }) : null; }
 function hostEngage(gid, pid, adv) {
   const ip = explorerPos(pid); if (!ip || ip.battle) return;
   let foes = [], boss = false, g = null;
-  if (gid === 'boss') { if (G.bossDone || G.bossBattle) return; boss = true; G.bossBattle = true; foes = [mkFoeUnit('headmaster', 6)]; }
+  if (gid === 'boss') { if (G.bossDone || G.bossBattle || !WORLD.bossPos) return; if (Math.hypot(WORLD.bossPos.x - ip.x, WORLD.bossPos.z - ip.z) > 9) return; boss = true; G.bossBattle = true; foes = MAPDEF.kind === 'palace' ? [mkFoeUnit(MAPDEF.ruler, MAPDEF.rulerLv)] : [mkFoeUnit(MAPDEF.boss, MAPDEF.bossLv)]; }
   else {
     g = GUARDS.get(gid); if (!g || !g.alive || g.battle) return;
     if (Math.hypot(g.x - ip.x, g.z - ip.z) > 7) return; g.battle = true;
-    const z = g.post.zone && g.post.zone.enc ? g.post.zone : ZONES[1];
-    const comp = pick(z.enc); foes = comp.map(k => mkFoeUnit(k, z.lv + (Math.random() < .4 ? 1 : 0)));
+    const z = g.post.zone && g.post.zone.enc ? g.post.zone : ZONES.find(q => q.enc) || { enc: [['monitor']], lv: 1 };
+    if (g.mid) foes = [mkFoeUnit(MAPDEF.mid, MAPDEF.midLv)];
+    else if (MAPDEF.kind === 'dungeon' && Math.random() < .08) foes = [mkFoeUnit('goldshadow', z.lv + 2)]; // rare treasure Shadow
+    else { const comp = pick(z.enc); foes = comp.map(k => mkFoeUnit(k, z.lv + (Math.random() < .4 ? 1 : 0))); }
   }
   // who is close enough to be pulled in
   const parts = allExplorers().filter(p => !p.battle && Math.hypot(p.x - ip.x, p.z - ip.z) < 22).map(p => p.id);
@@ -2522,8 +2898,8 @@ function sendBattle(B, ev) {
 function finalizeBattle(B) {
   if (B._fin) return; B._fin = true;
   const g = B.gid && GUARDS.get(B.gid);
-  if (g) { g.battle = false; if (B.over === 'win') { g.alive = false; g.respawn = 150; addHeat(-6); } else if (B.over === 'fled') { g.state = 'stun'; g.lost = 6; g.meter = 0; } else { g.state = 'return'; g.meter = 0; } }
-  if (B.boss) { G.bossBattle = false; if (B.over === 'win') { G.bossDone = true; NET.broadcast({ t: 'boss', done: true }); } }
+  if (g) { g.battle = false; if (B.over === 'win' && g.mid) { g.alive = false; g.respawn = Infinity; NET.broadcast({ t: 'mid' }); markCleared('mid'); } else if (B.over === 'win') { g.alive = false; g.respawn = 150; addHeat(-6); } else if (B.over === 'fled') { g.state = 'stun'; g.lost = 6; g.meter = 0; } else { g.state = 'return'; g.meter = 0; } }
+  if (B.boss) { G.bossBattle = false; if (B.over === 'win') { G.bossDone = true; NET.broadcast({ t: 'boss', done: true }); markCleared('ruler'); } }
   setTimeout(() => HB.delete(B.id), 30000);
 }
 function netBattleAct(bid, uid0, a) { if (NET.isHost()) hostBattleAct(NET.myId, bid, uid0, a); else NET.send({ t: 'bact', bid, uid: uid0, a }); }
@@ -2586,11 +2962,13 @@ $('bJoin').onclick = () => {
   const code = ($('jcode').value || '').trim().toUpperCase(); if (code.length !== 6) { lobbyInfo('Enter the 6-character room code.'); return; }
   SAVE.name = safeName($('pname').value || SAVE.name || 'Thief'); writeSave(); lobbyInfo('Knocking on the back door...'); $('bJoin').disabled = true;
   NET.join(code, m => {
-    NET.duel = !!m.duel; G.duel = NET.duel; G.heat = num(m.world.heat); G.bossDone = !!m.world.bossDone; G.heistDone = !!m.world.heistDone;
-    for (const id of m.world.chests || []) openChestLocal(id, false);
+    NET.duel = !!m.duel; G.duel = NET.duel;
     for (const p of m.players || []) if (p.id !== NET.myId) upsertRemote(p.id, safeName(p.name), safeKey(p.key));
-    lobbyInfo(`Joined room <b>${NET.code}</b>. ${NET.duel ? 'Waiting for the host to start the duel...' : 'Waiting for the host to start the heist...'}`); showLobby();
-    if (m.started && !NET.duel) startHeist();
+    lobbyInfo(`Joined room <b>${NET.code}</b>. Loading the host's map...`); showLobby();
+    applyWorldState(m.world || {}).then(() => {
+      lobbyInfo(`Joined room <b>${NET.code}</b>. ${NET.duel ? 'Waiting for the host to start the duel...' : 'Waiting for the host to start the heist...'}`);
+      if (m.started && !NET.duel) startHeist();
+    });
   }, err => { $('bJoin').disabled = false; lobbyInfo('Could not join: ' + esc(err.message || err.type || err)); });
 };
 $('bStart').onclick = () => { if (NET.mode !== 'host') return; if (NET.duel) { hostStartDuel(); return; } NET.started = true; NET.broadcast({ t: 'go' }); startHeist(); };
@@ -2603,24 +2981,57 @@ function startHeist() {
   $('lobby').classList.add('hid'); $('title').classList.add('hid'); $('hud').classList.remove('hid');
   WORLD.group.visible = true; G.mode = 'explore'; G.zone = null; spawnPlayer();
   for (const r of REMOTES.values()) rebuildRemote(r);
-  refreshHUD(); banner('THE HEIST IS ON', '', 1700);
+  refreshHUD(); banner(MAPDEF.n, '', 1700); setTimeout(() => toast(MAPDEF.sub || '', ''), 300);
   setTimeout(() => toast('Click the game to steer the camera with your mouse', ''), 1800);
 }
-function resetWorld(broadcast) {
-  G.bossDone = false; G.heistDone = false; G.heat = 0; SAVE.chests = []; writeSave();
-  for (const c of WORLD.chests) { c.open = false; c.lid.rotation.x = 0; c.lid.position.set(0, .7, 0); }
-  for (const g of GUARDS.values()) { if (g.route) { g.alive = true; g.battle = false; g.x = g.route[0].x; g.z = g.route[0].z; g.state = 'patrol'; g.meter = 0; } }
-  if (broadcast) NET.broadcast({ t: 'reset' }); refreshHUD();
+// ---------- maps: state, travel, progress
+function worldState() { return { map: { id: MAPDEF.id, floor: MAPDEF.floor, seed: MAPDEF.seed || 1 }, chests: WORLD.chests.filter(q => q.open).map(q => q.id), levers: WORLD.levers.filter(q => q.pulled).map(q => q.id), mid: [...GUARDS.values()].some(g => g.mid && !g.alive), heat: G.heat, bossDone: G.bossDone, heistDone: G.heistDone }; }
+async function applyWorldState(w) {
+  const mp = w.map || {}, id = (MAPS[mp.id] || DUNGEONS[mp.id]) ? mp.id : 'academy';
+  G.mapLoading = true; G.mapQueue = [];
+  try { await loadMap(id, clamp(Math.floor(num(mp.floor)) || 1, 1, 99), Math.floor(num(mp.seed)) || 1); } finally { G.mapLoading = false; }
+  G.heat = clamp(num(w.heat), 0, 100); G.bossDone = !!w.bossDone; G.heistDone = !!w.heistDone;
+  for (const c of w.chests || []) openChestLocal(String(c), false);
+  for (const l of w.levers || []) pullLeverLocal(String(l), false);
+  if (w.mid) killMid();
+  const q = G.mapQueue; G.mapQueue = []; for (const m of q) NET.handle(m);
+  refreshHUD();
+}
+function markCleared(what) { if (!MAPDEF || MAPDEF.kind !== 'palace') return; const C = SAVE.cleared[MAPDEF.id] = SAVE.cleared[MAPDEF.id] || {}; if (!C[what]) { C[what] = true; writeSave(); } }
+function onBossBeaten() { if (MAPDEF && MAPDEF.kind === 'palace') { markCleared('ruler'); setTimeout(() => toast('The Ruler is down. The Treasure is unguarded!', 'good'), 2400); } else if (MAPDEF) setTimeout(() => toast('The Warden falls. The stairs are open.', 'good'), 2400); }
+function palaceUnlocked(id) { const u = MAPS[id].unlock; return !u || !!(SAVE.cleared[u] || {}).ruler; }
+function dungeonUnlocked(id) { return id === 'undertrack' || !!(SAVE.cleared.academy || {}).ruler; }
+// the host moves everyone; guests follow
+async function hostTravel(id, floor = 1) {
+  if (NET.mode === 'client') return; if ([...HB.values()].some(B => !B.over)) { toast('Finish the fight first.', 'bad'); return; }
+  const seed = 1 + Math.floor(Math.random() * 1e6), D = mapDef(id, floor, seed); if (!D) return;
+  SAVE.lastMap = MAPS[id] ? id : SAVE.lastMap; writeSave();
+  G.mapLoading = true; G.mapQueue = []; try { await loadMap(id, floor, seed); } finally { G.mapLoading = false; }
+  G.heat = 0; NET.broadcast({ t: 'map', world: worldState() });
+  arriveOnMap();
+}
+async function clientTravel(m) { await applyWorldState(m.world || {}); arriveOnMap(); }
+function arriveOnMap() {
+  if (G.mode === 'explore' || G.mode === 'battle') { closeModal(); spawnPlayer(); for (const r of REMOTES.values()) { r.seen = false; rebuildRemote(r); } G.zone = null; refreshHUD(); banner(MAPDEF.n, '', 1500); if (MAPDEF.lore && MAPDEF.floor <= 1) setTimeout(() => toast(MAPDEF.lore, ''), 1600); }
+}
+function openTravel() {
+  if (NET.mode === 'client') { toast('The host decides where the crew goes next.', 'bad'); return; }
+  const row = (id, label, sub, ok, act, cls = '') => `<button class="slant ${cls}" ${ok ? '' : 'disabled'} data-tr="${id}" data-fl="${act}">${label}<small style="display:block;opacity:.75;font-size:.72em">${sub}</small></button>`;
+  const pal = PALACE_ORDER.map(id => { const M = MAPS[id], C = SAVE.cleared[id] || {}, ok = palaceUnlocked(id); return row(id, M.n + (C.treasure ? ' ✓' : ''), ok ? `${M.sub} · Ruler Lv${M.rulerLv}${C.ruler ? ' (defeated)' : ''}` : 'Locked: defeat the Ruler of the ' + MAPS[M.unlock].n, ok, 1, id === MAPDEF.id ? 'red' : ''); }).join('');
+  const dun = Object.keys(DUNGEONS).map(id => { const D = DUNGEONS[id], best = SAVE.depth[id] || 1, ok = dungeonUnlocked(id); return row(id, D.n, ok ? `${D.sub} · ${floorName(id, 1)} Lv${dungeonLv(id, 1)}` : 'Locked: defeat the Ruler of ' + MAPS.academy.n, ok, 1) + (ok && best > 1 ? row(id, D.n + ' · ' + floorName(id, best), 'Continue from your deepest floor · Lv' + dungeonLv(id, best), true, best) : ''); }).join('');
+  openModal(`<h2>WHERE TO?</h2><p style="opacity:.8">Palaces hold a Ruler and a Treasure. The Undertrack and the Spire go down (and up) floor by floor, with a Warden every few floors and rare Gilded Shades.</p><div class="opts">${pal}${dun}<button class="slant" id="trBack">STAY HERE</button></div>`);
+  $('mpanel').querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { if (b.disabled) return; closeModal(); hostTravel(b.dataset.tr, +b.dataset.fl || 1); });
+  $('trBack').onclick = closeModal;
 }
 function heistComplete() {
-  if (G.heistDone) return; G.heistDone = true; SAVE.heists++; SAVE.yen += 50000; writeSave(); AUDIO.sx('win');
-  $('spSil').textContent = THIEVES[SAVE.leader].suit; $('spQ').innerHTML = 'THE TREASURE<br>IS OURS.<br><small>HEIST COMPLETE · +¥50,000</small>'; $('splash').classList.remove('hid'); $('splash').querySelector('.fh').textContent = 'HEIST COMPLETE!';
+  if (G.heistDone || MAPDEF.kind !== 'palace') return; G.heistDone = true; markCleared('treasure'); SAVE.heists++; const prize = 50000 * (1 + PALACE_ORDER.indexOf(MAPDEF.id)); SAVE.yen += prize; writeSave(); AUDIO.sx('win');
+  const nx = PALACE_ORDER[PALACE_ORDER.indexOf(MAPDEF.id) + 1];
+  $('spSil').textContent = THIEVES[SAVE.leader].suit; $('spQ').innerHTML = `THE TREASURE<br>IS OURS.<br><small>${esc(MAPDEF.n)} · +¥${prize.toLocaleString()}</small>`; $('splash').classList.remove('hid'); $('splash').querySelector('.fh').textContent = 'HEIST COMPLETE!';
   setTimeout(() => { $('splash').classList.add('hid'); $('splash').querySelector('.fh').textContent = 'TEAM ATTACK!';
-    openModal(`<h2>HEIST COMPLETE</h2><p>The Ruler has fallen and the Treasure is yours. Heists pulled: ${SAVE.heists}.</p><div class="opts"><button class="slant red" id="hcNew">PLAN A NEW HEIST (reset the Palace, keep your levels)</button><button class="slant" id="hcStay">KEEP EXPLORING</button></div>`);
-    $('hcNew').onclick = () => { closeModal(); if (NET.isHost()) resetWorld(true); else toast('Only the host can reset the hotel', 'bad'); }; $('hcStay').onclick = closeModal;
+    openModal(`<h2>HEIST COMPLETE</h2><p>The Treasure of the ${esc(MAPDEF.n)} is yours. Heists pulled: ${SAVE.heists}.${nx ? ' The ' + esc(MAPS[nx].n) + ' is now open.' : ' Every Palace has fallen. The Undertrack and the Spire still go deeper.'}</p><div class="opts"><button class="slant red" id="hcGo">CHOOSE THE NEXT TARGET</button><button class="slant" id="hcStay">KEEP EXPLORING</button></div>`);
+    $('hcGo').onclick = () => { closeModal(); openTravel(); }; $('hcStay').onclick = closeModal;
   }, 2600);
 }
-// ---------- safe room: rest, shop, deck
 function openSafeRoom(tab = 'rest') {
   if (tab === 'rest') { for (const k of THIEF_KEYS) { if (NET.mode !== 'solo' && k !== SAVE.leader) continue; const s = thiefStats(k, SAVE.party[k].lv, SAVE.party[k].bonus); SAVE.party[k].hp = s.hp; SAVE.party[k].sp = s.sp; } writeSave(); sendMyCard(); refreshHUD(); AUDIO.sx('heal'); }
   const tabs = `<div class="tabs">${['rest', 'shop', 'spirits', 'crew'].map(t => `<button class="${t === tab ? 'on' : ''}" data-t="${t}">${t.toUpperCase()}</button>`).join('')}</div>`;
@@ -2712,8 +3123,7 @@ async function boot() {
   try { await loadModels(); }
   catch (e) { $('loadMsg').textContent = 'Could not load the 3D models (' + (e.message || e) + '). Serve this folder over HTTP.'; console.error(e); return; }
   $('loadMsg').textContent = 'DRESSING THE SET...'; await nextFrame();
-  buildWorld(); buildArena(); initGuards();
-  for (const id of SAVE.chests) openChestLocal(id, false);
+  scene.add(WORLD.group); buildArena(); await loadMap(SAVE.lastMap || 'academy');
   WORLD.group.visible = false;
   // warm up shaders once so the first battle doesn't stutter
   cam.position.set(20, 3, 20); cam.lookAt(24, 1, 24); OUTLINE.render(scene, cam);
@@ -2723,7 +3133,9 @@ async function boot() {
 }
 // debug / test hook (used for automated checks; harmless in play)
 window.PP = {
-  G, SAVE: () => SAVE, NET, BV, HB, GUARDS, WORLD, PL, THREE, MODELS,
+  G, SAVE: () => SAVE, NET, BV, HB, GUARDS, WORLD, PL, THREE, MODELS, MAPS, DUNGEONS,
+  travel(id, floor = 1) { return hostTravel(id, floor); }, map() { return MAPDEF && { id: MAPDEF.id, floor: MAPDEF.floor, key: WORLD.mapKey, covers: WORLD.covers.length, check: WORLD.check, gateOpen: WORLD.gateOpen, levers: WORLD.levers.length, guards: GUARDS.size, mid: [...GUARDS.values()].filter(g => g.mid).length }; }, checkWalls() { return checkWalls(); },
+  tp(x, z) { PL.pos.set(x, 0, z); PL.cover = null; PL.dashTo = null; return [x, z]; }, cover() { const o = nearestCover(3); if (o) enterCover(o); return !!o; },
   battle(comp = ['monitor', 'inkhound'], adv = 'party', lv = 3) { const g = [...GUARDS.values()].find(q => q.alive && !q.battle); if (!g) return 'no guard'; g.x = PL.pos.x + 1; g.z = PL.pos.z; g.post.zone = { enc: [comp], lv }; hostEngage(g.id, NET.myId, adv); return 'ok'; },
   downAll() { for (const B of HB.values()) { for (const u of B.units) if (u.side === 1 && !u.dead) u.down = true; B.prompt = 'finisher'; B.extra = true; const a = B.units.find(u => u.side === 0 && !u.dead); B.phase = 0; B.active = a.id; a.acted = false; sendBattle(B, [{ t: 'allDown', u: a.id }, { t: 'turn', u: a.id, phase: 0, extra: true }]); return 'ok'; } return 'no battle'; },
   act(a) { const B = BV.B; if (!B) return 'no battle'; netBattleAct(B.id, B.active, a); return 'sent'; },
