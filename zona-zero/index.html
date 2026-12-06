@@ -302,6 +302,40 @@ h1,h2,h3{margin:0;font-weight:normal;letter-spacing:.18em;text-transform:upperca
 // =====================================================================
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+
+// ---------------------------------------------------------------- 3D model assets (optional)
+// Low-poly CC0 models by Quaternius, prepared in Blender (assets/*.glb). If any file fails to load,
+// the game silently keeps its procedural box models, so it never breaks on a missing asset.
+const ASSETS = { weapons: null, deer: null, stag: null };
+const GUN_MAT = { Wood: [0x7a5238, .75, 0], DarkWood: [0x553826, .75, 0], DarkMetal: [0x2b2d31, .45, .65], Metal: [0x3c3f44, .4, .7], Black: [0x1a1b1d, .55, .4], LightMetal: [0x80858b, .35, .8], Grey: [0x4a4c50, .5, .5] };
+async function loadAssets(onMsg) {
+  const loader = new GLTFLoader();
+  const get = url => Promise.race([loader.loadAsync(url), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 20000))]);
+  const jobs = [
+    get('assets/weapons.glb').then(g => {
+      const W = {};
+      for (const o of g.scene.children) {
+        if (!o.name.startsWith('W_')) continue; const id = o.name.slice(2);
+        const mk = o.children.find(c => c.name.startsWith('M_'));
+        o.userData.muzzle = mk ? mk.position.clone() : null; if (mk) o.remove(mk);
+        o.traverse(c => { if (!c.isMesh) return; c.castShadow = true; const base = (c.material.name || '').replace(/\.\d+$/, ''); const p = GUN_MAT[base]; if (p) { c.material.color.setHex(p[0]); c.material.roughness = p[1]; c.material.metalness = p[2]; } c.material.transparent = false; c.material.opacity = 1; });
+        if (o.userData.muzzle) o.scale.x = 1.5; // the source guns are very slim from above; widen them for first person
+        o.position.set(0, 0, 0); W[id] = o;
+      }
+      ASSETS.weapons = W;
+    }),
+    ...['deer', 'stag'].map(k => get('assets/' + k + '.glb').then(g => {
+      const root = g.scene; root.updateMatrixWorld(true);
+      let head = null; root.traverse(o => { if (o.name === 'Head') head = o; o.frustumCulled = false; if (o.isMesh) { o.castShadow = true; o.material.roughness = 1; } });
+      const hy = head ? head.getWorldPosition(new THREE.Vector3()).y : 3.7;
+      ASSETS[k] = { scene: root, clips: g.animations, scale: (k === 'stag' ? 1.85 : 1.7) / hy };
+    })),
+  ];
+  const res = await Promise.allSettled(jobs);
+  res.forEach(r => { if (r.status === 'rejected') console.warn('Optional model asset failed, using built-in models:', r.reason && r.reason.message); });
+}
 
 window.addEventListener('error', e => showErr((e.error && e.error.stack) || e.message));
 window.addEventListener('unhandledrejection', e => { const m = String(e.reason && (e.reason.stack || e.reason.message) || e.reason); if (/pointer ?lock|exitPointerLock|requestPointerLock/i.test(m)) return; showErr(m); });
@@ -1465,6 +1499,8 @@ function poseHumanoid(root, s, dt) {
 
 // ---------------------------------------------------------------- weapon models
 function weaponModel(t) {
+  const W = ASSETS.weapons && ASSETS.weapons[t];
+  if (W) { const g = new THREE.Group(); g.add(W.clone(true)); g.userData.muzzle = W.userData.muzzle ? W.userData.muzzle.clone() : new THREE.Vector3(0, -.03, -.3); return g; }
   const g = new THREE.Group(); const dark = cmat('gunmetal', () => new THREE.MeshStandardMaterial({ color: 0x23252a, roughness: .45, metalness: .7 }));
   const wood = cmat('gunwood', () => new THREE.MeshStandardMaterial({ map: TEX.wood, color: 0xb07040, roughness: .7 })), plum = cmat('plum', () => new THREE.MeshStandardMaterial({ color: 0x6a3a2a, roughness: .6 }));
   const b = (w, h, d, m, x, y, z, rx = 0) => { const o = box(w, h, d, m, x, y, z); o.rotation.x = rx; g.add(o); return o; };
@@ -1920,6 +1956,16 @@ const ENTS = new Map();
 const ZT = { civ: { hp: 100, spd: 5.3, dmg: 9, frac: 0 }, police: { hp: 125, spd: 5.4, dmg: 11, frac: .02 }, mil: { hp: 210, spd: 4.9, dmg: 15, frac: .06, armor: .5 } };
 const ZSKIN = ['#8f9a84', '#9c9a88', '#7e8a78', '#a59a8a', '#6f7a6a'];
 function entModel(e) {
+  if (e.kind === 'deer' && (ASSETS.deer || ASSETS.stag)) {
+    const A = (e.seed % 3 === 0 && ASSETS.stag) || ASSETS.deer || ASSETS.stag;
+    const g = new THREE.Group(); const m = SkeletonUtils.clone(A.scene); m.scale.setScalar(A.scale); g.add(m);
+    const mixer = new THREE.AnimationMixer(m), acts = {};
+    for (const c of A.clips) acts[c.name] = mixer.clipAction(c);
+    if (acts.Death) { acts.Death.setLoop(THREE.LoopOnce, 1); acts.Death.clampWhenFinished = true; }
+    if (acts.Idle_HitReact1) { acts.Idle_HitReact1.setLoop(THREE.LoopOnce, 1); }
+    g.userData.isDeer = true; g.userData.mixer = mixer; g.userData.acts = acts; g.userData.cur = null; g.userData.animSkip = 0;
+    mixer.timeScale = .9 + (e.seed % 7) * .03; return g;
+  }
   if (e.kind === 'deer') {
     const g = new THREE.Group(); const m = cmat('deer', () => new THREE.MeshStandardMaterial({ color: 0x7a5a3a, roughness: 1 }));
     const body = box(.45, .5, 1.3, m, 0, 1.05, 0); g.add(body); const neck = box(.2, .55, .2, m, 0, 1.45, .6); neck.rotation.x = -.5; g.add(neck); g.add(box(.2, .22, .38, m, 0, 1.72, .78));
@@ -2063,7 +2109,16 @@ function updateEntVisuals(dt) {
     if (!e.model) continue;
     if (d > 165) { scene.remove(e.model); e.model = null; continue; }
     e.model.visible = d < 140; e.model.position.set(e.x, e.y, e.z); e.model.rotation.y = e.yaw;
-    if (e.model.userData.isDeer) { const L = e.model.userData.legs; e.ph = (e.ph || 0) + dt * (e.spd || 0) * 2.5; L.forEach((l, i) => l.rotation.x = Math.sin(e.ph + (i % 2 ? Math.PI : 0) + (i > 1 ? 1 : 0)) * Math.min(1, (e.spd || 0) / 4) * .7); e.model.rotation.z = e.dead ? Math.PI / 2 : 0; if (e.dead) e.model.position.y = e.y + .3; }
+    if (e.model.userData.mixer) {
+      const U = e.model.userData, A = U.acts, spd = e.spd || 0;
+      const want = e.dead ? 'Death' : spd > 3.2 ? 'Gallop' : spd > .25 ? 'Walk' : (e.state === 'idle' && (e.seed + Math.floor(e.t || 0)) % 3 === 0 ? 'Eating' : 'Idle');
+      if (U.cur !== want && A[want]) { const nx = A[want]; nx.reset().play(); if (U.cur && A[U.cur]) nx.crossFadeFrom(A[U.cur], .25, false); U.cur = want; }
+      if (A.Gallop) A.Gallop.timeScale = Math.max(.6, spd / 6.5); if (A.Walk) A.Walk.timeScale = Math.max(.5, spd / 1.6);
+      if (!e.dead && e.hp < (e.lastHp ?? e.hp) && A.Idle_HitReact1 && spd < .25) A.Idle_HitReact1.reset().play(); e.lastHp = e.hp;
+      // distant deer animate at a lower rate
+      U.animSkip += dt; const every = d < 50 ? 0 : d < 100 ? .05 : .12; if (U.animSkip >= every) { U.mixer.update(U.animSkip); U.animSkip = 0; }
+    }
+    else if (e.model.userData.isDeer) { const L = e.model.userData.legs; e.ph = (e.ph || 0) + dt * (e.spd || 0) * 2.5; L.forEach((l, i) => l.rotation.x = Math.sin(e.ph + (i % 2 ? Math.PI : 0) + (i > 1 ? 1 : 0)) * Math.min(1, (e.spd || 0) / 4) * .7); e.model.rotation.z = e.dead ? Math.PI / 2 : 0; if (e.dead) e.model.position.y = e.y + .3; }
     else { const P = e.model.userData.pose; P.spd = e.spd || 0; P.chase = e.state === 'chase'; P.dead = e.dead; P.deadT = Math.min(1, (e.deadT || 0) * 2.5); P.swing = e.atkAnim || 0; poseHumanoid(e.model, P, dt); if (e.atk) { e.atkAnim = 1; e.atk = 0; } if (e.atkAnim > 0) e.atkAnim -= dt * 3; }
     if (e.scr) { e.scr = 0; if (d < 120) AU.snarl(e, true); }
     if (!e.dead && e.kind === 'zombie') { if (e.state === 'chase' && d < 60) alertedNear++; if (e.state !== 'chase' && Math.random() < dt * .05 && d < 40) AU.snarl(e, false); }
@@ -2995,7 +3050,9 @@ window.__zz = {
 (async function boot() {
   try {
     $('loadMsg').textContent = 'Generating textures...'; await nextFrame();
-    buildTextures(); buildMaterials(); loadApp(); loadSettings(); buildLobby();
+    buildTextures(); buildMaterials();
+    $('loadMsg').textContent = 'Loading models...'; await nextFrame(); await loadAssets();
+    loadApp(); loadSettings(); buildLobby();
     $('loading').classList.add('hidden');
     requestAnimationFrame(frame);
     let pendingJoin = null; try { pendingJoin = sessionStorage.getItem('zz_join'); sessionStorage.removeItem('zz_join'); } catch (e) { }

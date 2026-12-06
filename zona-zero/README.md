@@ -2,7 +2,7 @@
 
 A hardcore open-world survival game that runs in the browser. You wash up on the coast of a quarantined Eastern-European region. Scavenge, craft, treat your wounds and stay out of sight of the infected, alone or with friends over peer-to-peer co-op.
 
-It is an original game: its own map, towns, items, weapons and characters. It ships as **one `index.html` file**. There is no build step, and every texture and sound is generated in code.
+It is an original game: its own map, towns, items, weapons and characters. It ships as **one `index.html` file** plus a few optional CC0 model files in `assets/`. There is no build step, and every texture and sound is generated in code.
 
 - **Engine:** [Three.js](https://threejs.org/) r160 (ES module import map, jsDelivr CDN)
 - **Networking:** [PeerJS](https://peerjs.com/) 1.5.4 (WebRTC, loaded only when you host or join)
@@ -124,3 +124,10 @@ Use a current Chrome, Edge or Firefox with WebGL2. Safari works for solo play; W
 ## Credits
 
 The game design, code, procedural art and procedural audio are original. Three.js and PeerJS are MIT-licensed and loaded from public CDNs.
+
+The 3D models in `assets/` are by [Quaternius](https://quaternius.com), released under CC0 (public domain), and were trimmed, re-oriented and converted in Blender:
+
+- `weapons.glb`: guns from the *Ultimate Guns Pack*; axe and knife from the *Zombie Apocalypse Kit*
+- `deer.glb`, `stag.glb`: from the *Ultimate Animated Animal Pack*
+
+If a model file fails to load, the game falls back to its built-in procedural models.
