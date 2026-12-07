@@ -103,3 +103,7 @@ The other 3D models are CC0 (public domain). They were trimmed to the animations
 - `robot.glb`: *RobotExpressive* by Tomás Laulhé ([Quaternius](https://quaternius.com)), from the [three.js examples](https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/RobotExpressive)
 
 This is an original game inspired by the stylish phantom-thief JRPG genre. It does not use any other game's names, characters, art or music.
+
+## My Music
+
+Press **ADD MY MUSIC** in the lobby (or Settings > MY MUSIC) to play song files from your own device. They are stored only in your browser: never uploaded, never shared with other players.

@@ -237,6 +237,7 @@ input{font-family:var(--f)}
     <button class="slant" id="bJoin">JOIN RAID</button>
     <button class="slant red hid" id="bStart">START HEIST</button>
     <button class="slant hid" id="bCopy">COPY CODE</button>
+    <button class="slant" id="bMyMusic">ADD MY MUSIC</button>
   </div>
   <div id="lobbyInfo"></div>
   <div id="plist"></div>
@@ -433,7 +434,7 @@ const AUDIO = {
   setVol(v) { this.vol = v; if (this.master) this.master.gain.value = v; },
   setMusic(on) { this.musicOn = on; if (this.music) this.music.gain.setTargetAtTime(on ? .55 : 0, this.ctx.currentTime, .1); $('bMusic') && ($('bMusic').style.opacity = on ? 1 : .4); },
   play(name) { this.want = name; if (!this.ctx || this.track === name) return; this.track = name; this.step = 0; this.nextT = this.ctx.currentTime + .08; },
-  stop() { this.track = null; this.want = null; },
+  stop() { this.track = null; this.want = null; MYMUSIC.sync(); },
   // --- instruments
   env(g, t, a, peak, d, sus = 0.0001) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(Math.max(sus, 0.0001), t + a + d); },
   osc(type, f, t, dur, peak, dest, a = .005, det = 0) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = det; this.env(g, t, a, peak, dur); o.connect(g); g.connect(dest); o.start(t); o.stop(t + a + dur + .05); return o; },
@@ -464,6 +465,7 @@ const AUDIO = {
   // --- sequencer: 16th-note steps, 4 bars of 16 per loop
   sched() {
     if (!this.ctx || !this.track) return; const T = TRACKS[this.track]; if (!T) return;
+    if (MYMUSIC.sync()) { this.nextT = this.ctx.currentTime + .08; return; } // the player's own song replaces the synth
     const st = 60 / T.bpm / 4;
     while (this.nextT < this.ctx.currentTime + .12) {
       const s = this.step % 64, bar = Math.floor(s / 16), b = s % 16, t = this.nextT + (b % 2 ? st * T.swing : 0);
@@ -546,6 +548,61 @@ const TRACKS = {
     },
   },
 };
+// ---------------------------------------------------------------- MY MUSIC: the player's own song files
+// Kept in this browser (IndexedDB). Never uploaded, never sent to other players.
+const MUSIC_SLOTS = ['calm', 'explore', 'battle', 'boss'];
+const MUSIC_LABEL = { calm: 'TOWN & MENUS', explore: 'EXPLORING', battle: 'BATTLE', boss: 'BOSS' };
+const MYMUSIC = {
+  songs: [], players: {}, cur: null,
+  // first guess from the file name; the player can change it in the list
+  guess(n) { n = n.toLowerCase(); return /boss|climactic/.test(n) ? 'boss' : /battle|fight/.test(n) ? 'battle' : /explor|dungeon|palace|heist|chase|escape|threat|mementos/.test(n) ? 'explore' : 'calm'; },
+  db() { return this._db || (this._db = new Promise((ok, no) => { const r = indexedDB.open('pp-mymusic', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
+  async tx(fn) { const db = await this.db(); return new Promise((ok, no) => { const t = db.transaction('songs', 'readwrite'), r = fn(t.objectStore('songs')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); },
+  async load() { try { this.songs = await this.tx(s => s.getAll()) || []; } catch (e) { console.warn('My Music unavailable', e); } this.sync(); },
+  async add(files) {
+    let n = 0, unsaved = false;
+    for (const f of files) {
+      if (!/^audio\//.test(f.type) && !/\.(mp3|ogg|wav|m4a|flac)$/i.test(f.name)) continue;
+      const song = { id: f.name + '|' + f.size, name: f.name.replace(/\.[^.]+$/, ''), slot: this.guess(f.name), blob: f };
+      if (this.songs.some(s => s.id === song.id)) continue;
+      this.songs.push(song); n++;
+      try { await this.tx(s => s.put(song)); } catch (e) { unsaved = true; }
+    }
+    this.sync();
+    toast(n ? `Added ${n} song${n > 1 ? 's' : ''}${unsaved ? ' (this session only: browser storage is full or off)' : ''}` : 'No new songs found', n ? '' : 'bad');
+  },
+  pick(done) { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = 'audio/*'; i.onchange = async () => { await this.add(i.files); done && done(); }; i.click(); },
+  cycle(id) { const s = this.songs.find(x => x.id === id); if (!s) return; s.slot = MUSIC_SLOTS[(MUSIC_SLOTS.indexOf(s.slot) + 1) % MUSIC_SLOTS.length]; this.tx(o => o.put(s)).catch(() => {}); this.reset(); this.sync(); },
+  clear() { this.songs = []; this.tx(s => s.clear()).catch(() => {}); this.reset(); this.sync(); },
+  reset() { for (const k in this.players) { const p = this.players[k]; p.pause(); URL.revokeObjectURL(p.src); } this.players = {}; this.cur = null; },
+  // which slot should be heard now; null = none of the player's songs fit, so the built-in music plays
+  slotFor(track) {
+    if (!track) return null;
+    const boss = track === 'battle' && BV.B && BV.B.units.some(u => u.boss);
+    return (boss ? ['boss', 'battle'] : [track]).find(k => this.songs.some(s => s.slot === k)) || null;
+  },
+  next(slot) {
+    const p = this.players[slot], list = this.songs.filter(s => s.slot === slot);
+    let s = list[Math.random() * list.length | 0];
+    if (list.length > 1 && s.id === p.songId) s = list[(list.indexOf(s) + 1) % list.length];
+    if (p.src) URL.revokeObjectURL(p.src);
+    p.songId = s.id; p.src = URL.createObjectURL(s.blob);
+  },
+  // called from the audio scheduler; returns true while the player's own song is playing
+  sync() {
+    const slot = AUDIO.ctx ? this.slotFor(AUDIO.track) : null;
+    if (this.cur && this.cur !== slot && this.players[this.cur]) this.players[this.cur].pause();
+    this.cur = slot; if (!slot) return false;
+    let p = this.players[slot];
+    if (!p) { p = this.players[slot] = new Audio(); p.onended = () => { this.next(slot); p.play().catch(() => {}); }; this.next(slot); }
+    p.volume = AUDIO.musicOn ? Math.min(1, AUDIO.vol * .7) : 0;
+    if (p.paused) p.play().catch(() => {});
+    return true;
+  },
+};
+function myMusicHtml() {
+  return `<h2>MY MUSIC</h2><p>Pick songs from your device. They stay in this browser and are never uploaded. Click a song to change when it plays.</p><div class="opts" style="max-height:42vh;overflow:auto">${MYMUSIC.songs.map((s, i) => `<button class="slant" data-song="${i}">${esc(s.name)} &middot; ${MUSIC_LABEL[s.slot]}</button>`).join('') || '<p>No songs yet: the built-in music is playing.</p>'}</div><div class="opts"><button class="slant red" id="mmAdd">ADD SONGS</button>${MYMUSIC.songs.length ? '<button class="slant" id="mmClear">REMOVE ALL</button>' : ''}<button class="slant" id="mmBack">${glyph('back')} BACK</button></div>`;
+}
 
 // =====================================================================
 //  GAME DATA (all original): thieves, Spirits, skills, Shadows, items
@@ -3379,6 +3436,7 @@ function lobbyInfo(html) { $('lobbyInfo').innerHTML = html; }
 $('modeSeg').querySelectorAll('button').forEach(b => b.onclick = () => { if (NET.mode !== 'solo') return; G.lobbyMode = b.dataset.m; $('modeSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); AUDIO.sx('move'); });
 $('pname').addEventListener('input', () => { SAVE.name = safeName($('pname').value); writeSave(); });
 $('bSolo').onclick = () => { if (G.lobbyMode === 'duel') { toast('Duels need a friend: host one or join one', 'bad'); return; } NET.mode = 'solo'; NET.myId = 'me'; startHeist(); };
+$('bMyMusic').onclick = () => { AUDIO.unlock(); MYMUSIC.pick(); };
 $('bHost').onclick = () => {
   SAVE.name = safeName($('pname').value || SAVE.name || 'Rook'); writeSave(); lobbyInfo('Opening the back door...'); $('bHost').disabled = true;
   NET.duel = G.lobbyMode === 'duel';
@@ -3491,12 +3549,15 @@ function openPause(tab = 'main') {
   if (tab === 'main') body = `<h2>PAUSED</h2><div class="opts"><button class="slant red" id="pmResume">RESUME</button><button class="slant" id="pmParty">PARTY &amp; ITEMS</button><button class="slant" id="pmDeck">SPIRITS</button><button class="slant" id="pmSet">SETTINGS</button><button class="slant" id="pmFull">TOGGLE FULLSCREEN</button><button class="slant" id="pmQuit">QUIT TO TITLE</button></div>${NET.code ? `<p>Room code: <b style="color:#ffe600">${NET.code}</b></p>` : ''}`;
   if (tab === 'party') body = `<h2>THE PARTY</h2>${THIEF_KEYS.map(k => { const p = SAVE.party[k], s = thiefStats(k, p.lv, p.bonus), T = THIEVES[k]; return `<div class="ecard"${k !== SAVE.leader && NET.mode === 'solo' ? ` data-tac="${k}"` : ''}><span>${T.suit} ${k} (${esc(T.real)}) · Lv ${p.lv}${k !== SAVE.leader && NET.mode === 'solo' ? ' · ' + TACTIC_NAME[p.tactic === 'direct' ? 'free' : p.tactic || 'free'] : ''}</span><small>HP ${p.hp}/${s.hp} · SP ${p.sp}/${s.sp} · ATK ${s.atk} MAG ${s.mag} DEF ${s.def} AGI ${s.agi} LUK ${s.luk} · EXP ${p.xp}/${xpNeed(p.lv)} · Bond Rank ${(SAVE.bonds[k] || { rank: 1 }).rank}<br>${thiefSkills(k, p.lv, p.spirit, p.extra).map(x => SKILLS[x].n).join(', ')}</small></div>`; }).join('')}<p>Click a teammate to cycle their battle orders. Use an item on your field leader:</p><div class="opts">${['tonic', 'focus'].map(k => `<button class="slant" data-use="${k}">${esc(ITEMS[k].n)} ×${SAVE.items[k] || 0}</button>`).join('')}</div><div class="opts"><button class="slant red" id="pmBack">${glyph('back')} BACK</button></div>`;
   if (tab === 'deck') body = deckHtml() + `<div class="opts"><button class="slant red" id="pmBack">${glyph('back')} BACK</button></div>`;
-  if (tab === 'set') { const S = SAVE.settings; body = `<h2>SETTINGS</h2><div class="slider">Button prompts<span class="seg" id="sGlyph">${['auto', 'ps', 'xbox', 'kb'].map(g => `<button data-gs="${g}" class="${(S.glyphs || 'auto') === g ? 'on' : ''}">${{ auto: 'AUTO', ps: 'PLAYSTATION', xbox: 'XBOX', kb: 'KEYBOARD' }[g]}</button>`).join('')}</span></div><div class="slider">Volume<input type="range" id="sVol" min="0" max="1" step=".05" value="${S.vol}"></div><div class="slider">Mouse / stick sensitivity<input type="range" id="sSens" min=".3" max="2.5" step=".1" value="${S.sens}"></div><div class="opts"><button class="slant" id="sMusic">MUSIC: ${S.music ? 'ON' : 'OFF'}</button><button class="slant" id="sInv">INVERT Y: ${S.invY ? 'ON' : 'OFF'}</button><button class="slant red" id="pmBack">${glyph('back')} BACK</button></div>`; }
+  if (tab === 'set') { const S = SAVE.settings; body = `<h2>SETTINGS</h2><div class="slider">Button prompts<span class="seg" id="sGlyph">${['auto', 'ps', 'xbox', 'kb'].map(g => `<button data-gs="${g}" class="${(S.glyphs || 'auto') === g ? 'on' : ''}">${{ auto: 'AUTO', ps: 'PLAYSTATION', xbox: 'XBOX', kb: 'KEYBOARD' }[g]}</button>`).join('')}</span></div><div class="slider">Volume<input type="range" id="sVol" min="0" max="1" step=".05" value="${S.vol}"></div><div class="slider">Mouse / stick sensitivity<input type="range" id="sSens" min=".3" max="2.5" step=".1" value="${S.sens}"></div><div class="opts"><button class="slant" id="sMusic">MUSIC: ${S.music ? 'ON' : 'OFF'}</button><button class="slant" id="sMine">MY MUSIC</button><button class="slant" id="sInv">INVERT Y: ${S.invY ? 'ON' : 'OFF'}</button><button class="slant red" id="pmBack">${glyph('back')} BACK</button></div>`; }
+  if (tab === 'mus') body = myMusicHtml();
   openModal(body);
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
   on('pmResume', closeModal); on('pmParty', () => openPause('party')); on('pmDeck', () => openPause('deck')); on('pmSet', () => openPause('set')); on('pmFull', toggleFullscreen); on('pmBack', () => openPause('main'));
   on('pmQuit', () => { closeModal(); location.href = location.pathname; });
   on('sMusic', () => { SAVE.settings.music = !SAVE.settings.music; AUDIO.setMusic(SAVE.settings.music); writeSave(); openPause('set'); });
+  on('sMine', () => openPause('mus')); on('mmAdd', () => MYMUSIC.pick(() => openPause('mus'))); on('mmClear', () => { MYMUSIC.clear(); openPause('mus'); }); on('mmBack', () => openPause('set'));
+  $('mpanel').querySelectorAll('[data-song]').forEach(b => b.onclick = () => { MYMUSIC.cycle(MYMUSIC.songs[+b.dataset.song].id); openPause('mus'); });
   on('sInv', () => { SAVE.settings.invY = !SAVE.settings.invY; writeSave(); openPause('set'); });
   $('mpanel').querySelectorAll('[data-gs]').forEach(b => b.onclick = () => { SAVE.settings.glyphs = b.dataset.gs; writeSave(); applyGlyphSetting(); openPause('set'); });
   $('mpanel').querySelectorAll('[data-tac]').forEach(b => b.onclick = () => { const p = SAVE.party[b.dataset.tac], L = ['free', 'assault', 'support', 'conserve', 'direct']; p.tactic = L[(L.indexOf(p.tactic || 'free') + 1) % L.length]; writeSave(); AUDIO.sx('move'); openPause('party'); });
@@ -3550,7 +3611,7 @@ setInterval(() => {
   NET.tick = 0; netTick(dt);
 }, 250);
 async function boot() {
-  loadSave(); AUDIO.setVol(SAVE.settings.vol); AUDIO.musicOn = SAVE.settings.music;
+  loadSave(); AUDIO.setVol(SAVE.settings.vol); AUDIO.musicOn = SAVE.settings.music; MYMUSIC.load();
   onResize(); applyGlyphSetting();
   try { await loadModels(); }
   catch (e) { $('loadMsg').textContent = 'Could not load the 3D models (' + (e.message || e) + '). Serve this folder over HTTP.'; console.error(e); return; }
@@ -3565,6 +3626,7 @@ async function boot() {
 }
 // debug / test hook (used for automated checks; harmless in play)
 window.PP = {
+  MYMUSIC, AUDIO,
   G, SAVE: () => SAVE, NET, BV, HB, GUARDS, WORLD, PL, THREE, MODELS, MAPS, DUNGEONS,
   travel(id, floor = 1) { return hostTravel(id, floor); }, travelMenu() { openTravel(); }, vote(v) { const b = $(v ? 'vYes' : 'vNo') || $(v ? 'vGo' : 'vStay'); if (b) { b.click(); return 'ok'; } return 'no vote'; }, daily() { return { cal: calText(), social: SAVE.social, bonds: SAVE.bonds, mood: SAVE.mood, fatigue: SAVE.fatigue, requests: SAVE.requests, spirits: SAVE.spirits, crew: (WORLD.npcs || []).map(n => n.k), spots: (WORLD.spots || []).map(s => s.id) }; }, town(type, id) { if (type === 'spot') townInteract({ type: 'spot', id }); else hangOut(id); return 'ok'; }, nextSlot() { advanceSlot(); return calText(); }, map() { return MAPDEF && { id: MAPDEF.id, floor: MAPDEF.floor, key: WORLD.mapKey, built: WORLD.built, covers: WORLD.covers.length, check: WORLD.check, gateOpen: WORLD.gateOpen, levers: WORLD.levers.length, guards: GUARDS.size, mid: [...GUARDS.values()].filter(g => g.mid).length }; }, checkWalls() { return checkWalls(); }, kick() { requestAnimationFrame(frame); return 'ok'; }, // test harness: restart the loop after swapping requestAnimationFrame in a background tab
   clips() { return { check: CLIP_CHECK, thief: MODELS.thief.clips.map(c => c.name) }; },
