@@ -550,15 +550,17 @@ const TRACKS = {
 };
 // ---------------------------------------------------------------- MY MUSIC: the player's own song files
 // Kept in this browser (IndexedDB). Never uploaded, never sent to other players.
-const MUSIC_SLOTS = ['calm', 'explore', 'battle', 'boss'];
-const MUSIC_LABEL = { calm: 'TOWN & MENUS', explore: 'EXPLORING', battle: 'BATTLE', boss: 'BOSS' };
+const MUSIC_SLOTS = ['title', 'calm', 'explore', 'battle', 'boss'];
+const MUSIC_LABEL = { title: 'TITLE & CHARACTER SELECT', calm: 'TOWN', explore: 'EXPLORING', battle: 'BATTLE', boss: 'BOSS' };
 const MYMUSIC = {
   songs: [], players: {}, cur: null,
   // first guess from the file name; the player can change it in the list
-  guess(n) { n = n.toLowerCase(); return /boss|climactic/.test(n) ? 'boss' : /battle|fight/.test(n) ? 'battle' : /explor|dungeon|palace|heist|chase|escape|threat|mementos/.test(n) ? 'explore' : 'calm'; },
+  guess(n) { n = n.toLowerCase(); return /boss|climactic/.test(n) ? 'boss' : /battle|fight/.test(n) ? 'battle' : /explor|dungeon|palace|heist|chase|escape|threat|mementos/.test(n) ? 'explore' : /title|opening intro|main theme/.test(n) ? 'title' : 'calm'; },
   db() { return this._db || (this._db = new Promise((ok, no) => { const r = indexedDB.open('pp-mymusic', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
   async tx(fn) { const db = await this.db(); return new Promise((ok, no) => { const t = db.transaction('songs', 'readwrite'), r = fn(t.objectStore('songs')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); },
-  async load() { try { this.songs = await this.tx(s => s.getAll()) || []; } catch (e) { console.warn('My Music unavailable', e); } this.sync(); },
+  async load() { try { this.songs = await this.tx(s => s.getAll()) || [];
+      // songs saved before there was a title slot: move them over, unless the player chose the slot
+      for (const s of this.songs) if (!s.chosen && s.slot === 'calm' && this.guess(s.name) === 'title') s.slot = 'title'; } catch (e) { console.warn('My Music unavailable', e); } this.sync(); },
   // folder = a whole folder was picked: leave .wav files out, they are usually sound effects, not songs
   async add(files, folder) {
     let n = 0, unsaved = false;
@@ -574,14 +576,15 @@ const MYMUSIC = {
     toast(n ? `Added ${n} song${n > 1 ? 's' : ''}: ${by}${unsaved ? ' (this session only: browser storage is full or off)' : ''}` : 'No new songs found', n ? '' : 'bad');
   },
   pick(done, folder) { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; if (folder && 'webkitdirectory' in i) i.webkitdirectory = true; else { folder = false; i.accept = 'audio/*'; } i.onchange = async () => { await this.add(i.files, folder); done && done(); }; i.click(); },
-  cycle(id) { const s = this.songs.find(x => x.id === id); if (!s) return; s.slot = MUSIC_SLOTS[(MUSIC_SLOTS.indexOf(s.slot) + 1) % MUSIC_SLOTS.length]; this.tx(o => o.put(s)).catch(() => {}); this.reset(); this.sync(); },
+  cycle(id) { const s = this.songs.find(x => x.id === id); if (!s) return; s.slot = MUSIC_SLOTS[(MUSIC_SLOTS.indexOf(s.slot) + 1) % MUSIC_SLOTS.length]; s.chosen = true; this.tx(o => o.put(s)).catch(() => {}); this.reset(); this.sync(); },
   clear() { this.songs = []; this.tx(s => s.clear()).catch(() => {}); this.reset(); this.sync(); },
   reset() { for (const k in this.players) { const p = this.players[k]; p.pause(); URL.revokeObjectURL(p.src); } this.players = {}; this.cur = null; },
   // which slot should be heard now; null = none of the player's songs fit, so the built-in music plays
   slotFor(track) {
     if (!track) return null;
     const boss = track === 'battle' && BV.B && BV.B.units.some(u => u.boss);
-    return (boss ? ['boss', 'battle'] : [track]).find(k => this.songs.some(s => s.slot === k)) || null;
+    const menu = track === 'calm' && (G.mode === 'title' || G.mode === 'lobby');
+    return (boss ? ['boss', 'battle'] : menu ? ['title', 'calm'] : [track]).find(k => this.songs.some(s => s.slot === k)) || null;
   },
   next(slot) {
     const p = this.players[slot], list = this.songs.filter(s => s.slot === slot);
