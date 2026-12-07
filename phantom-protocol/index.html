@@ -237,7 +237,7 @@ input{font-family:var(--f)}
     <button class="slant" id="bJoin">JOIN RAID</button>
     <button class="slant red hid" id="bStart">START HEIST</button>
     <button class="slant hid" id="bCopy">COPY CODE</button>
-    <button class="slant" id="bMyMusic">ADD MUSIC FOLDER</button>
+    <button class="slant" id="bMyMusic">ADD SOUND FOLDER</button>
   </div>
   <div id="lobbyInfo"></div>
   <div id="plist"></div>
@@ -475,7 +475,7 @@ const AUDIO = {
   },
   // --- sfx
   sx(name, v = 1) {
-    if (!this.ctx) return; const c = this.ctx, t = c.currentTime, d = this.sfx;
+    if (!this.ctx || MYSFX.play(name, v)) return; const c = this.ctx, t = c.currentTime, d = this.sfx;
     switch (name) {
       case 'move': this.osc('square', 1320, t, .03, .06 * v, d); break;
       case 'ok': this.osc('square', 880, t, .05, .08 * v, d); this.osc('square', 1760, t + .05, .08, .07 * v, d); break;
@@ -489,6 +489,7 @@ const AUDIO = {
       case 'elec': { const o = this.osc('square', 80, t, .5, .22 * v, d); const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 38; lg.gain.value = 900; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + .6); this.noise(t, .45, .3 * v, 'bandpass', 3000, 2, d); break; }
       case 'wind': { const f = this.noise(t, .8, .5 * v, 'bandpass', 400, 4, d); f.frequency.exponentialRampToValueAtTime(2400, t + .4); f.frequency.exponentialRampToValueAtTime(500, t + .8); break; }
       case 'curse': { const o = this.osc('sawtooth', 220, t, .8, .14 * v, d, .02); o.frequency.exponentialRampToValueAtTime(55, t + .8); this.osc('sawtooth', 233, t, .8, .1 * v, d, .02).frequency.exponentialRampToValueAtTime(58, t + .8); break; }
+      case 'ray': [880, 1320, 1760].forEach((f, i) => this.osc('sine', f, t + i * .03, .35, .09 * v, d)); break;
       case 'heal': [523, 659, 784, 1046].forEach((f, i) => this.osc('sine', f, t + i * .07, .4, .12 * v, d)); break;
       case 'buff': [392, 494, 587, 784].forEach((f, i) => this.osc('triangle', f, t + i * .05, .25, .1 * v, d)); break;
       case 'hit': this.noise(t, .1, .6 * v, 'lowpass', 1800, 1, d); this.osc('square', 150, t, .06, .2 * v, d); break;
@@ -556,6 +557,46 @@ const MUSIC_SLOTS = Object.keys(MUSIC_LABEL);
 const MUSIC_BORROW = { cafe: ['town'], mirror: ['hideout'], casino: ['palace'], undertrack: ['palace'], spire: ['palace'], boss: ['battle'] };
 // first guess from the file name, checked left to right; the player can change it in the list
 const MUSIC_GUESS = [['boss', /boss|climactic/], ['battle', /battle|fight/], ['undertrack', /mementos|undertrack/], ['casino', /casino/], ['spire', /spire|ominous|threat/], ['palace', /palace|heist|dungeon|explor/], ['cafe', /cafe|café/], ['mirror', /velvet|mirror|reflection/], ['hideout', /quiet|hideout|safe/], ['title', /title|opening|main theme/], ['ending', /ending|credits|victory/]];
+// ---------- the player's own sound effects: matched to game actions by file name, stored the same way
+// each action lists name patterns, best first; files matching the first pattern that hits are used in turn
+const SFX_RULES = {
+  fire: [/^fire attack effect/, /^(agi|agilao|maragi) /], ice: [/^ice attack effect/, /^(bufu|bufula|mabufu) /],
+  elec: [/^electric attack effect/, /^(zio|zionga|mazio) /], wind: [/^wind attack effect/, /^(garu|garula|magaru) /],
+  curse: [/^dark curse effect/, /^(eiha|maeiha) /], ray: [/^bless - light effect/, /^(kouha|makouha) /],
+  heal: [/^recovery effect/, /^(dia|diarama|media) /], buff: [/^support effect/, /kaja /],
+  gun: [/^gun attack/], shotgun: [/^riot gun /, /^gatling gun /, /^gun attack/],
+  slash: [/^(cross slash|rising slash|vorpal blade|cleave) /, /^attack swing/], thud: [/\[thunk\]/, /^thump/], hit: [/^physical attack effect/, /\[whack/],
+  shatter: [/^glass breaking/], chest: [/^coin \(dropping\)/], step: [/^footsteps/], alarm: [/^alarm /],
+  move: [/^tick /], ok: [/^ui chime/], back: [/^ui beep/],
+};
+const MYSFX = {
+  files: {}, bufs: {}, last: {},
+  db() { return this._db || (this._db = new Promise((ok, no) => { const r = indexedDB.open('pp-mysfx', 1); r.onupgradeneeded = () => r.result.createObjectStore('sfx', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
+  async tx(fn) { const db = await this.db(); return new Promise((ok, no) => { const t = db.transaction('sfx', 'readwrite'), r = fn(t.objectStore('sfx')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); },
+  async load() { try { for (const r of await this.tx(s => s.getAll()) || []) this.files[r.id] = r.files; } catch (e) { console.warn('own sound effects unavailable', e); } },
+  async add(list) {
+    let n = 0;
+    for (const [id, rules] of Object.entries(SFX_RULES)) {
+      let hit = []; for (const re of rules) { hit = list.filter(f => re.test(f.name.toLowerCase())); if (hit.length) break; }
+      if (!hit.length) continue;
+      this.files[id] = hit.slice(0, 4); delete this.bufs[id]; n++;
+      try { await this.tx(s => s.put({ id, files: this.files[id] })); } catch (e) { /* kept for this session only */ }
+    }
+    return n;
+  },
+  clear() { this.files = {}; this.bufs = {}; this.tx(s => s.clear()).catch(() => {}); },
+  decode(id) { this.bufs[id] = []; for (const f of this.files[id]) f.arrayBuffer().then(a => AUDIO.ctx.decodeAudioData(a)).then(b => this.bufs[id] && this.bufs[id].push(b)).catch(() => {}); },
+  // true = the player's file was played, so the built-in sound stays quiet
+  play(id, v) {
+    if (!this.files[id]) return false;
+    if (!this.bufs[id]) this.decode(id);
+    const list = this.bufs[id]; if (!list.length) return false;
+    const c = AUDIO.ctx, s = c.createBufferSource(), g = c.createGain();
+    s.buffer = list[this.last[id] = ((this.last[id] ?? -1) + 1) % list.length]; g.gain.value = Math.min(1, v) * .8;
+    s.connect(g); g.connect(AUDIO.sfx); s.start(); s.stop(c.currentTime + (id === 'step' ? .35 : 3));
+    return true;
+  },
+};
 const MYMUSIC = {
   songs: [], players: {}, cur: null,
   guess(n) { n = n.toLowerCase(); const hit = MUSIC_GUESS.find(g => g[1].test(n)); return hit ? hit[0] : 'town'; },
@@ -567,6 +608,9 @@ const MYMUSIC = {
   // folder = a whole folder was picked: leave .wav files out, they are usually sound effects, not songs
   async add(files, folder) {
     let n = 0, unsaved = false;
+    // in a folder, .wav files are sound effects
+    const fx = folder ? await MYSFX.add([...files].filter(f => /\.wav$/i.test(f.name))) : 0;
+    if (fx) toast(`Your sound effects: ${fx} game sounds`);
     for (const f of files) {
       if (!(folder ? /\.(mp3|ogg|m4a|flac)$/i : /\.(mp3|ogg|wav|m4a|flac)$/i).test(f.name) && (folder || !/^audio\//.test(f.type))) continue;
       const song = { id: f.name + '|' + f.size, name: f.name.replace(/\.[^.]+$/, ''), slot: this.guess(f.name), blob: f };
@@ -576,11 +620,11 @@ const MYMUSIC = {
     }
     this.sync();
     const by = MUSIC_SLOTS.map(k => [this.songs.filter(s => s.slot === k).length, MUSIC_LABEL[k]]).filter(x => x[0]).map(x => x[0] + ' ' + x[1].toLowerCase()).join(', ');
-    toast(n ? `Added ${n} song${n > 1 ? 's' : ''}: ${by}${unsaved ? ' (this session only: browser storage is full or off)' : ''}` : 'No new songs found', n ? '' : 'bad');
+    if (n || !fx) toast(n ? `Added ${n} song${n > 1 ? 's' : ''}: ${by}${unsaved ? ' (this session only: browser storage is full or off)' : ''}` : 'No new sounds found', n ? '' : 'bad');
   },
   pick(done, folder) { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; if (folder && 'webkitdirectory' in i) i.webkitdirectory = true; else { folder = false; i.accept = 'audio/*'; } i.onchange = async () => { await this.add(i.files, folder); done && done(); }; i.click(); },
   cycle(id) { const s = this.songs.find(x => x.id === id); if (!s) return; s.slot = MUSIC_SLOTS[(MUSIC_SLOTS.indexOf(s.slot) + 1) % MUSIC_SLOTS.length]; s.chosen = true; this.tx(o => o.put(s)).catch(() => {}); this.reset(); this.sync(); },
-  clear() { this.songs = []; this.tx(s => s.clear()).catch(() => {}); this.reset(); this.sync(); },
+  clear() { MYSFX.clear(); this.songs = []; this.tx(s => s.clear()).catch(() => {}); this.reset(); this.sync(); },
   reset() { for (const k in this.players) { const p = this.players[k]; p.pause(); URL.revokeObjectURL(p.src); } this.players = {}; this.cur = null; },
   // where the player is right now
   place() {
@@ -619,7 +663,7 @@ const MYMUSIC = {
   },
 };
 function myMusicHtml() {
-  return `<h2>MY MUSIC</h2><p>Pick songs from your device. They stay in this browser and are never uploaded. Click a song to change when it plays.</p><div class="opts" style="max-height:42vh;overflow:auto">${MYMUSIC.songs.map((s, i) => `<button class="slant" data-song="${i}">${esc(s.name)} &middot; ${MUSIC_LABEL[s.slot]}</button>`).join('') || '<p>No songs yet: the built-in music is playing.</p>'}</div><div class="opts"><button class="slant red" id="mmFolder">ADD MUSIC FOLDER</button><button class="slant" id="mmAdd">ADD SINGLE SONGS</button>${MYMUSIC.songs.length ? '<button class="slant" id="mmClear">REMOVE ALL</button>' : ''}<button class="slant" id="mmBack">${glyph('back')} BACK</button></div>`;
+  return `<h2>MY SOUNDS</h2><p>Sound effects from your files: ${Object.keys(MYSFX.files).length} of ${Object.keys(SFX_RULES).length} game sounds.</p><p>Pick sounds from your device. They stay in this browser and are never uploaded. Click a song to change when it plays.</p><div class="opts" style="max-height:42vh;overflow:auto">${MYMUSIC.songs.map((s, i) => `<button class="slant" data-song="${i}">${esc(s.name)} &middot; ${MUSIC_LABEL[s.slot]}</button>`).join('') || '<p>No songs yet: the built-in music is playing.</p>'}</div><div class="opts"><button class="slant red" id="mmFolder">ADD SOUND FOLDER</button><button class="slant" id="mmAdd">ADD SINGLE SONGS</button>${MYMUSIC.songs.length || Object.keys(MYSFX.files).length ? '<button class="slant" id="mmClear">REMOVE ALL</button>' : ''}<button class="slant" id="mmBack">${glyph('back')} BACK</button></div>`;
 }
 
 // =====================================================================
@@ -2447,7 +2491,7 @@ function elemFx(el, tv) {
     case 'GUN': burst(p, 0xffffff, 10, 5, .25, .25); break;
     case 'HEAL': ringFx(base.clone().setY(.1), 0x40ff7a, 1.6, .9, 1.5); burst(p, 0x40ff7a, 20, 2, .3, 1, { g: 2 }); break;
     case 'BUFF': burst(p, 0xff9de0, 18, 2, .3, 1, { g: 3, tex: SHARD_TEX }); ringFx(base.clone().setY(.1), 0xff9de0, 1.4, .7, 1); break;
-    default: slashArc(p, 0xffffff, rand(0, 3)); burst(p, 0xffffff, 14, 5, .25, .3); break;
+    default: if (el === 'BLESS') AUDIO.sx('ray'); slashArc(p, 0xffffff, rand(0, 3)); burst(p, 0xffffff, 14, 5, .25, .3); break;
   }
 }
 async function playEvents(ev, st) {
@@ -3567,7 +3611,7 @@ function openPause(tab = 'main') {
   if (tab === 'main') body = `<h2>PAUSED</h2><div class="opts"><button class="slant red" id="pmResume">RESUME</button><button class="slant" id="pmParty">PARTY &amp; ITEMS</button><button class="slant" id="pmDeck">SPIRITS</button><button class="slant" id="pmSet">SETTINGS</button><button class="slant" id="pmFull">TOGGLE FULLSCREEN</button><button class="slant" id="pmQuit">QUIT TO TITLE</button></div>${NET.code ? `<p>Room code: <b style="color:#ffe600">${NET.code}</b></p>` : ''}`;
   if (tab === 'party') body = `<h2>THE PARTY</h2>${THIEF_KEYS.map(k => { const p = SAVE.party[k], s = thiefStats(k, p.lv, p.bonus), T = THIEVES[k]; return `<div class="ecard"${k !== SAVE.leader && NET.mode === 'solo' ? ` data-tac="${k}"` : ''}><span>${T.suit} ${k} (${esc(T.real)}) · Lv ${p.lv}${k !== SAVE.leader && NET.mode === 'solo' ? ' · ' + TACTIC_NAME[p.tactic === 'direct' ? 'free' : p.tactic || 'free'] : ''}</span><small>HP ${p.hp}/${s.hp} · SP ${p.sp}/${s.sp} · ATK ${s.atk} MAG ${s.mag} DEF ${s.def} AGI ${s.agi} LUK ${s.luk} · EXP ${p.xp}/${xpNeed(p.lv)} · Bond Rank ${(SAVE.bonds[k] || { rank: 1 }).rank}<br>${thiefSkills(k, p.lv, p.spirit, p.extra).map(x => SKILLS[x].n).join(', ')}</small></div>`; }).join('')}<p>Click a teammate to cycle their battle orders. Use an item on your field leader:</p><div class="opts">${['tonic', 'focus'].map(k => `<button class="slant" data-use="${k}">${esc(ITEMS[k].n)} ×${SAVE.items[k] || 0}</button>`).join('')}</div><div class="opts"><button class="slant red" id="pmBack">${glyph('back')} BACK</button></div>`;
   if (tab === 'deck') body = deckHtml() + `<div class="opts"><button class="slant red" id="pmBack">${glyph('back')} BACK</button></div>`;
-  if (tab === 'set') { const S = SAVE.settings; body = `<h2>SETTINGS</h2><div class="slider">Button prompts<span class="seg" id="sGlyph">${['auto', 'ps', 'xbox', 'kb'].map(g => `<button data-gs="${g}" class="${(S.glyphs || 'auto') === g ? 'on' : ''}">${{ auto: 'AUTO', ps: 'PLAYSTATION', xbox: 'XBOX', kb: 'KEYBOARD' }[g]}</button>`).join('')}</span></div><div class="slider">Volume<input type="range" id="sVol" min="0" max="1" step=".05" value="${S.vol}"></div><div class="slider">Mouse / stick sensitivity<input type="range" id="sSens" min=".3" max="2.5" step=".1" value="${S.sens}"></div><div class="opts"><button class="slant" id="sMusic">MUSIC: ${S.music ? 'ON' : 'OFF'}</button><button class="slant" id="sMine">MY MUSIC</button><button class="slant" id="sInv">INVERT Y: ${S.invY ? 'ON' : 'OFF'}</button><button class="slant red" id="pmBack">${glyph('back')} BACK</button></div>`; }
+  if (tab === 'set') { const S = SAVE.settings; body = `<h2>SETTINGS</h2><div class="slider">Button prompts<span class="seg" id="sGlyph">${['auto', 'ps', 'xbox', 'kb'].map(g => `<button data-gs="${g}" class="${(S.glyphs || 'auto') === g ? 'on' : ''}">${{ auto: 'AUTO', ps: 'PLAYSTATION', xbox: 'XBOX', kb: 'KEYBOARD' }[g]}</button>`).join('')}</span></div><div class="slider">Volume<input type="range" id="sVol" min="0" max="1" step=".05" value="${S.vol}"></div><div class="slider">Mouse / stick sensitivity<input type="range" id="sSens" min=".3" max="2.5" step=".1" value="${S.sens}"></div><div class="opts"><button class="slant" id="sMusic">MUSIC: ${S.music ? 'ON' : 'OFF'}</button><button class="slant" id="sMine">MY SOUNDS</button><button class="slant" id="sInv">INVERT Y: ${S.invY ? 'ON' : 'OFF'}</button><button class="slant red" id="pmBack">${glyph('back')} BACK</button></div>`; }
   if (tab === 'mus') body = myMusicHtml();
   openModal(body);
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
@@ -3629,7 +3673,7 @@ setInterval(() => {
   NET.tick = 0; netTick(dt);
 }, 250);
 async function boot() {
-  loadSave(); AUDIO.setVol(SAVE.settings.vol); AUDIO.musicOn = SAVE.settings.music; MYMUSIC.load();
+  loadSave(); AUDIO.setVol(SAVE.settings.vol); AUDIO.musicOn = SAVE.settings.music; MYMUSIC.load(); MYSFX.load();
   onResize(); applyGlyphSetting();
   try { await loadModels(); }
   catch (e) { $('loadMsg').textContent = 'Could not load the 3D models (' + (e.message || e) + '). Serve this folder over HTTP.'; console.error(e); return; }
@@ -3644,7 +3688,7 @@ async function boot() {
 }
 // debug / test hook (used for automated checks; harmless in play)
 window.PP = {
-  MYMUSIC, AUDIO,
+  MYMUSIC, MYSFX, AUDIO,
   G, SAVE: () => SAVE, NET, BV, HB, GUARDS, WORLD, PL, THREE, MODELS, MAPS, DUNGEONS,
   travel(id, floor = 1) { return hostTravel(id, floor); }, travelMenu() { openTravel(); }, vote(v) { const b = $(v ? 'vYes' : 'vNo') || $(v ? 'vGo' : 'vStay'); if (b) { b.click(); return 'ok'; } return 'no vote'; }, daily() { return { cal: calText(), social: SAVE.social, bonds: SAVE.bonds, mood: SAVE.mood, fatigue: SAVE.fatigue, requests: SAVE.requests, spirits: SAVE.spirits, crew: (WORLD.npcs || []).map(n => n.k), spots: (WORLD.spots || []).map(s => s.id) }; }, town(type, id) { if (type === 'spot') townInteract({ type: 'spot', id }); else hangOut(id); return 'ok'; }, nextSlot() { advanceSlot(); return calText(); }, map() { return MAPDEF && { id: MAPDEF.id, floor: MAPDEF.floor, key: WORLD.mapKey, built: WORLD.built, covers: WORLD.covers.length, check: WORLD.check, gateOpen: WORLD.gateOpen, levers: WORLD.levers.length, guards: GUARDS.size, mid: [...GUARDS.values()].filter(g => g.mid).length }; }, checkWalls() { return checkWalls(); }, kick() { requestAnimationFrame(frame); return 'ok'; }, // test harness: restart the loop after swapping requestAnimationFrame in a background tab
   clips() { return { check: CLIP_CHECK, thief: MODELS.thief.clips.map(c => c.name) }; },
