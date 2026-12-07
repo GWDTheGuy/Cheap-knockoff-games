@@ -1,13 +1,20 @@
 # PHANTOM PROTOCOL: Crimson Mask
 
-A 3D phantom-thief heist RPG for the browser: sneak through a Palace, ambush its Shadows, and fight them in stylish turn-based battles. Play solo with a crew of four, team up with up to 3 friends, or settle things 1v1 in the Back-Room Duel.
+A 3D phantom-thief heist RPG for the browser: live a student's week in Lanternside, sneak through a Palace, ambush its Shadows, and fight them in stylish turn-based battles. Play solo with a crew of four, team up with up to 3 friends, or settle things 1v1 in the Back-Room Duel.
 
 **Play:** <https://gwdtheguy.github.io/Cheap-knockoff-games/phantom-protocol/>
 
 ## How it plays
 
+- **Daily Life in Lanternside.** The game starts in town: a rooftop hideout, Classroom 2-B, the old gym, the school courtyard, Lantern Street, the Night Owl Cafe, a workshop, a clinic and the Mirror Room. A calendar (top left) counts days and two time slots: after school (daytime at weekends) and evening. Glowing markers are things to do, and each one uses up a slot:
+  - **Activities** raise your five social stats (smarts, courage, craft, empathy, charm): study (after school only), train, build gear (makes Lockpicks, later Flash Bombs and Exit Charms), volunteer at the clinic (lifts the crew's mood) or work a cafe shift (evenings, pays yen). Weekends give a bonus.
+  - **Bonds.** Your three crewmates keep their own weekly schedules around town. Hang out with them to raise their Bond Rank (up to 7). Each rank unlocks a battle perk (Pass Boost, Cover, Follow-up, a Bond Skill, Endure), and some ranks need one of your social stats first. Good answers lift their mood. The Safe Room's BONDS tab shows ranks, moods, fatigue and where to find everyone.
+  - **Requests.** The board on Lantern Street has jobs from people in town: hunt specific Shadows in the Undertrack or the Spire for yen and items.
+  - **The Mirror Room.** Fuse two Spirits into a stronger one. The result can't be above your strongest thief's level.
+  - A trip to a Palace or dungeon uses up the slot you come home in and tires the crew. Sleep at the hideout (CALL IT A NIGHT) to start a new day and clear fatigue.
+- **Team Vote.** Before any Palace or dungeon run the crew votes. AI crewmates vote no when they're exhausted, sulking or under-levelled, and say why. Majority wins, a tie goes to the leader, and the leader can overrule a no at a cost to the crew's mood. In co-op every player votes from their own screen; no answer within 15 seconds counts as yes.
 - **Three Palaces.** The Gilded Academy of Pride (Ruler Lv6), the Neon Casino of Greed (Lv14) and the Clockwork Cathedral of Wrath (Lv24), each unlocked by beating the Ruler before it. Every Palace has a Safe Room (rest, shop, Spirits), a mid-boss guarding a wing, laser grids, strongboxes with yen (¥) and items, and a sealed gate in front of the Ruler's room: find and pull both levers to open it. Beat the Ruler, then steal the Treasure.
-- **The Undertrack and the Spire.** Two endless dungeons, laid out fresh every visit from a seed: the Undertrack goes down (24 floors), the Spire goes up (30 floors). A Floor Warden seals the stairs every 4th / 5th floor, and rare Gilded Shades (8% of fights) run away with big EXP if you don't finish them fast. Leave any map at its entrance ring to pick where the crew goes next.
+- **The Undertrack and the Spire.** Two endless dungeons, laid out fresh every visit from a seed: the Undertrack goes down (24 floors), the Spire goes up (30 floors). A Floor Warden seals the stairs every 4th / 5th floor, and rare Gilded Shades (8% of fights) run away with big EXP if you don't finish them fast. Leave any map at its entrance ring (or the Safe Room's WHERE TO? button) to pick where the crew goes next, including home to Lanternside.
 - **Stealth.** Shadows see along a cone on the floor: blue while unaware, yellow **?** while suspicious, red **!** once they've spotted you. Press **C** / B / ○ near a crate, bench or pillar to **Take Cover**. Behind cover you are invisible to any Shadow whose line of sight the cover blocks, but one that walks round the side (flanks you) will still see you. In cover, push the stick toward another piece of cover and press **F** / X / □ to dash to it.
 - **Ambush.** From cover, or from behind a Shadow, press **F** / X / □ when **AMBUSH!** shows for Player Advantage: the whole party moves first. If a Shadow spots you first, it gets Enemy Advantage instead.
 - **Battles.** Every thief has a **Spirit** (a summoned rebel self with elemental skills), a melee weapon and a gun with limited ammo. Stats are HP, SP, ATK, MAG, DEF, AGI and LUK.
@@ -26,7 +33,7 @@ Peer-to-peer through [PeerJS](https://peerjs.com): no server of your own is need
 
 1. One player clicks **HOST**, then shares the 6-letter room code (**COPY CODE**).
 2. Friends type the code and click **JOIN RAID**. Each player picks a different thief.
-3. **Co-op raid (2 to 4 players):** everyone explores the same Palace. When anyone starts a fight, every party member within about 22 m is pulled into the same battle. Each human controls their own thief, AI companions fill the empty seats (any player can change their Tactics), and a Pass can hand the turn to another human.
+3. **Co-op raid (2 to 4 players):** everyone explores the same map, from Lanternside to the Palaces. The host keeps the calendar: guests see the host's day and can do one activity per time slot. When anyone starts a fight, every party member within about 22 m is pulled into the same battle. Each human controls their own thief, AI companions fill the empty seats (any player can change their Tactics), and a Pass can hand the turn to another human.
 4. **Back-Room Duel:** pick BACK-ROOM DUEL before hosting. The first player to join is the opponent. Both thieves fight at level 10.
 
 The host's browser runs the game rules and the guards, so the host should stay connected for the whole session.
@@ -76,6 +83,7 @@ Then open <http://localhost:8000/phantom-protocol/>. Progress is saved in the br
 
 - `index.html`: the whole game (HTML, CSS and a JavaScript module). Three.js 0.160 and PeerJS 1.5.4 load from the jsDelivr CDN.
 - `assets/models/thief.glb`: the thief rig with its weapons (knife, pistol, SMG, shotgun, barbed bat). Each crew member is recoloured from it at load time and given a mask, hair and coat tails.
+- `assets/maps/town.glb`: Lanternside, the Daily Life hub, built by the same script.
 - `assets/models/thief_anims.glb`: the game's own clips for the thief rig, made in Blender by `tools/build_anims.py`: Melee_Attack, Sneak_Cover, Gun_Shot, Cast_Spirit, Take_Damage, Downed and Victory.
 - `assets/models/sentinel.glb`, `cardsharp.glb`, `clockwork.glb`: Shadows modelled, rigged and animated in Blender by `tools/build_shadows.py` (Idle, Walk, Run, Melee_Attack, Cast, Take_Damage, Downed, Victory). The marble Sentinel guards the Academy (Prefect Unit, Vice Principal Shade), the Cardsharp works the Casino (Chip Imp, Croupier Wraith, Pit Boss) and the Clockwork serves the Cathedral and the Spire (Gear Acolyte, Clock Knight, The Deacon, Spire Sentry).
 - `assets/models/wraith.glb`, `hound.glb`, `robot.glb`: the remaining Shadows and the three Rulers.

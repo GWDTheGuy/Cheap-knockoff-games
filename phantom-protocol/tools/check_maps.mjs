@@ -8,6 +8,7 @@ let bad = 0; const err = m => { bad++; console.log('ERR', m); };
 for (const [id, M] of Object.entries(MAPS)) {
   const g = M.grid; if (g.some(r => r.length !== g[0].length)) err(id + ' row lengths ' + g.map(r => r.length).join(','));
   const E = find(g, 'E')[0]; if (!E) { err(id + ' no E'); continue; }
+  if (M.kind === 'hub') { const all = bfs(g, E, c => c !== '#'); g.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '#' && !all.has(x + ',' + y)) err(id + ' unreachable ' + c + ' at ' + x + ',' + y); })); for (const k of Object.keys(M.spots || {})) if (!find(g, k).length) err(id + ' spot ' + k + ' missing'); for (const k of Object.keys(M.hangs || {})) if (!find(g, k).length) err(id + ' hang ' + k + ' missing'); if (!find(g, 'h').length) err(id + ' no rest point'); console.log(id, 'hub ok-ish'); continue; }
   const blockers = '#osxckTB'; // solid props (cells themselves are walkable-ish but occupied); treat props as passable for reach check except walls
   const all = bfs(g, E, c => c !== '#');
   const noGate = bfs(g, E, c => c !== '#' && c !== 'G');

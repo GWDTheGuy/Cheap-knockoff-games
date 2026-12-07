@@ -177,6 +177,13 @@ def build_palace(M):
                     if style == 'academy':      # house banners
                         D.box(ix, iz, 1.6, .04 if dx else 1.1, 1.1 if dx else .04, 2.4, mt if (x // 3) % 2 else ma)
                         D.box(ix, iz, 3.9, .06 if dx else 1.3, 1.3 if dx else .06, .12, dark)
+                    elif style == 'town':       # lit windows above, a shop sign below
+                        D.box(ix, iz, 2.6, .05 if dx else 1.5, 1.5 if dx else .05, 1.5, dark)
+                        gx, gz = cx + dx * (CELL / 2 + .14), cz + dy * (CELL / 2 + .14)
+                        D.box(gx, gz, 2.7, .04 if dx else 1.3, 1.3 if dx else .04, 1.3, mg)
+                        D.box(cx + dx * (CELL / 2 + .19), cz + dy * (CELL / 2 + .19), 3.32, .05 if dx else 1.4, 1.4 if dx else .05, .07, dark)
+                        if (x * 5 + y) % 4 == 0:
+                            D.box(gx, gz, 1.5, .04 if dx else 1.6, 1.6 if dx else .04, .45, mg2)
                     elif style == 'casino':     # neon strips
                         D.box(ix, iz, 2.9, .05 if dx else CELL * .9, CELL * .9 if dx else .05, .12, mg2)
                         D.box(ix, iz, 3.3, .05 if dx else CELL * .9, CELL * .9 if dx else .05, .08, mg)
@@ -186,6 +193,7 @@ def build_palace(M):
                 elif style == 'cathedral' and (x + y) % 3 == 1:
                     D.ring(ix, 3.2, iz, .35, .7, .12, mt, axis='x' if dx else 'z')
     Wb.done()
+    D.done()
     # ---- doorways: a gap with walls on both sides
     n = 0
     for y in range(H):
@@ -216,7 +224,10 @@ def build_palace(M):
             cx, cz = cell_center(x, y)
             if c == 'o':
                 B = Builder('cover_o_%d' % k); k += 1
-                if style == 'casino':
+                if style == 'town':        # street lamp
+                    B.cyl(cx, cz, 0, .32, .28, .35, dark, 10); B.cyl(cx, cz, .35, .1, .08, 3.4, dark, 8)
+                    B.box(cx, cz, 3.75, .5, .5, .55, mg); B.box(cx, cz, 4.3, .64, .64, .12, dark)
+                elif style == 'casino':
                     B.box(cx, cz, 0, 1.2, 1.2, WALL_H, mc); B.box(cx, cz, 1.0, 1.26, 1.26, .12, mg); B.box(cx, cz, 3.0, 1.26, 1.26, .12, mg2)
                 else:
                     B.cyl(cx, cz, 0, .62, .52, WALL_H, mat('m_pillar', '#e8dcc4' if style == 'academy' else '#8a8478'), 14)
@@ -225,7 +236,12 @@ def build_palace(M):
             elif c == 'x':
                 B = Builder('cover_x_%d' % k); k += 1
                 r = ((x * 7 + y) % 3) * .4
-                if style == 'academy':     # stacked lockers / bookcases
+                if style == 'town':        # table or desk with a box on it
+                    B.box(cx, cz, .72, 1.6, 1.0, .1, mc, r)
+                    for lx, lz in ((-.7, -.4), (.7, -.4), (-.7, .4), (.7, .4)):
+                        B.box(cx + lx, cz + lz, 0, .1, .1, .72, dark)
+                    B.box(cx + .3, cz, .82, .5, .4, .35, mt, r)
+                elif style == 'academy':     # stacked lockers / bookcases
                     B.box(cx, cz, 0, 1.5, .9, 1.8, mc, r); B.box(cx, cz, 1.8, 1.6, 1.0, .12, mt, r)
                     for i in range(3):
                         B.box(cx, cz, .3 + i * .5, 1.52, .92, .06, dark, r)

@@ -81,6 +81,10 @@ input{font-family:var(--f)}
 .heat{position:absolute;top:16px;left:16px;width:250px;background:var(--ink);border:3px solid var(--paper);padding:6px 10px 8px;transform:skew(-10deg);box-shadow:6px 6px 0 var(--red)}
 .heat .lbl{display:flex;justify-content:space-between;font-size:13px;letter-spacing:.1em}
 .heat .bar{height:10px;background:#333;margin-top:4px;clip-path:polygon(0 0,100% 0,97% 100%,0 100%)}
+.cal{position:absolute;top:74px;left:22px;display:flex;gap:8px;align-items:baseline;background:var(--paper);color:var(--ink);padding:3px 12px 4px;transform:skew(-10deg);box-shadow:5px 5px 0 var(--red);font-size:13px;letter-spacing:.06em}
+.cal b{font-family:var(--f);font-size:20px;color:var(--red)}.cal i{font-style:normal;font-weight:bold}
+#hud.town .heat{display:none}#hud.town .cal{top:16px;left:16px}
+.votes{display:flex;flex-direction:column;gap:6px;margin:10px 0}.vrow{display:grid;grid-template-columns:1fr 70px;gap:2px 10px;background:rgba(255,255,255,.06);padding:6px 10px;border-left:4px solid var(--red)}.vrow b{text-align:right;font-family:var(--f)}.vrow b.y{color:#ffe600}.vrow b.n{color:#ff6070}.vrow small{grid-column:1/3;opacity:.75}
 .heat .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--red));width:0%}
 .zone{position:absolute;top:84px;left:22px;font-size:15px;font-style:italic;background:var(--red);padding:2px 14px;transform:skew(-12deg)}
 .topR{position:absolute;top:14px;right:14px;display:flex;gap:8px;align-items:center}
@@ -241,6 +245,7 @@ input{font-family:var(--f)}
 
 <div id="hud" class="hid">
   <div class="heat"><div class="lbl"><span>ALERT</span><span id="heatV">0%</span></div><div class="bar"><i id="heatB"></i></div></div>
+  <div class="cal" id="cal"></div>
   <div class="zone" id="zoneName">LOBBY</div>
   <div id="others"></div>
   <div class="topR"><div class="gilt" id="gilt">&yen; 0</div><button class="ibtn" id="bMusic" title="Music on/off (M)">&#9835;</button><button class="ibtn" id="bFull" title="Fullscreen (F11)">&#9974;</button><button class="ibtn" id="bPause" title="Menu (Esc)">&#9776;</button></div>
@@ -741,7 +746,7 @@ const SOCIAL_STATS = ['smarts', 'courage', 'craft', 'empathy', 'charm'];
 function newSave() {
   const party = {}; for (const k of THIEF_KEYS) { const st = thiefStats(k, 1); party[k] = { lv: 1, xp: 0, hp: st.hp, sp: st.sp, spirit: null, tactic: 'direct', bonus: {}, extra: [] }; }
   return {
-    v: 2, name: '', leader: 'ACE', party, yen: 3000, items: { tonic: 3, focus: 1, cure: 1, bead: 1, flash: 1, pick: 1, goho: 1 }, spirits: [], chests: [], flags: [], cleared: {}, lastMap: 'academy', depth: { undertrack: 1, spire: 1 },
+    v: 2, name: '', leader: 'ACE', party, yen: 3000, items: { tonic: 3, focus: 1, cure: 1, bead: 1, flash: 1, pick: 1, goho: 1 }, spirits: [], chests: [], flags: [], cleared: {}, lastMap: 'town', requests: { taken: {}, done: [] }, lastAct: '', depth: { undertrack: 1, spire: 1 },
     day: 1, slot: 0, social: { smarts: 0, courage: 0, craft: 0, empathy: 0, charm: 0 }, bonds: { ACE: { rank: 1, pts: 0 }, QUEEN: { rank: 1, pts: 0 }, JACK: { rank: 1, pts: 0 }, DEUCE: { rank: 1, pts: 0 } },
     mood: { ACE: 70, QUEEN: 70, JACK: 70, DEUCE: 70 }, fatigue: { ACE: 0, QUEEN: 0, JACK: 0, DEUCE: 0 }, story: 0, heists: 0,
     settings: { vol: .8, music: true, sens: 1, invY: false, glyphs: 'auto' },
@@ -760,7 +765,8 @@ function loadSave() {
       if (!Array.isArray(SAVE.spirits)) SAVE.spirits = [];
       if (!Array.isArray(SAVE.flags)) SAVE.flags = []; if (!Array.isArray(SAVE.chests)) SAVE.chests = [];
       SAVE.chests = SAVE.chests.filter(c => typeof c === 'string').map(c => c.includes(':') ? c : 'academy:' + c); // v2.0 chest ids had no map
-      if (!MAPS[SAVE.lastMap]) SAVE.lastMap = 'academy';
+      if (!MAPS[SAVE.lastMap]) SAVE.lastMap = 'town';
+      SAVE.day = Math.max(1, SAVE.day | 0); SAVE.slot = SAVE.slot ? 1 : 0; if (!SAVE.requests || typeof SAVE.requests !== 'object') SAVE.requests = n.requests;
       SAVE.spirits = SAVE.spirits.filter(x => SPIRITS[x]);
       for (const k of THIEF_KEYS) if (SAVE.party[k].spirit && !SPIRITS[SAVE.party[k].spirit]) SAVE.party[k].spirit = null;
     }
@@ -816,6 +822,7 @@ const noOutline = m => { m.userData.outlineParameters = { visible: false }; retu
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 
 // ---------------------------------------------------------------- model loading (CC0 GLBs in ./assets/models)
+const ASSET_V = '4'; // bump when the GLBs change so browsers don't reuse stale copies
 const MODELS = {};
 const MODEL_FILES = { thief: 'thief.glb', wraith: 'wraith.glb', hound: 'hound.glb', robot: 'robot.glb', sentinel: 'sentinel.glb', cardsharp: 'cardsharp.glb', clockwork: 'clockwork.glb' };
 // rigged in Blender by tools/build_shadows.py: keep their own colours instead of the Shadow tint
@@ -851,7 +858,7 @@ async function loadModels() {
   const loader = new GLTFLoader();
   const get = url => Promise.race([loader.loadAsync(url), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout ' + url)), 30000))]);
   await Promise.all(Object.entries(MODEL_FILES).map(async ([k, f]) => {
-    const g = await get('assets/models/' + f);
+    const g = await get('assets/models/' + f + '?v=' + ASSET_V);
     const root = g.scene; root.updateMatrixWorld(true);
     const box = new THREE.Box3();
     root.traverse(o => { if (o.isSkinnedMesh || o.isMesh) { o.frustumCulled = false; } });
@@ -864,7 +871,7 @@ async function loadModels() {
       for (let i = 0; i < p.count; i++) { let best = 0, bw = -1; for (let j = 0; j < 4; j++) { const w = sw.getComponent(i, j); if (w > bw) { bw = w; best = si.getComponent(i, j); } } const bn = o.skeleton.bones[best]; if (bn && /^Head/.test(bn.name)) headBox.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld)); } });
     const headBone = Object.values(bones).find(b => /^Head/.test(b.name)) || null;
     MODELS[k] = { scene: root, clips: g.animations.slice(), h: box.max.y - box.min.y, minY: box.min.y, bones, headBox, headBone: headBone && headBone.name };
-    if (ANIM_FILES[k]) { try { const a = await get('assets/models/' + ANIM_FILES[k]); addClips(k, root, a.animations); } catch (e) { console.warn('extra clips for ' + k + ' unavailable', e && e.message); } }
+    if (ANIM_FILES[k]) { try { const a = await get('assets/models/' + ANIM_FILES[k] + '?v=' + ASSET_V); addClips(k, root, a.animations); } catch (e) { console.warn('extra clips for ' + k + ' unavailable', e && e.message); } }
     fillClipNames(k);
   }));
   prepThiefTemplate();
@@ -1208,6 +1215,47 @@ const MAPS = {
       { n: 'THE GREAT CLOCK', x0: 13, x1: 28, y0: 12, y1: 20, marble: true },
     ],
   },
+  // the crew's home turf between heists (Daily Life). 1-7 activity spots, r m y t f where the crew hang out
+  town: {
+    n: 'LANTERNSIDE', sub: 'Home turf between heists', kind: 'hub', glb: 'town.glb', music: 'calm',
+    theme: { floor: '#2a2833', floor2: '#8a7f72', wall: '#3a2f4a', trim: '#e60012', accent: '#ffc46b', cover: '#5a4636', safe: '#241a38', fog: 0x0d0a1c },
+    lore: 'Lanternside: a few blocks of old shops, a school with a leaky gym and a rooftop nobody else uses. By day you are students. By night the Mirror Room opens.',
+    grid: [
+      '##############################',
+      '#HHHHHH#,,,*,,,,#.....*......#',
+      '#HHHHHH#,x,x,x,,#.x..x..x..m.#',
+      '#HHhHHH#,,,,,,1,#.....2......#',
+      '#HHHrHH#,x,x,x,,#.x..x..x....#',
+      '#HHHHHH#,,,,,,,,#............#',
+      '###,#######,##########.#######',
+      '#,,o,,,,,,o,,,#.o....o....o..#',
+      '#,s,,,,x,,,s,,,..............#',
+      '#,,,,,y,,,,,,,,......3......E#',
+      '#,s,,,,x,,,s,,#..t...........#',
+      '#,,o,,,,,,o,,,#.o....o....o..#',
+      '#,,,,,,*,,,,,,#......*.......#',
+      '####,#######,######.#####.####',
+      '#,,,*,,,,#......#.....#,,*,,,#',
+      '#,x,,x,,f#.x..x.#.x.x.#,o,,o,#',
+      '#,,,4,,,,#..5...#..6..#,,7,,,#',
+      '#,x,,x,,,#.x..x.#.....#,o,,o,#',
+      '#,,,,,,,,#......#.....#,,,,,,#',
+      '##############################',
+    ],
+    zones: [
+      { n: 'ROOFTOP HIDEOUT', x0: 1, x1: 6, y0: 1, y1: 5, safe: true },
+      { n: 'CLASSROOM 2-B', x0: 8, x1: 15, y0: 1, y1: 5, marble: true },
+      { n: 'OLD GYM', x0: 17, x1: 28, y0: 1, y1: 5 },
+      { n: 'SCHOOL COURTYARD', x0: 1, x1: 13, y0: 7, y1: 12 },
+      { n: 'LANTERN STREET', x0: 14, x1: 28, y0: 7, y1: 12 },
+      { n: 'NIGHT OWL CAFE', x0: 1, x1: 8, y0: 14, y1: 18 },
+      { n: 'WORKSHOP', x0: 10, x1: 15, y0: 14, y1: 18 },
+      { n: 'CORNER CLINIC', x0: 17, x1: 21, y0: 14, y1: 18 },
+      { n: 'THE MIRROR ROOM', x0: 23, x1: 28, y0: 14, y1: 18, marble: true },
+    ],
+    spots: { 1: 'study', 2: 'train', 3: 'board', 4: 'cafe', 5: 'craft', 6: 'clinic', 7: 'mirror' },
+    hangs: { r: 'the rooftop', m: 'the old gym', y: 'the courtyard', t: 'Lantern Street', f: 'the Night Owl Cafe' },
+  },
 };
 const PALACE_ORDER = ['academy', 'casino', 'cathedral'];
 // ---------------------------------------------------------------- seeded dungeon floors
@@ -1272,7 +1320,7 @@ const cc = (cx, cy) => new THREE.Vector3(cx * CELL + CELL / 2, 0, cy * CELL + CE
 const WORLD = { obstacles: [], covers: [], chests: [], lasers: [], guardPosts: [], chandeliers: [], lights: [], save: [], levers: [], gates: [], stairs: null, exit: null, boss: null, bossPos: null, treasure: null, entrance: null, gateOpen: true, group: new THREE.Group(), map: null, guardsVis: new Map(), shells: {}, check: null, mapKey: '', loading: null };
 const MAP_LOADER = new GLTFLoader();
 function loadShell(file) {
-  if (!WORLD.shells[file]) WORLD.shells[file] = Promise.race([MAP_LOADER.loadAsync('assets/maps/' + file), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 30000))])
+  if (!WORLD.shells[file]) WORLD.shells[file] = Promise.race([MAP_LOADER.loadAsync('assets/maps/' + file + '?v=' + ASSET_V), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 30000))])
     .then(g => g.scene).catch(e => { console.warn('map shell ' + file + ' unavailable, using the built-in layout', e && e.message); delete WORLD.shells[file]; return null; });
   return WORLD.shells[file];
 }
@@ -1321,7 +1369,7 @@ function clearWorld() {
   const W = WORLD;
   if (W.map) { W.map.remove(...W.map.children.filter(o => o.userData.toon)); W.group.remove(W.map); } // cached shells are detached, not disposed
   for (const V of W.guardsVis.values()) W.group.remove(V.C.root); W.guardsVis.clear(); GUARDS.clear();
-  for (const k of ['obstacles', 'covers', 'chests', 'lasers', 'guardPosts', 'chandeliers', 'save', 'levers', 'gates']) W[k] = [];
+  for (const k of ['obstacles', 'covers', 'chests', 'lasers', 'guardPosts', 'chandeliers', 'save', 'levers', 'gates', 'spots', 'npcs']) W[k] = []; W.hangCells = null;
   W.stairs = W.exit = W.boss = W.bossPos = W.treasure = W.entrance = null; W.gateOpen = true;
   W.map = new THREE.Group(); W.group.add(W.map);
 }
@@ -1329,18 +1377,18 @@ function clearWorld() {
 async function loadMap(id, floor = 1, seed = 1) {
   const D = mapDef(id, floor, seed); if (!D) throw new Error('no map ' + id);
   const job = (WORLD.loading = {}); const T = D.theme;
-  const shell = D.kind === 'palace' ? await loadShell(D.glb) : await loadShell('kit.glb');
+  const shell = D.glb ? await loadShell(D.glb) : await loadShell('kit.glb');
   if (WORLD.loading !== job) return false; // a newer load won the race
   MAPDEF = D; MAP = D.grid; MW = MAP[0].length; MH = MAP.length; ZONES = D.zones;
-  WORLD.mapKey = D.kind === 'palace' ? id : id + ':' + floor + ':' + seed;
+  WORLD.mapKey = D.kind !== 'dungeon' ? id : id + ':' + floor + ':' + seed;
   clearWorld(); const grp = WORLD.map;
   scene.fog.color.set(T.fog); scene.background.set(T.fog);
   let built = false;
-  if (shell && D.kind === 'palace') { toonify(shell, T); grp.add(shell); built = true; shellCovers(shell); WORLD.built = 'glb'; }
+  if (shell && D.glb) { toonify(shell, T); grp.add(shell); built = true; shellCovers(shell); WORLD.built = 'glb'; }
   else if (shell) { built = buildFromKit(shell, D); WORLD.built = 'kit'; }
   if (!built) { buildProcedural(D); WORLD.built = 'procedural'; }
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(MW * CELL, MH * CELL), noOutline(new THREE.MeshBasicMaterial({ color: T.fog }))); ceil.name = 'ceil'; ceil.rotation.x = Math.PI / 2; ceil.position.set(MW * CELL / 2, WALL_H, MH * CELL / 2); grp.add(ceil);
-  buildProps(D);
+  buildProps(D); if (D.kind === 'hub') buildTown(D);
   if (!WORLD.lights.length) for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffc98a, 14, 16, 1.6); scene.add(l); WORLD.lights.push(l); }
   const lc = new THREE.Color(T.accent).lerp(new THREE.Color(0xffffff), .45); WORLD.lights.forEach(l => l.color.copy(lc)); G.lightT = 0;
   initGuards();
@@ -1622,6 +1670,7 @@ function interactTarget(dir, mag) {
   }
   if (best) return best;
   const near = (o, r) => Math.hypot(PL.pos.x - o.x, PL.pos.z - o.z) < r;
+  if (MAPDEF.kind === 'hub') { const t = townTarget(); if (t) return t; }
   for (const c of WORLD.chests) if (!c.open && near(c, 1.8)) return { type: 'chest', c };
   for (const s of WORLD.save) if (near(s, 2.4)) return { type: 'save', s };
   for (const l of WORLD.levers) if (!l.pulled && near(l, 1.8)) return { type: 'lever', l };
@@ -1688,10 +1737,10 @@ function updateExplore(dt) {
   if (WORLD.boss && !G.bossDone && WORLD.bossPos && Math.hypot(PL.pos.x - WORLD.bossPos.x, PL.pos.z - WORLD.bossPos.z) < 7 && !G.bossPending) { G.bossPending = true; netEngage('boss', 'none'); setTimeout(() => { if (G.mode === 'explore') G.bossPending = false; }, 4000); }
   // zone label / music
   const z = zoneAt(Math.floor(PL.pos.x / CELL), Math.floor(PL.pos.z / CELL)); const zn = z ? z.n : 'CORRIDOR';
-  if (G.zone !== zn) { G.zone = zn; $('zoneName').textContent = zn; AUDIO.play(z && z.safe ? 'calm' : 'explore'); }
+  if (G.zone !== zn) { G.zone = zn; $('zoneName').textContent = zn; AUDIO.play(z && z.safe || MAPDEF.kind === 'hub' ? 'calm' : 'explore'); }
   updateCamExplore(dt);
 }
-const PROMPT = { ambush: ['ambush', 'AMBUSH!'], clash: ['ambush', 'ATTACK'], chest: ['interact', it => it.c.locked ? 'PICK THE LOCK' : 'OPEN CHEST'], save: ['interact', 'REST &amp; SAVE'], treasure: ['interact', 'STEAL THE TREASURE'], lever: ['interact', 'PULL THE LEVER'], stairs: ['interact', () => G.bossDone ? (MAPDEF.id === 'spire' ? 'CLIMB TO ' : 'GO DOWN TO ') + floorName(MAPDEF.id, MAPDEF.floor + 1) : 'SEALED: DEFEAT THE WARDEN'], exit: ['interact', () => MAPDEF.kind === 'palace' ? 'LEAVE THE PALACE' : 'LEAVE ' + MAPDEF.n.split(' ·')[0]], cover: ['cover', 'TAKE COVER'], dash: ['ambush', 'DASH TO COVER'] };
+const PROMPT = { spot: ['interact', it => it.label], hang: ['interact', it => 'HANG OUT WITH ' + it.k], ambush: ['ambush', 'AMBUSH!'], clash: ['ambush', 'ATTACK'], chest: ['interact', it => it.c.locked ? 'PICK THE LOCK' : 'OPEN CHEST'], save: ['interact', 'REST &amp; SAVE'], treasure: ['interact', 'STEAL THE TREASURE'], lever: ['interact', 'PULL THE LEVER'], stairs: ['interact', () => G.bossDone ? (MAPDEF.id === 'spire' ? 'CLIMB TO ' : 'GO DOWN TO ') + floorName(MAPDEF.id, MAPDEF.floor + 1) : 'SEALED: DEFEAT THE WARDEN'], exit: ['interact', () => MAPDEF.kind === 'hub' ? 'TAKE THE LAST TRAIN · WHERE TO?' : MAPDEF.kind === 'palace' ? 'LEAVE THE PALACE' : 'LEAVE ' + MAPDEF.n.split(' ·')[0]], cover: ['cover', 'TAKE COVER'], dash: ['ambush', 'DASH TO COVER'] };
 function showPrompt(it) {
   const el = $('prompt'); if (!it) { if (!el.classList.contains('hid')) { el.classList.add('hid'); el.innerHTML = ''; el.dataset.h = ''; } return; } el.classList.remove('hid');
   const P = PROMPT[it.type], txt = typeof P[1] === 'function' ? P[1](it) : P[1];
@@ -1714,6 +1763,7 @@ function doInteract(it) {
   else if (it.type === 'treasure') heistComplete();
   else if (it.type === 'stairs') { if (!G.bossDone) { toast('The stairs are sealed until the Floor Warden falls.', 'bad'); return; } netEvent({ t: 'stairs' }); }
   else if (it.type === 'exit') openTravel();
+  else if (it.type === 'spot' || it.type === 'hang') townInteract(it);
 }
 function openChestLocal(id, mine) {
   const c = WORLD.chests.find(q => q.id === id); if (!c || c.open) return; c.open = true; c.lid.rotation.x = -1.2; c.lid.position.set(0, .85, -.3);
@@ -1757,6 +1807,7 @@ function updateWorldFx(dt, t) {
   if (WORLD.boss) { WORLD.boss.root.visible = !G.bossDone && !G.bossBattle; if (WORLD.boss.root.visible && PL.C && Math.hypot(PL.pos.x - WORLD.boss.root.position.x, PL.pos.z - WORLD.boss.root.position.z) < 35) WORLD.boss.update(dt); }
   // nearest lamps light the player's surroundings
   if ((G.lightT = (G.lightT || 0) - dt) <= 0 && PL.C) { G.lightT = .5; const s = WORLD.chandeliers.slice().sort((a, b) => a.distanceToSquared(PL.pos) - b.distanceToSquared(PL.pos)); WORLD.lights.forEach((l, i) => { if (s[i]) { l.position.copy(s[i]); l.position.y -= .5; l.visible = true; } else l.visible = false; }); }
+  if (MAPDEF.kind === 'hub') updateTown(dt, t);
   for (const g of WORLD.guardsVis.values()) { const a = g.C.root.getObjectByName('aura'); if (a) a.material.opacity = .55 + Math.sin(t * 5 + g.x) * .25; }
 }
 // minimap
@@ -1766,6 +1817,8 @@ function drawMinimap() {
   for (let y = 0; y < MH; y++) for (let i = 0; i < MW; i++) { const ch = MAP[y][i]; if (ch === '#') continue; x.fillStyle = ch === 'H' || ch === 'h' ? '#2f2550' : ch === 'L' ? '#a00010' : ch === 'G' && !WORLD.gateOpen ? '#c98a00' : ch === 'S' ? '#2fd07a' : ch === 'E' ? '#00b8d0' : '#4a1018'; x.fillRect(ox + i * s, oy + y * s, s, s); }
   for (const ch of WORLD.chests) if (!ch.open) { x.fillStyle = '#ffe600'; x.fillRect(ox + ch.x / CELL * s - 2, oy + ch.z / CELL * s - 2, 4, 4); }
   for (const l of WORLD.levers) { x.fillStyle = l.pulled ? '#40ff7a' : '#ff4040'; x.fillRect(ox + l.x / CELL * s - 2, oy + l.z / CELL * s - 2, 4, 4); }
+  for (const sp of WORLD.spots || []) { x.fillStyle = sp.id === 'mirror' ? '#8fe0ff' : '#ffe600'; x.beginPath(); x.arc(ox + sp.x / CELL * s, oy + sp.z / CELL * s, 3, 0, 7); x.fill(); }
+  for (const n of WORLD.npcs || []) { x.fillStyle = '#ff8ad0'; x.beginPath(); x.arc(ox + n.x / CELL * s, oy + n.z / CELL * s, 3, 0, 7); x.fill(); }
   for (const sv of WORLD.save) { x.fillStyle = '#40ff7a'; x.fillRect(ox + sv.x / CELL * s - 2, oy + sv.z / CELL * s - 2, 5, 5); }
   if (WORLD.bossPos && !G.bossDone) { x.fillStyle = '#ffb000'; x.font = 'bold 10px Arial'; x.fillText('♛', ox + WORLD.bossPos.x / CELL * s - 4, oy + WORLD.bossPos.z / CELL * s + 4); }
   for (const g of GUARDS.values()) if (g.alive && !g.battle && Math.hypot(g.x - PL.pos.x, g.z - PL.pos.z) < 26) { x.fillStyle = g.mid ? '#ffb000' : g.state === 'chase' ? '#ff2020' : '#e60012'; x.beginPath(); x.arc(ox + g.x / CELL * s, oy + g.z / CELL * s, g.mid ? 4 : 3, 0, 7); x.fill(); }
@@ -2498,6 +2551,7 @@ async function battleOver(st) {
       // the rest of the party (benched or AI-run) earns half
       for (const k of THIEF_KEYS) if (!keys.includes(k) && NET.mode === 'solo') { const p = SAVE.party[k]; p.xp += Math.round(R.xp / 2); while (p.xp >= xpNeed(p.lv)) { p.xp -= xpNeed(p.lv); p.lv++; } }
     }
+    if (st.over === 'win') onWinDaily(st);
     if (st.over === 'lose') { for (const k of THIEF_KEYS) { const s = thiefStats(k, SAVE.party[k].lv, SAVE.party[k].bonus); SAVE.party[k].hp = Math.round(s.hp * .5); } SAVE.yen = Math.round(SAVE.yen * .9); G.respawnSafe = true; }
     writeSave();
   }
@@ -2707,6 +2761,346 @@ addEventListener('click', e => {
 document.querySelectorAll('#cmd [data-a]').forEach(el => el.addEventListener('click', () => { if (BV.menu && BV.menu.stage === 'cmd') cmdChoose(el.dataset.a); }));
 
 // =====================================================================
+//  DAILY LIFE: calendar, activities, Bonds, requests, the Mirror Room
+//  and the Team Vote before a Palace or dungeon run
+// =====================================================================
+const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+const SLOT_NAMES = [['AFTER SCHOOL', 'EVENING'], ['DAYTIME', 'EVENING']]; // weekdays, weekend
+const weekday = day => (Math.max(1, day | 0) - 1) % 7;
+function calNow() { return NET.mode === 'client' && G.hostTime ? G.hostTime : { day: SAVE.day, slot: SAVE.slot }; }
+function slotName(t = calNow()) { return SLOT_NAMES[weekday(t.day) >= 5 ? 1 : 0][t.slot ? 1 : 0]; }
+function calText(t = calNow()) { return `DAY ${t.day} · ${WEEKDAYS[weekday(t.day)]} · ${slotName(t)}`; }
+function calHTML() { const t = calNow(); return `<b>${WEEKDAYS[weekday(t.day)]}</b><span>DAY ${t.day}</span><i>${slotName(t)}</i>`; }
+// ---------------------------------------------------------------- social stats
+const STAT_RANKS = [0, 4, 10, 18, 28];
+const STAT_TITLES = {
+  smarts: ['Clueless', 'Bookish', 'Sharp', 'Scholarly', 'Brilliant'], courage: ['Timid', 'Steady', 'Bold', 'Daring', 'Fearless'],
+  craft: ['Clumsy', 'Handy', 'Skilled', 'Crafty', 'Master Maker'], empathy: ['Distant', 'Kind', 'Warm', 'Caring', 'Big-Hearted'], charm: ['Plain', 'Pleasant', 'Likeable', 'Magnetic', 'Dazzling'],
+};
+function statRank(k) { const v = SAVE.social[k] || 0; let r = 1; STAT_RANKS.forEach((t, i) => { if (v >= t) r = i + 1; }); return r; }
+function gainStat(k, n) {
+  const r0 = statRank(k); SAVE.social[k] = (SAVE.social[k] || 0) + n; const r1 = statRank(k);
+  toast(k.toUpperCase() + ' +' + n, 'good'); if (r1 > r0) setTimeout(() => { banner(k.toUpperCase() + ': ' + STAT_TITLES[k][r1 - 1].toUpperCase(), 'gold', 1700); AUDIO.sx('win'); }, 500);
+}
+function socialHTML() { return `<div class="kv">${SOCIAL_STATS.map(k => `<span>${k.toUpperCase()}</span><b>${STAT_TITLES[k][statRank(k) - 1]} <small>(rank ${statRank(k)} · ${SAVE.social[k] || 0} pts)</small></b>`).join('')}</div>`; }
+// ---------------------------------------------------------------- time passing
+function crewKeys() { return NET.mode === 'solo' ? THIEF_KEYS : [SAVE.leader]; }
+function moodLabel(m) { return m >= 75 ? 'Upbeat' : m >= 50 ? 'Fine' : m >= 30 ? 'Low' : 'Sulking'; }
+function advanceSlot(why) {
+  if (NET.mode === 'client') return;
+  SAVE.slot++; if (SAVE.slot > 1) newDay(); else { toast(why || 'Time passes...', ''); onTimeChanged(); }
+  writeSave();
+}
+function newDay(rested) {
+  if (NET.mode === 'client') return;
+  SAVE.day++; SAVE.slot = 0;
+  for (const k of THIEF_KEYS) { SAVE.mood[k] = Math.round(lerp(SAVE.mood[k] ?? 60, 60, .15)); SAVE.fatigue[k] = Math.max(0, (SAVE.fatigue[k] || 0) - (rested ? 60 : 40)); const s = thiefStats(k, SAVE.party[k].lv, SAVE.party[k].bonus); SAVE.party[k].hp = s.hp; SAVE.party[k].sp = s.sp; }
+  writeSave(); banner('DAY ' + SAVE.day + ' · ' + WEEKDAYS[weekday(SAVE.day)], 'gold', 1500); onTimeChanged();
+}
+function onTimeChanged() {
+  if (NET.mode === 'host') NET.broadcast({ t: 'time', day: SAVE.day, slot: SAVE.slot });
+  if (MAPDEF && MAPDEF.kind === 'hub') placeCrew(); refreshHUD();
+}
+// coming home from a Palace or dungeon uses up the time slot and tires the crew
+function comeHome() {
+  for (const k of crewKeys()) SAVE.fatigue[k] = clamp((SAVE.fatigue[k] || 0) + 25, 0, 100);
+  if (NET.mode !== 'client') advanceSlot('Home again. The run took the whole ' + slotName().toLowerCase() + '.'); else writeSave();
+}
+// a guest in someone else's raid gets one activity per time slot of the host's calendar
+function slotUsed() { const t = calNow(); return NET.mode === 'client' && SAVE.lastAct === t.day + ':' + t.slot; }
+function spendSlot(why) { const t = calNow(); if (NET.mode === 'client') { SAVE.lastAct = t.day + ':' + t.slot; writeSave(); toast('You spent this time slot. The host keeps the calendar.', ''); refreshHUD(); } else advanceSlot(why); }
+// ---------------------------------------------------------------- activities
+const ACTIVITIES = {
+  study: { n: 'STUDY', stat: 'smarts', when: [0], closed: 'The classroom is locked after dark.', lines: ['You work through a stack of old exams at the back desk.', 'You and the librarian argue about a footnote. You win.', 'You copy your notes into code only the crew can read.'] },
+  train: { n: 'TRAIN', stat: 'courage', when: [0, 1], lines: ['You run the rope climb until your arms shake, then once more.', 'You spar with a punching bag that has seen better decades.', 'You practise rolling off the stage without a sound.'] },
+  cafe: { n: 'WORK A SHIFT', stat: 'charm', when: [1], closed: 'The Night Owl only hires for the evening rush.', yen: 2500, lines: ['You charm a table of regulars into ordering dessert.', 'You learn to carry six cups and one opinion.', 'A stranger tips you in old coins. You keep one.'] },
+  craft: { n: 'BUILD GEAR', stat: 'craft', when: [0, 1], lines: ['You file a lockpick out of a hairpin and patience.', 'Sparks, smoke, and something that might work.', 'You rewire a flash bulb into something much brighter.'] },
+  clinic: { n: 'VOLUNTEER', stat: 'empathy', when: [0], closed: 'Visiting hours are over.', lines: ['You read to a patient who pretends not to enjoy it.', 'You fold bandages and listen to a long, sad story.', 'A kid in the waiting room draws you a mask. It is very good.'] },
+};
+function craftLoot() { const r = statRank('craft'); return r >= 5 ? ['flash', 'goho'] : r >= 3 ? ['flash'] : ['pick']; }
+function doActivity(id) {
+  const A = ACTIVITIES[id], t = calNow(), wk = weekday(t.day) >= 5;
+  if (!A.when.includes(t.slot)) { toast(A.closed, 'bad'); return; }
+  if (slotUsed()) { toast('You already spent this time slot. Wait for the host to move the day on.', 'bad'); return; }
+  const amt = 2 + (wk ? 1 : 0), extra = [];
+  openModal(`<h2>${A.n} · ${esc(zoneAt(...cellOf(PL.pos)) ? zoneAt(...cellOf(PL.pos)).n : '')}</h2><p>${esc(pick(A.lines))}</p><p><b style="color:#ffe600">${A.stat.toUpperCase()} +${amt}</b>${wk ? ' <small>(weekend bonus)</small>' : ''}${A.yen ? ` · ¥${A.yen.toLocaleString()}` : ''}${id === 'craft' ? ' · made: ' + craftLoot().map(k => ITEMS[k].n).join(', ') : ''}${id === 'clinic' ? ' · the crew\'s mood lifts' : ''}</p><p style="opacity:.75">${esc(calText())}</p><div class="opts"><button class="slant red" id="actOk">${glyph('ok')} DONE</button></div>`, () => finish(), true);
+  $('actOk').onclick = () => finish();
+  let done = false;
+  function finish() {
+    if (done) return; done = true; closeModal();
+    gainStat(A.stat, amt);
+    if (A.yen) { SAVE.yen += A.yen; extra.push('¥' + A.yen.toLocaleString()); }
+    if (id === 'craft') for (const k of craftLoot()) SAVE.items[k] = (SAVE.items[k] || 0) + 1;
+    if (id === 'clinic') for (const k of THIEF_KEYS) SAVE.mood[k] = clamp((SAVE.mood[k] ?? 60) + 6, 0, 100);
+    AUDIO.sx('chest'); writeSave(); spendSlot(); refreshHUD();
+  }
+}
+const cellOf = p => [Math.floor(p.x / CELL), Math.floor(p.z / CELL)];
+// ---------------------------------------------------------------- Bonds: schedules, hangouts, ranks
+// where each thief spends each weekday [after school / daytime, evening]; letters are hang spots on the town map
+const SCHEDULE = {
+  ACE: [['y', 'r'], [null, 't'], ['y', null], [null, 'r'], ['t', 'f'], ['r', null], [null, 't']],
+  QUEEN: [['m', null], ['m', 'f'], [null, 'f'], ['m', null], ['y', null], ['m', 't'], ['f', null]],
+  JACK: [[null, 'm'], ['y', null], ['m', 'm'], ['t', null], [null, 'r'], ['y', 'm'], ['m', null]],
+  DEUCE: [['f', null], [null, 'r'], ['t', null], ['f', 'f'], [null, 'y'], [null, 'f'], ['r', 'y']],
+};
+const BOND_MAX = 7, bondNeed = r => 10 + r * 6;
+const BOND_GATE = { ACE: 'courage', QUEEN: 'charm', JACK: 'craft', DEUCE: 'empathy' };
+function bondGateRank(next) { return next >= 7 ? 4 : next >= 5 ? 3 : next >= 3 ? 2 : 0; }
+const HANG_TALK = {
+  ACE: [
+    ['Kai leans on the rooftop rail. "Do you ever think we are as bad as the people we rob?"', [['We take back what they stole. That is different.', 6], ['Maybe. I sleep fine anyway.', 3], ['Who cares, the yen is good.', 0]]],
+    ['Kai shows you a notebook. "Everyone Vane ever hurt. The list keeps growing."', [['Then we make it shorter. Together.', 6], ['Can I add a name?', 3], ['You should burn that thing.', 0]]],
+    ['"If I got caught, would you keep going without me?"', [['No crew leaves a thief behind.', 6], ['I would finish the job, then come for you.', 3], ['Probably.', 0]]],
+    ['Kai tosses you a spare mask. "In case yours ever cracks."', [['Then I owe you one. A big one.', 6], ['It is a bit plain.', 0], ['Thanks.', 3]]],
+  ],
+  QUEEN: [
+    ['Mika hangs upside down from the gym rings. "Bet you cannot hold a handstand for ten seconds."', [['Watch me.', 6], ['I will spot you instead.', 3], ['That sounds like a trap.', 0]]],
+    ['"People only notice me when I fall. So I do not fall."', [['I noticed you long before any of that.', 6], ['Falling is how you learn.', 3], ['Hm.', 0]]],
+    ['She slides you half a parfait. "Payment for listening to me rant earlier."', [['Rant any time. I will bring the next one.', 6], ['Deal.', 3], ['I was not really listening.', 0]]],
+    ['"My old coach says I am too reckless for the team. Am I?"', [['You are fearless. There is a difference.', 6], ['A little. It works for you.', 3], ['Yes.', 0]]],
+  ],
+  JACK: [
+    ['Jun tapes his knuckles. "Coach says I have a temper. Coach is wrong. Probably."', [['Your temper saved us in the Academy.', 6], ['Coach might have a point.', 3], ['Hit something, you will feel better.', 0]]],
+    ['"I fixed the gym heater with a bat and a prayer. Do not tell anyone."', [['Your secret is safe. Teach me the bat part.', 6], ['Nice work.', 3], ['That is not how heaters work.', 0]]],
+    ['"My little brother thinks I am a hero. I am not. I am just loud."', [['Being there for him is what heroes do.', 6], ['Loud heroes still count.', 3], ['Then be quieter.', 0]]],
+    ['Jun hands you a dented thermos. "Soup. My mum made too much. Again."', [['Tell her it is the best soup in Lanternside.', 6], ['Thanks, Jun.', 3], ['Is it safe?', 0]]],
+  ],
+  DEUCE: [
+    ['Dee sketches on a napkin. "Swarm drone, version four. It can carry a whole sandwich."', [['Version five should carry two.', 6], ['Why a sandwich?', 3], ['Looks like scribbles to me.', 0]]],
+    ['"The clinic is short on volunteers again. I covered three shifts this week."', [['Next shift, I will come with you.', 6], ['You need rest too.', 3], ['Not my problem.', 0]]],
+    ['"Do you think the people we change remember us? Even a little?"', [['They remember how it felt to be free.', 6], ['Better if they do not.', 3], ['Who knows.', 0]]],
+    ['Dee pins a drone badge on your jacket. "Now it follows you too. Sort of."', [['I will wear it on every job.', 6], ['Does it record audio?', 3], ['Take it back.', 0]]],
+  ],
+};
+function bondOf(k) { return SAVE.bonds[k] || (SAVE.bonds[k] = { rank: 1, pts: 0 }); }
+function scheduleHint(k) {
+  const H = MAPS.town.hangs, by = {};
+  SCHEDULE[k].forEach((d, i) => d.forEach((s, j) => { if (s) (by[s + j] = by[s + j] || { s, j, days: [] }).days.push(WEEKDAYS[i]); }));
+  return Object.values(by).sort((a, b) => b.days.length - a.days.length).slice(0, 2).map(o => `${H[o.s]} (${o.j ? 'evenings' : 'after school'}: ${o.days.join(' ')})`).join('; ');
+}
+function bondsHTML() {
+  return `<h2>BONDS</h2><p>Spend free time with the crew to raise their Bond Rank. Each rank unlocks a battle perk. Some ranks need you to grow first: ${THIEF_KEYS.map(k => `${k} wants ${BOND_GATE[k]}`).join(', ')}.</p>` +
+    THIEF_KEYS.map(k => { const b = bondOf(k), T = THIEVES[k], m = SAVE.mood[k] ?? 60, f = SAVE.fatigue[k] || 0, perks = BOND_PERKS.filter(p => b.rank >= p.rank).map(p => p.n);
+      const nxt = BOND_PERKS.find(p => p.rank > b.rank);
+      return `<div class="ecard" style="cursor:default"><b>${T.suit} ${k} · ${esc(T.real)}${k === SAVE.leader ? ' (you lead)' : ''}</b><br>BOND RANK ${b.rank}/${BOND_MAX} · ${b.rank < BOND_MAX ? `${b.pts}/${bondNeed(b.rank)} pts` : 'MAX'} · Mood: ${moodLabel(m)} · Fatigue ${f}%<br><small>Perks: ${perks.length ? perks.join(', ') : 'none yet'}${nxt ? ` · next at rank ${nxt.rank}: ${nxt.n}` : ''}</small><br><small style="opacity:.75">Find them at ${esc(scheduleHint(k))}</small></div>`;
+    }).join('') + `<h2 style="margin-top:12px">YOU</h2>${socialHTML()}`;
+}
+function hangOut(k) {
+  if (slotUsed()) { toast('You already spent this time slot.', 'bad'); return; }
+  const b = bondOf(k), T = THIEVES[k], L = HANG_TALK[k], [q, ans] = L[(b.rank - 1 + (calNow().day % 2)) % L.length];
+  const order = ans.map((a, i) => i).sort(() => Math.random() - .5);
+  openModal(`<h2>${T.suit} ${esc(T.real)} <small>(${k})</small></h2><p>${esc(q)}</p><div class="opts">${order.map(i => `<button class="slant" data-ha="${i}">${esc(ans[i][0])}</button>`).join('')}</div>`);
+  $('mpanel').querySelectorAll('[data-ha]').forEach(btn => btn.onclick = () => {
+    const a = ans[+btn.dataset.ha], best = a[1] >= 6, mood = SAVE.mood[k] ?? 60;
+    let pts = 5 + a[1] + (mood >= 70 ? 2 : 0) + (statRank('charm') - 1);
+    SAVE.mood[k] = clamp(mood + 8 + (best ? 4 : 0) - (a[1] === 0 ? 10 : 0), 0, 100);
+    let msg = best ? `${T.real} grins. That was the right thing to say.` : a[1] ? `${T.real} nods.` : `${T.real} goes quiet for a while.`;
+    if (b.rank < BOND_MAX) {
+      b.pts += pts; const need = bondNeed(b.rank), gate = bondGateRank(b.rank + 1);
+      if (b.pts >= need) {
+        if (gate && statRank(BOND_GATE[k]) < gate) { b.pts = need - 1; msg += ` (${T.real} wants to see more ${BOND_GATE[k]} from you before you grow closer: ${BOND_GATE[k]} rank ${gate}.)`; }
+        else { b.pts -= need; b.rank++; const perk = BOND_PERKS.find(p => p.rank === b.rank); setTimeout(() => { banner('BOND RANK ' + b.rank + ' · ' + k, 'gold', 1800); AUDIO.sx('win'); if (perk) toast('Perk unlocked: ' + perk.n + '. ' + perk.d, 'good'); }, 300); }
+      }
+    }
+    writeSave(); sendMyCard(); closeModal(); toast(msg, best ? 'good' : ''); spendSlot(); refreshHUD();
+  });
+}
+// ---------------------------------------------------------------- requests (the board on Lantern Street)
+const REQUESTS = [
+  { id: 'commute', n: 'The Lost Commute', who: 'a night-shift nurse', d: 'Thin rats with railway eyes are stealing my sleep. Clear three of them out of the Undertrack.', where: 'undertrack', floor: 1, foe: 'ratking', need: 3, reward: { yen: 4000 } },
+  { id: 'bells', n: 'The Bell That Barks', who: 'a sleepless student', d: 'There are hounds with bells for heads under my floor. Two of them, at least.', where: 'any', floor: 1, foe: 'bellhound', need: 2, reward: { item: 'focus', n: 2 } },
+  { id: 'warden', n: 'Lights Out', who: 'the station master', d: 'Something big guards the fourth level down. The crews call it the Floor Warden.', where: 'undertrack', floor: 4, foe: 'warden', need: 1, reward: { item: 'bigtonic', n: 2 } },
+  { id: 'laststop', n: 'Last Stop', who: 'a retired driver', d: 'My old route still runs below B5. The conductor never got off.', where: 'undertrack', floor: 5, foe: 'conductor', need: 1, reward: { item: 'bead', n: 1 } },
+  { id: 'clocks', n: 'Noise Complaint', who: 'the clock-repair shop', d: 'The tower rings all night. Knights made of gears, above Floor 6.', where: 'spire', floor: 6, foe: 'clockknight', need: 2, reward: { yen: 9000 } },
+  { id: 'gilded', n: 'Fool\'s Gold', who: 'a pawnbroker', d: 'Gilded Shades only show up in the deep places, and they bolt. Catch one.', where: 'any', floor: 1, foe: 'goldshadow', need: 1, reward: { yen: 20000 } },
+  { id: 'sentries', n: 'Eyes on the Stairs', who: 'a building inspector', d: 'Spire Sentries watch the upper floors. Thin their ranks.', where: 'spire', floor: 10, foe: 'sentry', need: 3, reward: { yen: 15000 } },
+];
+const REQ_MAX = 3;
+function reqState() { const R = SAVE.requests || (SAVE.requests = { taken: {}, done: [] }); R.taken = R.taken || {}; R.done = Array.isArray(R.done) ? R.done : []; return R; }
+function reqOpen(q) { return q.where === 'any' || dungeonUnlocked(q.where); }
+function reqWhere(q) { return q.where === 'any' ? 'the Undertrack or the Spire' : DUNGEONS[q.where].n.replace('THE ', 'the ').toLowerCase().replace(/^the (\w)/, (m, c) => 'the ' + c.toUpperCase()) + (q.floor > 1 ? ', ' + floorName(q.where, q.floor) + ' or deeper' : ''); }
+function rewardText(r) { return r.yen ? '¥' + r.yen.toLocaleString() : (r.n > 1 ? r.n + '× ' : '') + ITEMS[r.item].n; }
+function openBoard() {
+  const R = reqState(), active = Object.keys(R.taken).length;
+  const rows = REQUESTS.filter(reqOpen).map(q => {
+    if (R.done.includes(q.id)) return `<button class="slant" disabled>✓ ${esc(q.n)}<small style="display:block;opacity:.7">Done. ${esc(q.who)} says thanks.</small></button>`;
+    const have = R.taken[q.id];
+    if (have != null) return `<button class="slant ${have >= q.need ? 'red' : ''}" data-rq="${q.id}">${have >= q.need ? 'CLAIM · ' : ''}${esc(q.n)} · ${Math.min(have, q.need)}/${q.need}<small style="display:block;opacity:.75">Defeat ${q.need}× ${esc(FOES[q.foe].n)} in ${esc(reqWhere(q))} · reward ${esc(rewardText(q.reward))}</small></button>`;
+    return `<button class="slant" data-rq="${q.id}" ${active >= REQ_MAX ? 'disabled' : ''}>TAKE · ${esc(q.n)}<small style="display:block;opacity:.75">From ${esc(q.who)}: "${esc(q.d)}" · reward ${esc(rewardText(q.reward))}</small></button>`;
+  }).join('');
+  openModal(`<h2>REQUEST BOARD</h2><p>Notes pinned up by people in Lanternside. Take up to ${REQ_MAX} at once; progress counts in the Undertrack and the Spire. Taking or claiming a request costs no time.</p><div class="opts">${rows || '<p>Nothing posted yet.</p>'}<button class="slant" id="rqBack">${glyph('back')} BACK</button></div>`);
+  $('mpanel').querySelectorAll('[data-rq]').forEach(b => b.onclick = () => {
+    const q = REQUESTS.find(x => x.id === b.dataset.rq), have = R.taken[q.id];
+    if (have == null) { if (Object.keys(R.taken).length >= REQ_MAX) return; R.taken[q.id] = 0; toast('Request taken: ' + q.n, 'good'); }
+    else if (have >= q.need) { delete R.taken[q.id]; R.done.push(q.id); if (q.reward.yen) SAVE.yen += q.reward.yen; else SAVE.items[q.reward.item] = (SAVE.items[q.reward.item] || 0) + (q.reward.n || 1); banner('REQUEST DONE', 'gold', 1400); AUDIO.sx('win'); toast('Reward: ' + rewardText(q.reward), 'good'); }
+    else { toast(`${q.n}: ${have}/${q.need}. Keep hunting.`, ''); return; }
+    writeSave(); refreshHUD(); openBoard();
+  });
+  $('rqBack').onclick = closeModal;
+}
+// battle wins count toward requests (called from battleOver)
+function onWinDaily(st) {
+  if (!MAPDEF || MAPDEF.kind !== 'dungeon') return; const R = reqState();
+  for (const u of st.units || []) {
+    if (u.side !== 1 || u.kind === 'thief') continue;
+    for (const q of REQUESTS) {
+      if (R.taken[q.id] == null || q.foe !== u.key || R.taken[q.id] >= q.need) continue;
+      if (q.where !== 'any' && q.where !== MAPDEF.id) continue; if ((MAPDEF.floor || 0) < q.floor) continue;
+      R.taken[q.id]++; toast(`Request: ${q.n} ${R.taken[q.id]}/${q.need}${R.taken[q.id] >= q.need ? ' · claim it at the board' : ''}`, 'good');
+    }
+  }
+}
+// ---------------------------------------------------------------- the Mirror Room: Spirit fusion
+function fuseResult(a, b) {
+  if (a === b || !SPIRITS[a] || !SPIRITS[b]) return null;
+  const target = Math.ceil((SPIRITS[a].lv + SPIRITS[b].lv) / 2) + 2;
+  const pool = Object.keys(SPIRITS).filter(k => k !== a && k !== b && !SAVE.spirits.includes(k)).sort((x, y) => SPIRITS[x].lv - SPIRITS[y].lv || (x < y ? -1 : 1));
+  return pool.find(k => SPIRITS[k].lv >= target) || pool[pool.length - 1] || null;
+}
+const fuseCost = r => SPIRITS[r].lv * 300;
+function topLevel() { return Math.max(...THIEF_KEYS.map(k => SAVE.party[k].lv)); }
+function openMirror(sel = []) {
+  const own = SAVE.spirits.filter(k => SPIRITS[k]);
+  const r = sel.length === 2 ? fuseResult(sel[0], sel[1]) : null;
+  let info = '<p>Pick two Spirits to fuse. Both are used up; a new, stronger Spirit takes their place.</p>';
+  if (sel.length === 2 && !r) info = '<p>Those two will not fuse into anything new. Pick another pair.</p>';
+  else if (r) { const S = SPIRITS[r], ok = S.lv <= topLevel(), cost = fuseCost(r); info = `<p>${esc(SPIRITS[sel[0]].n)} + ${esc(SPIRITS[sel[1]].n)} → <b style="color:#ffe600">${esc(S.n)}</b> (Lv${S.lv}, ${esc(S.d)}) · ¥${cost.toLocaleString()}</p>${ok ? '' : `<p style="color:#ff6070">Too strong for now: a thief must reach Lv${S.lv} first.</p>`}`; }
+  const cards = own.length ? own.map(k => `<button class="slant ${sel.includes(k) ? 'red' : ''}" data-mf="${k}">${esc(SPIRITS[k].n)} · Lv${SPIRITS[k].lv}<small style="display:block;opacity:.75">${esc(SPIRITS[k].d)}${THIEF_KEYS.some(t => SAVE.party[t].spirit === k) ? ' · equipped' : ''}</small></button>`).join('') : '<p><i>No Spirits yet. Knock every Shadow Down in battle, then NEGOTIATE.</i></p>';
+  openModal(`<h2>THE MIRROR ROOM</h2><p style="opacity:.8">Marlowe, keeper of the mirrors, polishes a glass that shows a different room. "Two reflections, one shape. Choose."</p>${info}<div class="opts">${cards}${r && SPIRITS[r].lv <= topLevel() ? `<button class="slant red" id="mfGo">FUSE · ¥${fuseCost(r).toLocaleString()}</button>` : ''}<button class="slant" id="mfBack">${glyph('back')} LEAVE</button></div>`);
+  $('mpanel').querySelectorAll('[data-mf]').forEach(b => b.onclick = () => { const k = b.dataset.mf, s = sel.includes(k) ? sel.filter(x => x !== k) : sel.concat(k).slice(-2); AUDIO.sx('card'); openMirror(s); });
+  if ($('mfGo')) $('mfGo').onclick = () => {
+    const cost = fuseCost(r); if (SAVE.yen < cost) { toast('Not enough yen', 'bad'); return; }
+    SAVE.yen -= cost; SAVE.spirits = SAVE.spirits.filter(k => !sel.includes(k)).concat(r);
+    for (const t of THIEF_KEYS) if (sel.includes(SAVE.party[t].spirit)) SAVE.party[t].spirit = null;
+    writeSave(); sendMyCard(); refreshHUD(); banner('FUSION: ' + SPIRITS[r].n, 'gold', 1800); AUDIO.sx('win'); openMirror([]);
+  };
+  $('mfBack').onclick = closeModal;
+}
+// ---------------------------------------------------------------- the town map: markers and the crew
+const SPOT_LABEL = { study: 'STUDY (SMARTS)', train: 'TRAIN (COURAGE)', cafe: 'WORK A SHIFT (CHARM, YEN)', craft: 'BUILD GEAR (CRAFT, ITEMS)', clinic: 'VOLUNTEER (EMPATHY)', board: 'REQUEST BOARD', mirror: 'ENTER THE MIRROR ROOM' };
+function buildTown(D) {
+  const W = WORLD; W.spots = []; W.hangCells = {}; W.npcs = [];
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+    const ch = MAP[y][x], p = cc(x, y);
+    if (D.spots[ch]) {
+      const id = D.spots[ch], g = new THREE.Group(), col = id === 'mirror' ? 0x8fe0ff : id === 'board' ? 0xffffff : 0xffe600;
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.32), noOutline(new THREE.MeshBasicMaterial({ color: col }))); gem.position.y = 2.3; g.add(gem);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(.75, .05, 6, 24), noOutline(new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .7 }))); ring.rotation.x = Math.PI / 2; ring.position.y = .06; g.add(ring);
+      if (id === 'board') { const bd = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.1, .12), toonMat({ color: 0x6b4a2a })); bd.position.y = 1.3; g.add(bd); for (let i = 0; i < 4; i++) { const n = new THREE.Mesh(new THREE.PlaneGeometry(.32, .4), noOutline(new THREE.MeshBasicMaterial({ color: [0xfff2c0, 0xffffff, 0xffd0d0, 0xd0f0ff][i] }))); n.position.set(-.55 + i * .37, 1.35 + (i % 2) * .12, .07); g.add(n); } }
+      if (id === 'mirror') { const fr = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.4, .12), toonMat({ color: 0xc9a23a })); fr.position.y = 1.3; g.add(fr); const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 2.1), noOutline(new THREE.MeshBasicMaterial({ color: 0x5fb8ff, transparent: true, opacity: .75 }))); gl.position.set(0, 1.3, .07); g.add(gl); }
+      g.position.copy(p); W.map.add(g); W.spots.push({ id, x: p.x, z: p.z, g, gem });
+      if (id === 'board' || id === 'mirror') W.obstacles.push({ x: p.x, z: p.z, r: .7, kind: 'spot' });
+    }
+    if (D.hangs[ch]) (W.hangCells[ch] = W.hangCells[ch] || []).push(p);
+  }
+  placeCrew();
+  if (!SAVE.flags.includes('hint:town')) { SAVE.flags.push('hint:town'); writeSave(); setTimeout(() => toast('Glowing markers are things to do in town. Each one uses up a time slot, and so does a trip out. Your crew hangs around town on their own schedules.', 'good'), 4200); }
+}
+function crewHere(t = calNow()) {
+  const taken = new Set(NET.mode === 'solo' ? [SAVE.leader] : lobbyRoster().map(p => p.key));
+  return THIEF_KEYS.filter(k => !taken.has(k)).map(k => ({ k, s: SCHEDULE[k][weekday(t.day)][t.slot ? 1 : 0] })).filter(o => o.s);
+}
+function placeCrew() {
+  const W = WORLD; if (!W.map || !W.hangCells) return;
+  for (const n of W.npcs || []) W.map.remove(n.C.root); W.npcs = []; W.obstacles = W.obstacles.filter(o => o.kind !== 'npc');
+  const used = {};
+  for (const { k, s } of crewHere()) {
+    const cells = W.hangCells[s]; if (!cells) continue; const i = used[s] = (used[s] || 0) + 1, p = cells[0];
+    const C = makeChar('thief', k); C.root.position.set(p.x + (i - 1) * 1.6 - .8 * (i > 1), 0, p.z + (i - 1) * .9); C.play('idle'); W.map.add(C.root);
+    W.npcs.push({ k, C, x: C.root.position.x, z: C.root.position.z }); W.obstacles.push({ x: C.root.position.x, z: C.root.position.z, r: .45, kind: 'npc' });
+  }
+}
+function townTarget() {
+  const W = WORLD, near = (o, r) => Math.hypot(PL.pos.x - o.x, PL.pos.z - o.z) < r;
+  for (const n of W.npcs || []) if (near(n, 2.1)) return { type: 'hang', k: n.k };
+  for (const s of W.spots || []) if (near(s, 2.2)) return { type: 'spot', id: s.id, label: SPOT_LABEL[s.id] };
+  return null;
+}
+function townInteract(it) {
+  if (it.type === 'hang') { hangOut(it.k); return; }
+  if (it.id === 'board') openBoard(); else if (it.id === 'mirror') openMirror(); else doActivity(it.id);
+}
+function updateTown(dt, t) {
+  for (const s of WORLD.spots || []) { s.gem.rotation.y += dt * 2; s.gem.position.y = 2.3 + Math.sin(t * 2 + s.x) * .12; }
+  for (const n of WORLD.npcs || []) { const d = Math.hypot(PL.pos.x - n.x, PL.pos.z - n.z); if (d < 30) { if (d < 6) n.C.root.rotation.y = lerpAngle(n.C.root.rotation.y, Math.atan2(PL.pos.x - n.x, PL.pos.z - n.z), Math.min(1, dt * 4)); n.C.update(dt); } }
+}
+function lerpAngle(a, b, k) { return a + angDiff(b, a) * k; }
+// ---------------------------------------------------------------- Team Vote before a Palace or dungeon run
+const VOTE = { on: false };
+function entryLv(id, fl) { if (MAPS[id]) { const L = MAPS[id].zones.filter(z => z.lv).map(z => z.lv); return L.length ? Math.min(...L) : 1; } return dungeonLv(id, fl); }
+function aiBallot(k, id, fl) {
+  const f = SAVE.fatigue[k] || 0, m = SAVE.mood[k] ?? 60, gap = entryLv(id, fl) - SAVE.party[k].lv;
+  if (f >= 60) return [0, 'Running on fumes. Let me sleep first.'];
+  if (m < 30) return [0, 'Not feeling it. Hang out with me first?'];
+  if (gap >= 4) return [0, `Lv${entryLv(id, fl)} in there? Train first.`];
+  return [1, pick(['Masks on.', 'I was hoping you would ask.', 'Count me in.', 'About time.', 'Let’s go.'])];
+}
+function voteName(id, fl) { return MAPS[id] ? MAPS[id].n : DUNGEONS[id].n + ' · ' + floorName(id, fl); }
+function voteRows(V, reveal) {
+  return V.rows.map(r => `<div class="vrow"><span>${THIEVES[r.k].suit} ${esc(r.name)}</span><b class="${r.v == null ? '' : r.v ? 'y' : 'n'}">${r.v == null || !reveal && r.ai ? '…' : r.v ? 'YES' : 'NO'}</b><small>${reveal || !r.ai ? esc(r.why || '') : ''}</small></div>`).join('');
+}
+function renderVote(V, phase) {
+  const left = Math.max(0, Math.ceil((V.until - Date.now()) / 1000));
+  const head = `<h2>TEAM VOTE</h2><p>Hit <b style="color:#ffe600">${esc(V.n)}</b> now? <small>(${esc(calText())})</small><br><small>Majority decides. A tie goes to the leader of the raid.</small></p>`;
+  let body = `<div class="votes">${voteRows(V, phase !== 'ask')}</div>`;
+  if (phase === 'ask') body += `<div class="opts"><button class="slant red" id="vYes">${glyph('ok')} YES, LET'S GO</button><button class="slant" id="vNo">${glyph('back')} NO, NOT NOW</button></div>${V.timed ? `<p id="vTime" style="opacity:.7">${left}s to decide (no answer counts as yes)</p>` : ''}`;
+  else if (phase === 'wait') body += `<p id="vTime" style="opacity:.7">Waiting for the crew... ${left}s</p>`;
+  else body += `<p style="font-family:var(--f);font-size:1.3em;color:${V.pass ? '#ffe600' : '#ff6070'}">${V.yes} YES · ${V.no} NO · ${V.pass ? 'THE CREW IS IN' : 'THE CREW SAYS NO'}</p>`;
+  openModal(head + body + (phase === 'done' ? `<div class="opts">${V.pass ? `<button class="slant red" id="vGo">${glyph('ok')} MASKS ON</button>` : (V.host ? `<button class="slant red" id="vOver">OVERRULE (the no-voters' mood drops)</button>` : '') + `<button class="slant" id="vStay">${glyph('back')} STAND DOWN</button>`}</div>` : ''));
+  const yes = $('vYes'), no = $('vNo');
+  if (yes) yes.onclick = () => V.cast(1); if (no) no.onclick = () => V.cast(0);
+  if ($('vGo')) $('vGo').onclick = () => V.end(true); if ($('vStay')) $('vStay').onclick = () => V.end(false); if ($('vOver')) $('vOver').onclick = () => V.end(true, true);
+}
+function teamVote(id, fl) {
+  return new Promise(res => {
+    if ([...HB.values()].some(B => !B.over)) { toast('Finish the fight first.', 'bad'); res(false); return; }
+    const solo = NET.mode === 'solo', humans = solo ? [NET.myId] : [NET.myId, ...[...NET.conns.keys()].filter(i => REMOTES.has(i))];
+    const takenKeys = new Set(solo ? [SAVE.leader] : lobbyRoster().map(p => p.key));
+    const rows = humans.map(pid => ({ pid, k: pid === NET.myId ? SAVE.leader : REMOTES.get(pid).key, name: pid === NET.myId ? (SAVE.name || SAVE.leader) + (solo ? ' (you)' : ' - host') : REMOTES.get(pid).name, v: null, ai: false }));
+    for (const k of THIEF_KEYS) if (!takenKeys.has(k)) { const [v, why] = aiBallot(k, id, fl); rows.push({ k, name: k, v, why, ai: true }); }
+    const V = VOTE.cur = { id, fl, n: voteName(id, fl), rows, until: Date.now() + 15000, timed: !solo, host: true };
+    const wire = () => rows.map(r => ({ k: r.k, name: r.name, ai: r.ai, v: r.ai ? null : r.v, why: r.ai ? '' : r.why }));
+    let finished = false, timer = null;
+    const tally = force => {
+      if (finished) return; const live = rows.filter(r => r.ai || playerConnected(r.pid));
+      if (!force && live.some(r => !r.ai && r.v == null)) return;
+      finished = true; clearInterval(timer);
+      for (const r of live) if (r.v == null) { r.v = 1; r.why = 'no answer'; }
+      V.yes = live.filter(r => r.v).length; V.no = live.length - V.yes; const lead = rows[0].v;
+      V.pass = V.yes > V.no || (V.yes === V.no && !!lead); V.rows = live;
+      NET.broadcast({ t: 'voteEnd', yes: V.yes, no: V.no, pass: V.pass, rows: live.map(r => ({ k: r.k, name: r.name, ai: r.ai, v: r.v, why: r.why })) });
+      AUDIO.sx(V.pass ? 'win' : 'alarm'); renderVote(V, 'done');
+    };
+    const push = () => NET.broadcast({ t: 'vote', id, fl, n: V.n, until: V.until - Date.now(), rows: wire() });
+    V.cast = v => { if (rows[0].v != null) return; rows[0].v = v; rows[0].why = v ? 'In.' : 'Not now.'; AUDIO.sx('card'); if (solo) tally(true); else { renderVote(V, 'wait'); push(); tally(false); } };
+    V.ballot = (pid, v) => { const r = rows.find(q => q.pid === pid); if (!r || r.v != null || finished) return; r.v = v ? 1 : 0; r.why = v ? 'In.' : 'Not now.'; push(); tally(false); if (!finished && rows[0].v != null) renderVote(V, 'wait'); };
+    V.end = (go, over) => {
+      if (VOTE.cur !== V) return; finished = true; clearInterval(timer); VOTE.cur = null; closeModal();
+      if (go && over) { for (const r of V.rows) if (r.ai && !r.v) SAVE.mood[r.k] = clamp((SAVE.mood[r.k] ?? 60) - 10, 0, 100); writeSave(); toast('You overrule the crew. Some of them will remember that.', 'bad'); }
+      if (!go) NET.broadcast({ t: 'voteEnd', yes: V.yes, no: V.no, pass: false, closed: true });
+      res(!!go);
+    };
+    renderVote(V, 'ask');
+    if (!solo) { NET.broadcast({ t: 'vote', id, fl, n: V.n, until: 15000, rows: wire() }); timer = setInterval(() => { const el = $('vTime'); if (el) el.textContent = el.textContent.replace(/\d+s/, Math.max(0, Math.ceil((V.until - Date.now()) / 1000)) + 's'); tally(Date.now() >= V.until); }, 500); }
+  });
+}
+// guests: the host asks, we answer
+function clientVote(m) {
+  const V = { n: String(m.n || 'the next target'), rows: (m.rows || []).slice(0, 4).map(r => ({ k: safeKey(r.k), name: safeName(r.name), ai: !!r.ai, v: r.v == null ? null : r.v ? 1 : 0, why: '' })), until: Date.now() + clamp(num(m.until), 0, 15000), timed: true, host: false };
+  if (VOTE.guest) { VOTE.guest.rows = V.rows; if (VOTE.guest.voted && $('vTime')) renderVote(VOTE.guest, 'wait'); return; }
+  VOTE.guest = V; V.cast = v => { V.voted = true; NET.send({ t: 'ballot', v }); const me = V.rows.find(r => r.name === safeName(SAVE.name) && r.k === SAVE.leader); if (me) me.v = v; renderVote(V, 'wait'); };
+  V.end = () => closeModal(); renderVote(V, 'ask');
+  clearInterval(VOTE.guestT); VOTE.guestT = setInterval(() => { const el = $('vTime'); if (!el || !VOTE.guest) { clearInterval(VOTE.guestT); return; } el.textContent = el.textContent.replace(/\d+s/, Math.max(0, Math.ceil((V.until - Date.now()) / 1000)) + 's'); }, 500);
+}
+function clientVoteEnd(m) {
+  clearInterval(VOTE.guestT); const V = VOTE.guest; VOTE.guest = null;
+  if (m.closed || !V) { if (V) closeModal(); if (m.closed) toast('The host stood the crew down.', ''); return; }
+  Object.assign(V, { yes: m.yes | 0, no: m.no | 0, pass: !!m.pass, rows: (m.rows || []).slice(0, 4).map(r => ({ k: safeKey(r.k), name: safeName(r.name), ai: !!r.ai, v: r.v ? 1 : 0, why: String(r.why || '').slice(0, 60) })) });
+  renderVote(V, 'done'); setTimeout(() => { if ($('vStay') || $('vGo')) closeModal(); }, 3500);
+}
+
+// =====================================================================
 //  MULTIPLAYER (PeerJS / WebRTC, host-authoritative star topology)
 // =====================================================================
 const PEER_PREFIX = 'phantomprotocol-crimson-v1-';
@@ -2778,6 +3172,7 @@ const NET = {
       case 'engage': if (m.k === WORLD.mapKey) hostEngage(String(m.gid), id, m.adv === 'party' ? 'party' : 'none'); break;
       case 'bact': hostBattleAct(id, m.bid, m.uid, m.a || {}); break;
       case 'ev': hostEvent(m.e || {}, id); break;
+      case 'ballot': if (VOTE.cur && VOTE.cur.ballot) VOTE.cur.ballot(id, !!m.v); break;
     }
   },
   async join(code, onWelcome, onErr) {
@@ -2818,6 +3213,9 @@ const NET = {
       case 'boss': G.bossDone = !!m.done; if (m.done) markCleared('ruler'); break;
       case 'bstate': onBattleMsg(m); break;
       case 'duel': G.duel = true; break;
+      case 'vote': if (this.mode === 'client') clientVote(m); break;
+      case 'voteEnd': if (this.mode === 'client') clientVoteEnd(m); break;
+      case 'time': if (this.mode === 'client') { G.hostTime = { day: Math.max(1, Math.floor(num(m.day, 1))), slot: m.slot ? 1 : 0 }; if (MAPDEF && MAPDEF.kind === 'hub') placeCrew(); refreshHUD(); } break;
     }
   },
 };
@@ -2949,6 +3347,7 @@ let modalOk = null;
 function openModal(html, onOk, okOnEnter, battle) { if (document.pointerLockElement) document.exitPointerLock(); $('mpanel').innerHTML = html; $('modal').classList.remove('hid'); modalOk = okOnEnter ? onOk : null; BV.modalBattle = !!battle; const f = $('mpanel').querySelector('button'); if (f && !battle) f.classList.add('focus'); }
 function closeModal() { $('modal').classList.add('hid'); $('mpanel').innerHTML = ''; modalOk = null; BV.modalBattle = false; }
 function refreshHUD() {
+  $('cal').innerHTML = calHTML(); $('hud').classList.toggle('town', !!MAPDEF && MAPDEF.kind === 'hub');
   $('heatB').style.width = G.heat + '%'; $('heatV').textContent = Math.round(G.heat) + '%'; $('gilt').textContent = '¥ ' + SAVE.yen.toLocaleString();
   const keys = NET.mode === 'solo' ? [SAVE.leader, ...THIEF_KEYS.filter(k => k !== SAVE.leader)] : [SAVE.leader];
   $('me').innerHTML = keys.map(k => { const p = SAVE.party[k], s = thiefStats(k, p.lv, p.bonus), T = THIEVES[k]; return `<div class="pcard ${T.red ? 'r' : ''}"><div class="sx">${T.suit}</div><div class="bd"><div class="n">${k}<small>Lv${p.lv}</small></div><div class="bar2"><i style="width:${p.hp / s.hp * 100}%"></i><em>${p.hp}</em></div><div class="bar2 sp"><i style="width:${p.sp / s.sp * 100}%"></i><em>${p.sp}</em></div></div></div>`; }).join('');
@@ -3012,11 +3411,12 @@ function startHeist() {
   setTimeout(() => toast('Click the game to steer the camera with your mouse', ''), 1800);
 }
 // ---------- maps: state, travel, progress
-function worldState() { return { map: { id: MAPDEF.id, floor: MAPDEF.floor, seed: MAPDEF.seed || 1 }, chests: WORLD.chests.filter(q => q.open).map(q => q.id), levers: WORLD.levers.filter(q => q.pulled).map(q => q.id), mid: [...GUARDS.values()].some(g => g.mid && !g.alive), heat: G.heat, bossDone: G.bossDone, heistDone: G.heistDone }; }
+function worldState() { return { map: { id: MAPDEF.id, floor: MAPDEF.floor, seed: MAPDEF.seed || 1 }, chests: WORLD.chests.filter(q => q.open).map(q => q.id), levers: WORLD.levers.filter(q => q.pulled).map(q => q.id), mid: [...GUARDS.values()].some(g => g.mid && !g.alive), heat: G.heat, bossDone: G.bossDone, heistDone: G.heistDone, time: { day: SAVE.day, slot: SAVE.slot } }; }
 async function applyWorldState(w) {
   const mp = w.map || {}, id = (MAPS[mp.id] || DUNGEONS[mp.id]) ? mp.id : 'academy';
   G.mapLoading = true; G.mapQueue = [];
   try { await loadMap(id, clamp(Math.floor(num(mp.floor)) || 1, 1, 99), Math.floor(num(mp.seed)) || 1); } finally { G.mapLoading = false; }
+  if (w.time) G.hostTime = { day: Math.max(1, Math.floor(num(w.time.day, 1))), slot: w.time.slot ? 1 : 0 };
   G.heat = clamp(num(w.heat), 0, 100); G.bossDone = !!w.bossDone; G.heistDone = !!w.heistDone;
   for (const c of w.chests || []) openChestLocal(String(c), false);
   for (const l of w.levers || []) pullLeverLocal(String(l), false);
@@ -3032,12 +3432,13 @@ function dungeonUnlocked(id) { return id === 'undertrack' || !!(SAVE.cleared.aca
 async function hostTravel(id, floor = 1) {
   if (NET.mode === 'client') return; if ([...HB.values()].some(B => !B.over)) { toast('Finish the fight first.', 'bad'); return; }
   const seed = 1 + Math.floor(Math.random() * 1e6), D = mapDef(id, floor, seed); if (!D) return;
-  SAVE.lastMap = MAPS[id] ? id : SAVE.lastMap; writeSave();
+  SAVE.lastMap = MAPS[id] ? id : SAVE.lastMap; writeSave(); const away = !!MAPDEF && MAPDEF.kind !== 'hub';
   G.mapLoading = true; G.mapQueue = []; try { await loadMap(id, floor, seed); } finally { G.mapLoading = false; }
+  if (D.kind === 'hub' && away) comeHome();
   G.heat = 0; NET.broadcast({ t: 'map', world: worldState() });
   arriveOnMap();
 }
-async function clientTravel(m) { await applyWorldState(m.world || {}); arriveOnMap(); }
+async function clientTravel(m) { const away = !!MAPDEF && MAPDEF.kind !== 'hub'; await applyWorldState(m.world || {}); if (MAPDEF.kind === 'hub' && away) comeHome(); arriveOnMap(); }
 function arriveOnMap() {
   if (G.mode === 'explore' || G.mode === 'battle') { closeModal(); spawnPlayer(); for (const r of REMOTES.values()) { r.seen = false; rebuildRemote(r); } G.zone = null; refreshHUD(); banner(MAPDEF.n, '', 1500); if (MAPDEF.lore && MAPDEF.floor <= 1) setTimeout(() => toast(MAPDEF.lore, ''), 1600); }
 }
@@ -3045,9 +3446,10 @@ function openTravel() {
   if (NET.mode === 'client') { toast('The host decides where the crew goes next.', 'bad'); return; }
   const row = (id, label, sub, ok, act, cls = '') => `<button class="slant ${cls}" ${ok ? '' : 'disabled'} data-tr="${id}" data-fl="${act}"><img class="crest" src="assets/ui/crest_${id}.png" alt="">${label}<small style="display:block;opacity:.75;font-size:.72em">${sub}</small></button>`;
   const pal = PALACE_ORDER.map(id => { const M = MAPS[id], C = SAVE.cleared[id] || {}, ok = palaceUnlocked(id); return row(id, M.n + (C.treasure ? ' ✓' : ''), ok ? `${M.sub} · Ruler Lv${M.rulerLv}${C.ruler ? ' (defeated)' : ''}` : 'Locked: defeat the Ruler of the ' + MAPS[M.unlock].n, ok, 1, id === MAPDEF.id ? 'red' : ''); }).join('');
+  const home = MAPDEF.kind === 'hub' ? '' : row('town', 'BACK TO ' + MAPS.town.n, 'Go home. Getting back takes up this time slot.', true, 1, 'red');
   const dun = Object.keys(DUNGEONS).map(id => { const D = DUNGEONS[id], best = SAVE.depth[id] || 1, ok = dungeonUnlocked(id); return row(id, D.n, ok ? `${D.sub} · ${floorName(id, 1)} Lv${dungeonLv(id, 1)}` : 'Locked: defeat the Ruler of ' + MAPS.academy.n, ok, 1) + (ok && best > 1 ? row(id, D.n + ' · ' + floorName(id, best), 'Continue from your deepest floor · Lv' + dungeonLv(id, best), true, best) : ''); }).join('');
-  openModal(`<h2>WHERE TO?</h2><p style="opacity:.8">Palaces hold a Ruler and a Treasure. The Undertrack and the Spire go down (and up) floor by floor, with a Warden every few floors and rare Gilded Shades.</p><div class="opts">${pal}${dun}<button class="slant" id="trBack">STAY HERE</button></div>`);
-  $('mpanel').querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { if (b.disabled) return; closeModal(); hostTravel(b.dataset.tr, +b.dataset.fl || 1); });
+  openModal(`<h2>WHERE TO?</h2><p style="opacity:.8">${esc(calText())}. Palaces hold a Ruler and a Treasure. The Undertrack and the Spire go down (and up) floor by floor, with a Warden every few floors and rare Gilded Shades.</p><div class="opts">${home}${pal}${dun}<button class="slant" id="trBack">STAY HERE</button></div>`);
+  $('mpanel').querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { if (b.disabled) return; const id = b.dataset.tr, fl = +b.dataset.fl || 1; closeModal(); if (MAPS[id] && MAPS[id].kind === 'hub') hostTravel(id, 1); else teamVote(id, fl).then(ok => { if (ok) hostTravel(id, fl); }); });
   $('trBack').onclick = closeModal;
 }
 function heistComplete() {
@@ -3061,9 +3463,10 @@ function heistComplete() {
 }
 function openSafeRoom(tab = 'rest') {
   if (tab === 'rest') { for (const k of THIEF_KEYS) { if (NET.mode !== 'solo' && k !== SAVE.leader) continue; const s = thiefStats(k, SAVE.party[k].lv, SAVE.party[k].bonus); SAVE.party[k].hp = s.hp; SAVE.party[k].sp = s.sp; } writeSave(); sendMyCard(); refreshHUD(); AUDIO.sx('heal'); }
-  const tabs = `<div class="tabs">${['rest', 'shop', 'spirits', 'crew'].map(t => `<button class="${t === tab ? 'on' : ''}" data-t="${t}">${t.toUpperCase()}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${['rest', 'bonds', 'shop', 'spirits', 'crew'].map(t => `<button class="${t === tab ? 'on' : ''}" data-t="${t}">${t.toUpperCase()}</button>`).join('')}</div>`;
   let body = '';
-  if (tab === 'rest') body = `<h2>SAFE ROOM</h2><p>HP and SP restored. Progress saved.</p><div class="kv"><span>Yen</span><b>¥ ${SAVE.yen.toLocaleString()}</b><span>Spirits</span><b>${SAVE.spirits.length}</b><span>Heists pulled</span><b>${SAVE.heists}</b></div>${NET.mode === 'client' ? '' : '<div class="opts"><button class="slant" id="srTravel">WHERE TO? (Palaces, the Undertrack, the Spire)</button></div>'}`;
+  if (tab === 'rest') body = `<h2>SAFE ROOM</h2><p>HP and SP restored. Progress saved.</p><div class="kv"><span>Yen</span><b>¥ ${SAVE.yen.toLocaleString()}</b><span>Spirits</span><b>${SAVE.spirits.length}</b><span>Heists pulled</span><b>${SAVE.heists}</b><span>Today</span><b>${esc(calText())}</b></div>${NET.mode === 'client' ? '' : '<div class="opts"><button class="slant" id="srTravel">WHERE TO? (Palaces, the Undertrack, the Spire)</button>' + (MAPDEF.kind === 'hub' ? '<button class="slant" id="srSleep">CALL IT A NIGHT (sleep until tomorrow, clears fatigue)</button>' : '') + '</div>'}`;
+  if (tab === 'bonds') body = bondsHTML();
   if (tab === 'shop') body = `<h2>SUPPLY DROP</h2><p>Supplies for yen, no questions asked.</p><div class="opts">${Object.keys(ITEMS).map(k => `<button class="slant" data-buy="${k}">${esc(ITEMS[k].n)} · ¥${ITEMS[k].price.toLocaleString()} <small>(have ${SAVE.items[k] || 0})</small></button>`).join('')}</div>`;
   if (tab === 'spirits') body = deckHtml();
   if (tab === 'crew') body = `<h2>FIELD LEADER</h2><p>Choose which thief you play in the hotel.</p><div class="opts">${THIEF_KEYS.map(k => `<button class="slant ${SAVE.leader === k ? 'red' : ''}" data-lead="${k}">${THIEVES[k].suit} ${k} · Lv ${SAVE.party[k].lv} · ${THIEVES[k].spec}</button>`).join('')}</div>`;
@@ -3074,6 +3477,7 @@ function openSafeRoom(tab = 'rest') {
   bindDeck(() => openSafeRoom('spirits'));
   $('srClose').onclick = closeModal;
   if ($('srTravel')) $('srTravel').onclick = () => { closeModal(); openTravel(); };
+  if ($('srSleep')) $('srSleep').onclick = () => { closeModal(); newDay(true); };
 }
 function deckHtml() {
   const keys = NET.mode === 'solo' ? THIEF_KEYS : [SAVE.leader];
@@ -3120,7 +3524,7 @@ function frame() {
   if (G.mode === 'title') { if (INPUT.hits.size || INPUT.padHits.size) showLobby(); }
   else if (G.mode === 'lobby') uiNav($('lobby'), dt);
   if (G.mode === 'explore') {
-    if (modalOpen) { uiNav($('mpanel'), dt); if (inp.hit('back') || inp.hit('pause')) closeModal(); else if (modalOk && inp.hit('ok')) modalOk(); }
+    if (modalOpen) { uiNav($('mpanel'), dt); if (inp.hit('back') || inp.hit('pause')) { if (VOTE.cur) VOTE.cur.end(false); else closeModal(); } else if (modalOk && inp.hit('ok')) modalOk(); }
     else { if (inp.hit('pause')) openPause(); else if (inp.hit('music')) { SAVE.settings.music = !SAVE.settings.music; AUDIO.setMusic(SAVE.settings.music); writeSave(); } else updateExplore(dt); }
     if (NET.isHost()) updateGuardsHost(dt);
     drawGuards(dt); updateRemotes(dt); updateWorldFx(dt, Date.now() / 1000); drawMinimap(); netTick(dt);
@@ -3151,7 +3555,7 @@ async function boot() {
   try { await loadModels(); }
   catch (e) { $('loadMsg').textContent = 'Could not load the 3D models (' + (e.message || e) + '). Serve this folder over HTTP.'; console.error(e); return; }
   $('loadMsg').textContent = 'DRESSING THE SET...'; await nextFrame();
-  scene.add(WORLD.group); buildArena(); await loadMap(SAVE.lastMap || 'academy');
+  scene.add(WORLD.group); buildArena(); await loadMap(SAVE.lastMap || 'town');
   WORLD.group.visible = false;
   // warm up shaders once so the first battle doesn't stutter
   cam.position.set(20, 3, 20); cam.lookAt(24, 1, 24); OUTLINE.render(scene, cam);
@@ -3162,7 +3566,7 @@ async function boot() {
 // debug / test hook (used for automated checks; harmless in play)
 window.PP = {
   G, SAVE: () => SAVE, NET, BV, HB, GUARDS, WORLD, PL, THREE, MODELS, MAPS, DUNGEONS,
-  travel(id, floor = 1) { return hostTravel(id, floor); }, travelMenu() { openTravel(); }, map() { return MAPDEF && { id: MAPDEF.id, floor: MAPDEF.floor, key: WORLD.mapKey, built: WORLD.built, covers: WORLD.covers.length, check: WORLD.check, gateOpen: WORLD.gateOpen, levers: WORLD.levers.length, guards: GUARDS.size, mid: [...GUARDS.values()].filter(g => g.mid).length }; }, checkWalls() { return checkWalls(); }, kick() { requestAnimationFrame(frame); return 'ok'; }, // test harness: restart the loop after swapping requestAnimationFrame in a background tab
+  travel(id, floor = 1) { return hostTravel(id, floor); }, travelMenu() { openTravel(); }, vote(v) { const b = $(v ? 'vYes' : 'vNo') || $(v ? 'vGo' : 'vStay'); if (b) { b.click(); return 'ok'; } return 'no vote'; }, daily() { return { cal: calText(), social: SAVE.social, bonds: SAVE.bonds, mood: SAVE.mood, fatigue: SAVE.fatigue, requests: SAVE.requests, spirits: SAVE.spirits, crew: (WORLD.npcs || []).map(n => n.k), spots: (WORLD.spots || []).map(s => s.id) }; }, town(type, id) { if (type === 'spot') townInteract({ type: 'spot', id }); else hangOut(id); return 'ok'; }, nextSlot() { advanceSlot(); return calText(); }, map() { return MAPDEF && { id: MAPDEF.id, floor: MAPDEF.floor, key: WORLD.mapKey, built: WORLD.built, covers: WORLD.covers.length, check: WORLD.check, gateOpen: WORLD.gateOpen, levers: WORLD.levers.length, guards: GUARDS.size, mid: [...GUARDS.values()].filter(g => g.mid).length }; }, checkWalls() { return checkWalls(); }, kick() { requestAnimationFrame(frame); return 'ok'; }, // test harness: restart the loop after swapping requestAnimationFrame in a background tab
   clips() { return { check: CLIP_CHECK, thief: MODELS.thief.clips.map(c => c.name) }; },
   tp(x, z) { PL.pos.set(x, 0, z); PL.cover = null; PL.dashTo = null; return [x, z]; }, cover() { const o = nearestCover(3); if (o) enterCover(o); return !!o; },
   battle(comp = ['monitor', 'inkhound'], adv = 'party', lv = 3) { const g = [...GUARDS.values()].find(q => q.alive && !q.battle); if (!g) return 'no guard'; g.x = PL.pos.x + 1; g.z = PL.pos.z; g.post.zone = { enc: [comp], lv }; hostEngage(g.id, NET.myId, adv); return 'ok'; },

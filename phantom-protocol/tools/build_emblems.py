@@ -148,6 +148,14 @@ def tower():
     return [[body, door, win]]
 
 
+def lantern():
+    body = [(-.3, -.45), (.3, -.45), (.36, .25), (-.36, .25)]
+    window = [(-.18, -.3), (.18, -.3), (.21, .13), (-.21, .13)]
+    cap = [(-.44, .25), (.44, .25), (.2, .46), (-.2, .46)]
+    base = [(-.4, -.58), (.4, -.58), (.3, -.45), (-.3, -.45)]
+    return [[body, window], [cap], [ellipse(0, .58, .14, .14, 20), ellipse(0, .58, .07, .07, 16)], [base], [ellipse(0, -.1, .08, .14, 16)]]
+
+
 def mask_loops():
     up, lo = [], []
     N = 30
@@ -167,10 +175,16 @@ CRESTS = {
     'cathedral': ((.005, .07, .08), gear()),
     'undertrack': ((.025, .045, .03), arch()),
     'spire': ((.012, .025, .12), tower()),
+    'town': ((.14, .05, .015), lantern()),
 }
+ONLY = args[2].split(',') if len(args) > 2 else None
 for k, (field, sym) in CRESTS.items():
+    if ONLY and k not in ONLY:
+        continue
     sc = reset(); crest(sc, field, sym); render('crest_' + k)
 
+if ONLY and 'mask' not in ONLY:
+    sys.exit(0)
 # the crew's mask: red domino mask on a black backing, used on the title and calling cards
 sc = reset()
 root = bpy.data.objects.new('root', None); sc.collection.objects.link(root)
