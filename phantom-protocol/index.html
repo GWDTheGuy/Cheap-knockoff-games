@@ -550,17 +550,20 @@ const TRACKS = {
 };
 // ---------------------------------------------------------------- MY MUSIC: the player's own song files
 // Kept in this browser (IndexedDB). Never uploaded, never sent to other players.
-const MUSIC_SLOTS = ['title', 'calm', 'explore', 'battle', 'boss'];
-const MUSIC_LABEL = { title: 'TITLE & CHARACTER SELECT', calm: 'TOWN', explore: 'EXPLORING', battle: 'BATTLE', boss: 'BOSS' };
+const MUSIC_LABEL = { title: 'TITLE & CHARACTER SELECT', town: 'TOWN STREETS', cafe: 'NIGHT OWL CAFE', hideout: 'HIDEOUT & SAFE ROOMS', mirror: 'MIRROR ROOM', palace: 'PALACES', casino: 'CASINO PALACE', undertrack: 'THE UNDERTRACK', spire: 'THE SPIRE', battle: 'BATTLE', boss: 'BOSS', ending: 'HEIST COMPLETE' };
+const MUSIC_SLOTS = Object.keys(MUSIC_LABEL);
+// a place with no song of its own may borrow only from a similar place (town songs never play in a Palace)
+const MUSIC_BORROW = { cafe: ['town'], mirror: ['hideout'], casino: ['palace'], undertrack: ['palace'], spire: ['palace'], boss: ['battle'] };
+// first guess from the file name, checked left to right; the player can change it in the list
+const MUSIC_GUESS = [['boss', /boss|climactic/], ['battle', /battle|fight/], ['undertrack', /mementos|undertrack/], ['casino', /casino/], ['spire', /spire|ominous|threat/], ['palace', /palace|heist|dungeon|explor/], ['cafe', /cafe|café/], ['mirror', /velvet|mirror|reflection/], ['hideout', /quiet|hideout|safe/], ['title', /title|opening|main theme/], ['ending', /ending|credits|victory/]];
 const MYMUSIC = {
   songs: [], players: {}, cur: null,
-  // first guess from the file name; the player can change it in the list
-  guess(n) { n = n.toLowerCase(); return /boss|climactic/.test(n) ? 'boss' : /battle|fight/.test(n) ? 'battle' : /explor|dungeon|palace|heist|chase|escape|threat|mementos/.test(n) ? 'explore' : /title|opening intro|main theme/.test(n) ? 'title' : 'calm'; },
+  guess(n) { n = n.toLowerCase(); const hit = MUSIC_GUESS.find(g => g[1].test(n)); return hit ? hit[0] : 'town'; },
   db() { return this._db || (this._db = new Promise((ok, no) => { const r = indexedDB.open('pp-mymusic', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
   async tx(fn) { const db = await this.db(); return new Promise((ok, no) => { const t = db.transaction('songs', 'readwrite'), r = fn(t.objectStore('songs')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); },
   async load() { try { this.songs = await this.tx(s => s.getAll()) || [];
-      // songs saved before there was a title slot: move them over, unless the player chose the slot
-      for (const s of this.songs) if (!s.chosen && s.slot === 'calm' && this.guess(s.name) === 'title') s.slot = 'title'; } catch (e) { console.warn('My Music unavailable', e); } this.sync(); },
+      // re-sort saved songs by name, unless the player chose the slot
+      for (const s of this.songs) if (!s.chosen || !MUSIC_LABEL[s.slot]) s.slot = this.guess(s.name); } catch (e) { console.warn('My Music unavailable', e); } this.sync(); },
   // folder = a whole folder was picked: leave .wav files out, they are usually sound effects, not songs
   async add(files, folder) {
     let n = 0, unsaved = false;
@@ -579,12 +582,22 @@ const MYMUSIC = {
   cycle(id) { const s = this.songs.find(x => x.id === id); if (!s) return; s.slot = MUSIC_SLOTS[(MUSIC_SLOTS.indexOf(s.slot) + 1) % MUSIC_SLOTS.length]; s.chosen = true; this.tx(o => o.put(s)).catch(() => {}); this.reset(); this.sync(); },
   clear() { this.songs = []; this.tx(s => s.clear()).catch(() => {}); this.reset(); this.sync(); },
   reset() { for (const k in this.players) { const p = this.players[k]; p.pause(); URL.revokeObjectURL(p.src); } this.players = {}; this.cur = null; },
-  // which slot should be heard now; null = none of the player's songs fit, so the built-in music plays
+  // where the player is right now
+  place() {
+    if (G.mode === 'title' || G.mode === 'lobby') return 'title';
+    if (G.mode === 'battle') return BV.B && BV.B.units.some(u => u.boss) ? 'boss' : 'battle';
+    if (!$('splash').classList.contains('hid') && $('splash').textContent.includes('HEIST COMPLETE') || !$('modal').classList.contains('hid') && $('hcGo')) return 'ending';
+    if (!MAPDEF) return null;
+    const z = zoneAt(Math.floor(PL.pos.x / CELL), Math.floor(PL.pos.z / CELL)), n = z ? z.n : '';
+    if (n === 'NIGHT OWL CAFE') return 'cafe';
+    if (n === 'THE MIRROR ROOM') return 'mirror';
+    if (z && z.safe) return 'hideout';
+    return MAPDEF.kind === 'hub' ? 'town' : MUSIC_LABEL[MAPDEF.id] ? MAPDEF.id : 'palace';
+  },
+  // which slot should be heard now; null = no song of the player's fits, so the built-in music plays
   slotFor(track) {
-    if (!track) return null;
-    const boss = track === 'battle' && BV.B && BV.B.units.some(u => u.boss);
-    const menu = track === 'calm' && (G.mode === 'title' || G.mode === 'lobby');
-    return (boss ? ['boss', 'battle'] : menu ? ['title', 'calm'] : [track]).find(k => this.songs.some(s => s.slot === k)) || null;
+    const here = track && this.place(); if (!here) return null;
+    return [here, ...(MUSIC_BORROW[here] || [])].find(k => this.songs.some(s => s.slot === k)) || null;
   },
   next(slot) {
     const p = this.players[slot], list = this.songs.filter(s => s.slot === slot);

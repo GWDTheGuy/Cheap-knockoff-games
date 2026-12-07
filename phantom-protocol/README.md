@@ -106,4 +106,4 @@ This is an original game inspired by stylish heist JRPGs. It does not use any ot
 
 ## My Music
 
-Press **ADD MUSIC FOLDER** in the lobby (or Settings > MY MUSIC) and choose your folder of songs once. Songs are sorted into title screen, town, exploring, battle and boss by file name. They are stored only in your browser: never uploaded, never shared with other players.
+Press **ADD MUSIC FOLDER** in the lobby (or Settings > MY MUSIC) and choose your folder of songs once. Songs are sorted by file name into places: title screen, town, cafe, safe rooms, Mirror Room, each dungeon, battle, boss and heist complete. They are stored only in your browser: never uploaded, never shared with other players.
