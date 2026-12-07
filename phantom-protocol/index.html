@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>PHANTOM PROTOCOL: Crimson Mask</title>
-<meta name="description" content="A stylish phantom-thief turn-based JRPG with real-time P2P co-op. Runs in the browser.">
+<title>SHATTERPOINT</title>
+<meta name="description" content="A stylish turn-based heist RPG with real-time P2P co-op. Runs in the browser.">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <style>
 :root{--red:#E60012;--ink:#0A0A0A;--paper:#FFFFFF;--gold:#FFE600;--dim:#2a0a0e;--f:"Arial Black","Arial Narrow Bold",Impact,"Helvetica Neue",Arial,sans-serif}
@@ -217,14 +217,14 @@ input{font-family:var(--f)}
 
 <div id="title" class="screen hid">
   <div class="rays"></div>
-  <div class="logo"><img class="maskimg" src="assets/ui/mask.png" alt=""><div class="l1">PHANTOM<br>PROTOCOL</div><div class="l2"><b>CRIMSON</b> MASK</div></div>
+  <div class="logo"><img class="maskimg" src="assets/ui/mask.png" alt=""><div class="l1">SHATTER<br>POINT</div></div>
   <div class="press">CLICK / PRESS ANY BUTTON</div>
   <div class="fan"><i style="transform:rotate(-30deg)">&spades;</i><i style="transform:rotate(-12deg)">&hearts;</i><i style="transform:rotate(6deg)">&clubs;</i><i style="transform:rotate(24deg)">&diams;</i></div>
-  <div class="credit">An original phantom-thief heist RPG &middot; maps, Shadows &amp; emblems built in Blender &middot; CC0 base models by Quaternius &middot; three.js &middot; PeerJS</div>
+  <div class="credit">An original heist RPG &middot; maps, Shadows &amp; emblems built in Blender &middot; CC0 base models by Quaternius &middot; three.js &middot; PeerJS</div>
 </div>
 
 <div id="lobby" class="screen hid tone toneL">
-  <div class="lobbyHead"><h1>PICK YOUR THIEF</h1><span>Four phantom thieves. Each one's Spirit is the rebel self behind the mask.</span></div>
+  <div class="lobbyHead"><h1>PICK YOUR CHARACTER</h1></div>
   <div class="deck" id="deck"></div>
   <div class="row">
     <input id="pname" class="field" maxlength="14" placeholder="Your name">
@@ -285,7 +285,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
 
 // =====================================================================
-//  PHANTOM PROTOCOL: Crimson Mask  -  an original phantom-thief heist JRPG
+//  SHATTERPOINT  -  an original heist JRPG
 //  Exploration + stealth, turn-based battles, PeerJS co-op raids & duels.
 // =====================================================================
 const $ = id => document.getElementById(id);
@@ -3243,7 +3243,7 @@ const NET = {
         this.myId = id; const c = p.connect(PEER_PREFIX + code.toUpperCase(), { reliable: true, serialization: 'json' }); this.hostConn = c;
         c.on('open', () => csend(c, { t: 'hello', name: SAVE.name, card: unitCard(SAVE.leader) }));
         c.on('data', raw => unchunk(c, raw, m => {
-          if (m && m.t === 'full') { clearTimeout(to); done = true; onErr(new Error('That raid is full (4 thieves max).')); return; }
+          if (m && m.t === 'full') { clearTimeout(to); done = true; onErr(new Error('That raid is full (4 players max).')); return; }
           if (m && m.t === 'welcome' && !done) { done = true; clearTimeout(to); this.mode = 'client'; this.code = code.toUpperCase(); onWelcome(m); }
           else if (this.mode === 'client') { try { this.handle(m, 'host'); } catch (e) { console.warn(e); } }
         }));
@@ -3431,7 +3431,7 @@ function renderDeck() {
 function renderLobbyPlayers() {
   if (G.mode !== 'lobby') { refreshHUD(); return; }
   const list = NET.mode === 'solo' ? [] : lobbyRoster();
-  $('plist').innerHTML = list.map(p => `<div>${THIEVES[safeKey(p.key)].suit} ${esc(p.name || 'Thief')} · ${safeKey(p.key)}${p.id === NET.myId ? ' (you)' : ''}</div>`).join('');
+  $('plist').innerHTML = list.map(p => `<div>${THIEVES[safeKey(p.key)].suit} ${esc(p.name || 'Player')} · ${safeKey(p.key)}${p.id === NET.myId ? ' (you)' : ''}</div>`).join('');
   renderDeck();
 }
 function lobbyInfo(html) { $('lobbyInfo').innerHTML = html; }
@@ -3529,7 +3529,7 @@ function openSafeRoom(tab = 'rest') {
   if (tab === 'bonds') body = bondsHTML();
   if (tab === 'shop') body = `<h2>SUPPLY DROP</h2><p>Supplies for yen, no questions asked.</p><div class="opts">${Object.keys(ITEMS).map(k => `<button class="slant" data-buy="${k}">${esc(ITEMS[k].n)} · ¥${ITEMS[k].price.toLocaleString()} <small>(have ${SAVE.items[k] || 0})</small></button>`).join('')}</div>`;
   if (tab === 'spirits') body = deckHtml();
-  if (tab === 'crew') body = `<h2>FIELD LEADER</h2><p>Choose which thief you play in the hotel.</p><div class="opts">${THIEF_KEYS.map(k => `<button class="slant ${SAVE.leader === k ? 'red' : ''}" data-lead="${k}">${THIEVES[k].suit} ${k} · Lv ${SAVE.party[k].lv} · ${THIEVES[k].spec}</button>`).join('')}</div>`;
+  if (tab === 'crew') body = `<h2>FIELD LEADER</h2><p>Choose which character you play in the hotel.</p><div class="opts">${THIEF_KEYS.map(k => `<button class="slant ${SAVE.leader === k ? 'red' : ''}" data-lead="${k}">${THIEVES[k].suit} ${k} · Lv ${SAVE.party[k].lv} · ${THIEVES[k].spec}</button>`).join('')}</div>`;
   openModal(tabs + body + `<div class="opts"><button class="slant red" id="srClose">${glyph('back')} LEAVE</button></div>`);
   $('mpanel').querySelectorAll('[data-t]').forEach(b => b.onclick = () => openSafeRoom(b.dataset.t));
   $('mpanel').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const k = b.dataset.buy, it = ITEMS[k]; if (SAVE.yen < it.price) { toast('Not enough yen', 'bad'); return; } SAVE.yen -= it.price; SAVE.items[k] = (SAVE.items[k] || 0) + 1; writeSave(); AUDIO.sx('chest'); openSafeRoom('shop'); refreshHUD(); });
@@ -3541,7 +3541,7 @@ function openSafeRoom(tab = 'rest') {
 }
 function deckHtml() {
   const keys = NET.mode === 'solo' ? THIEF_KEYS : [SAVE.leader];
-  return `<h2>SPIRITS</h2><p>Spirits won through Negotiation. Each thief can carry one extra Spirit for two more skills, once their level reaches the Spirit's.</p>${SAVE.spirits.length ? '' : '<p><i>No Spirits yet. Knock every Shadow Down, then choose NEGOTIATE.</i></p>'}${keys.map(k => `<p style="margin-top:10px"><b style="font-family:var(--f);color:#fff">${THIEVES[k].suit} ${k} · ${THIEVES[k].spirit}</b></p>` + ['', ...SAVE.spirits].map(c => { const S = SPIRITS[c], lock = S && S.lv > SAVE.party[k].lv; return `<div class="ecard ${(SAVE.party[k].spirit || '') === c ? 'on' : ''}" data-th="${k}" data-c="${c}" ${lock ? 'data-lock="1" style="opacity:.45"' : ''}><span>${S ? esc(S.n) + ' · Lv ' + S.lv : 'NONE'}</span><small>${S ? esc(S.d) + ' · ' + S.skills.map(s => SKILLS[s].n).join(', ') : ''}</small></div>`; }).join('')).join('')}`;
+  return `<h2>SPIRITS</h2><p>Spirits won through Negotiation. Each character can carry one extra Spirit for two more skills, once their level reaches the Spirit's.</p>${SAVE.spirits.length ? '' : '<p><i>No Spirits yet. Knock every Shadow Down, then choose NEGOTIATE.</i></p>'}${keys.map(k => `<p style="margin-top:10px"><b style="font-family:var(--f);color:#fff">${THIEVES[k].suit} ${k} · ${THIEVES[k].spirit}</b></p>` + ['', ...SAVE.spirits].map(c => { const S = SPIRITS[c], lock = S && S.lv > SAVE.party[k].lv; return `<div class="ecard ${(SAVE.party[k].spirit || '') === c ? 'on' : ''}" data-th="${k}" data-c="${c}" ${lock ? 'data-lock="1" style="opacity:.45"' : ''}><span>${S ? esc(S.n) + ' · Lv ' + S.lv : 'NONE'}</span><small>${S ? esc(S.d) + ' · ' + S.skills.map(s => SKILLS[s].n).join(', ') : ''}</small></div>`; }).join('')).join('')}`;
 }
 function bindDeck(again) { $('mpanel').querySelectorAll('.ecard[data-th]').forEach(e => e.onclick = () => { if (e.dataset.lock) { toast('Level too low for that Spirit', 'bad'); return; } SAVE.party[e.dataset.th].spirit = e.dataset.c || null; writeSave(); sendMyCard(); AUDIO.sx('card'); again(); }); }
 // ---------- pause menu

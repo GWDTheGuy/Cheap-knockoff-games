@@ -1,6 +1,6 @@
-# PHANTOM PROTOCOL: Crimson Mask
+# SHATTERPOINT
 
-A 3D phantom-thief heist RPG for the browser: live a student's week in Lanternside, sneak through a Palace, ambush its Shadows, and fight them in stylish turn-based battles. Play solo with a crew of four, team up with up to 3 friends, or settle things 1v1 in the Back-Room Duel.
+A 3D heist RPG for the browser: live a student's week in Lanternside, sneak through a Palace, ambush its Shadows, and fight them in stylish turn-based battles. Play solo with a crew of four, team up with up to 3 friends, or settle things 1v1 in the Back-Room Duel.
 
 **Play:** <https://gwdtheguy.github.io/Cheap-knockoff-games/phantom-protocol/>
 
@@ -34,7 +34,7 @@ Peer-to-peer through [PeerJS](https://peerjs.com): no server of your own is need
 1. One player clicks **HOST**, then shares the 6-letter room code (**COPY CODE**).
 2. Friends type the code and click **JOIN RAID**. Each player picks a different thief.
 3. **Co-op raid (2 to 4 players):** everyone explores the same map, from Lanternside to the Palaces. The host keeps the calendar: guests see the host's day and can do one activity per time slot. When anyone starts a fight, every party member within about 22 m is pulled into the same battle. Each human controls their own thief, AI companions fill the empty seats (any player can change their Tactics), and a Pass can hand the turn to another human.
-4. **Back-Room Duel:** pick BACK-ROOM DUEL before hosting. The first player to join is the opponent. Both thieves fight at level 10.
+4. **Back-Room Duel:** pick BACK-ROOM DUEL before hosting. The first player to join is the opponent. Both characters fight at level 10.
 
 The host's browser runs the game rules and the guards, so the host should stay connected for the whole session.
 
@@ -102,7 +102,7 @@ The other 3D models are CC0 (public domain). They were trimmed to the animations
 - `hound.glb`: from the *Ultimate Animated Animal Pack* by [Quaternius](https://quaternius.com)
 - `robot.glb`: *RobotExpressive* by Tomás Laulhé ([Quaternius](https://quaternius.com)), from the [three.js examples](https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/RobotExpressive)
 
-This is an original game inspired by the stylish phantom-thief JRPG genre. It does not use any other game's names, characters, art or music.
+This is an original game inspired by stylish heist JRPGs. It does not use any other game's names, characters, art or music.
 
 ## My Music
 
