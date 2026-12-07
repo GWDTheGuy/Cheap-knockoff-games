@@ -27,6 +27,9 @@ input{font-family:var(--f)}
 .logo .l1{font-size:clamp(42px,9vw,130px);letter-spacing:-.02em;line-height:.85;color:var(--paper);text-shadow:6px 6px 0 var(--red),12px 12px 0 var(--ink);font-style:italic}
 .logo .l2{display:inline-block;margin-top:14px;background:var(--red);color:var(--ink);padding:6px 34px;font-size:clamp(20px,3.4vw,46px);clip-path:polygon(4% 0,100% 8%,96% 100%,0 90%);font-style:italic}
 .logo .l2 b{color:var(--paper)}
+.logo .maskimg{display:block;width:clamp(150px,22vw,300px);margin:0 auto -10px;filter:drop-shadow(6px 6px 0 var(--ink))}
+.panel .opts button .crest{height:2.7em;float:left;margin:-.25em .6em -.25em -.3em;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.6))}
+.panel .opts button:disabled .crest{filter:grayscale(1) brightness(.6)}
 .fan{position:absolute;bottom:-60px;right:6%;width:340px;height:260px;pointer-events:none}
 .fan i{position:absolute;bottom:0;left:120px;width:110px;height:160px;border-radius:10px;background:var(--paper);border:4px solid var(--ink);transform-origin:50% 120%;box-shadow:0 0 0 3px var(--red);font-style:normal;color:var(--red);font-size:44px;display:flex;align-items:center;justify-content:center;animation:fanIn 1s cubic-bezier(.2,1.6,.4,1) both}
 .fan i:nth-child(odd){color:var(--ink)}
@@ -210,10 +213,10 @@ input{font-family:var(--f)}
 
 <div id="title" class="screen hid">
   <div class="rays"></div>
-  <div class="logo"><div class="l1">PHANTOM<br>PROTOCOL</div><div class="l2"><b>CRIMSON</b> MASK</div></div>
+  <div class="logo"><img class="maskimg" src="assets/ui/mask.png" alt=""><div class="l1">PHANTOM<br>PROTOCOL</div><div class="l2"><b>CRIMSON</b> MASK</div></div>
   <div class="press">CLICK / PRESS ANY BUTTON</div>
   <div class="fan"><i style="transform:rotate(-30deg)">&spades;</i><i style="transform:rotate(-12deg)">&hearts;</i><i style="transform:rotate(6deg)">&clubs;</i><i style="transform:rotate(24deg)">&diams;</i></div>
-  <div class="credit">An original phantom-thief heist RPG &middot; CC0 models by Quaternius &middot; three.js &middot; PeerJS</div>
+  <div class="credit">An original phantom-thief heist RPG &middot; maps, Shadows &amp; emblems built in Blender &middot; CC0 base models by Quaternius &middot; three.js &middot; PeerJS</div>
 </div>
 
 <div id="lobby" class="screen hid tone toneL">
@@ -644,28 +647,28 @@ const FOES = {
   // Palace 1: Gilded Academy of Pride (Lvl 1-6)
   monitor: { n: 'Hall Monitor', model: 'wraith', h: 1.8, tint: 0x5a5a72, glow: 0x4a0010, hp: 1, atk: 1, mag: 1, def: 1, agi: .9, aff: { FIRE: 'wk', CURSE: 'nu' }, skills: ['claw', 'hex'], xp: 1, yen: 1, mood: 'gloomy', spirit: 'monitor' },
   inkhound: { n: 'Ink Hound', model: 'hound', h: 1.05, tint: 0x2a2a6a, glow: 0x10105a, hp: .85, atk: 1.1, mag: .9, def: .9, agi: 1.3, aff: { ICE: 'wk', FIRE: 'rs' }, skills: ['bite', 'flame'], xp: 1, yen: .9, mood: 'irritable', spirit: 'inkhound' },
-  prefect: { n: 'Prefect Unit', model: 'robot', h: 1.55, tint: 0xd02030, glow: 0x600010, hp: 1.15, atk: 1, mag: 1, def: 1.2, agi: .9, aff: { ELEC: 'wk', GUN: 'rs' }, skills: ['slam', 'frost'], xp: 1.1, yen: 1.2, mood: 'upbeat', spirit: 'prefect' },
+  prefect: { n: 'Prefect Unit', model: 'sentinel', h: 1.55, tint: 0xd02030, glow: 0x600010, hp: 1.15, atk: 1, mag: 1, def: 1.2, agi: .9, aff: { ELEC: 'wk', GUN: 'rs' }, skills: ['slam', 'frost'], xp: 1.1, yen: 1.2, mood: 'upbeat', spirit: 'prefect' },
   gradewraith: { n: 'Grade Wraith', model: 'wraith', h: 1.9, tint: 0xd8c27a, glow: 0x6a4a00, hp: 1.1, atk: .9, mag: 1.2, def: 1, agi: 1.1, aff: { WIND: 'wk', ICE: 'rs' }, skills: ['frost', 'gust', 'drain'], xp: 1.2, yen: 1.2, mood: 'timid', spirit: 'gradewraith' },
-  vice: { n: 'Vice Principal Shade', model: 'robot', h: 2.6, tint: 0x8a6a2a, glow: 0x804000, hp: 3.2, atk: 1, mag: 1.1, def: 1.2, agi: 1, aff: { BLESS: 'wk', CURSE: 'rs' }, skills: ['crush', 'sweep', 'hex'], xp: 4, yen: 4, mood: 'boss', boss: true, mid: true },
+  vice: { n: 'Vice Principal Shade', model: 'sentinel', h: 2.6, tint: 0x8a6a2a, glow: 0x804000, hp: 3.2, atk: 1, mag: 1.1, def: 1.2, agi: 1, aff: { BLESS: 'wk', CURSE: 'rs' }, skills: ['crush', 'sweep', 'hex'], xp: 4, yen: 4, mood: 'boss', boss: true, mid: true },
   headmaster: { n: 'Headmaster Vane', model: 'robot', h: 4.2, tint: 0xffc83a, glow: 0x804000, hp: 4.4, atk: .95, mag: .9, def: 1.2, agi: 1, aff: { CURSE: 'nu', PHYS: 'rs', BLESS: 'wk' }, skills: ['crush', 'spray', 'sparkwave', 'mend', 'rage'], xp: 10, yen: 12, mood: 'boss', boss: true, acts: 1, phases: [{ at: .5, line: 'You dare grade ME?! Class is now in session!', aff: { CURSE: 'nu', PHYS: 'rs', BLESS: 'rs', WIND: 'wk' }, add: ['monitor', 'monitor'], acts: 2 }] },
   // Palace 2: Neon Casino of Greed (Lvl 8-14)
-  chipimp: { n: 'Chip Imp', model: 'wraith', h: 1.3, tint: 0x18c040, glow: 0x0a6020, hp: .8, atk: 1, mag: 1.1, def: .9, agi: 1.4, aff: { ICE: 'wk', ELEC: 'rs' }, skills: ['claw', 'spark'], xp: 1, yen: 1.6, mood: 'upbeat', spirit: 'chipimp' },
+  chipimp: { n: 'Chip Imp', model: 'cardsharp', h: 1.3, tint: 0x18c040, glow: 0x0a6020, hp: .8, atk: 1, mag: 1.1, def: .9, agi: 1.4, aff: { ICE: 'wk', ELEC: 'rs' }, skills: ['claw', 'spark'], xp: 1, yen: 1.6, mood: 'upbeat', spirit: 'chipimp' },
   roulette: { n: 'Roulette Hound', model: 'hound', h: 1.1, tint: 0xc01818, glow: 0x600000, hp: 1, atk: 1.2, mag: .9, def: 1, agi: 1.3, aff: { WIND: 'wk', FIRE: 'dr' }, skills: ['bite', 'flamewave'], xp: 1.1, yen: 1.3, mood: 'irritable', spirit: 'roulette' },
-  dealer: { n: 'Croupier Wraith', model: 'wraith', h: 1.9, tint: 0xd8c27a, glow: 0x6a4a00, hp: 1.1, atk: .9, mag: 1.25, def: 1, agi: 1.1, aff: { BLESS: 'wk', CURSE: 'rp' }, skills: ['hex', 'gust', 'drain'], xp: 1.2, yen: 1.5, mood: 'timid', spirit: 'dealer' },
+  dealer: { n: 'Croupier Wraith', model: 'cardsharp', h: 1.9, tint: 0xd8c27a, glow: 0x6a4a00, hp: 1.1, atk: .9, mag: 1.25, def: 1, agi: 1.1, aff: { BLESS: 'wk', CURSE: 'rp' }, skills: ['hex', 'gust', 'drain'], xp: 1.2, yen: 1.5, mood: 'timid', spirit: 'dealer' },
   slotgolem: { n: 'Slot Golem', model: 'robot', h: 1.9, tint: 0xd09020, glow: 0x604000, hp: 1.4, atk: 1.2, mag: .8, def: 1.4, agi: .7, aff: { ELEC: 'wk', PHYS: 'rs', GUN: 'nu' }, skills: ['slam', 'spray'], xp: 1.3, yen: 2, mood: 'upbeat', spirit: 'slotgolem' },
-  pitboss: { n: 'Pit Boss', model: 'robot', h: 2.8, tint: 0x30d060, glow: 0x106020, hp: 3.5, atk: 1.05, mag: 1.1, def: 1.2, agi: 1, aff: { ICE: 'wk', ELEC: 'dr' }, skills: ['crush', 'spray', 'sparkwave'], xp: 4, yen: 6, mood: 'boss', boss: true, mid: true },
+  pitboss: { n: 'Pit Boss', model: 'cardsharp', h: 2.8, tint: 0x30d060, glow: 0x106020, hp: 3.5, atk: 1.05, mag: 1.1, def: 1.2, agi: 1, aff: { ICE: 'wk', ELEC: 'dr' }, skills: ['crush', 'spray', 'sparkwave'], xp: 4, yen: 6, mood: 'boss', boss: true, mid: true },
   jackpot: { n: 'Madame Jackpot', model: 'robot', h: 4.4, tint: 0x40ff90, glow: 0x00a040, hp: 4.8, atk: 1, mag: .95, def: 1.2, agi: 1.1, aff: { CURSE: 'rp', ICE: 'wk' }, skills: ['spray', 'hexwave', 'flamewave', 'mend', 'rage'], xp: 11, yen: 15, mood: 'boss', boss: true, acts: 1, phases: [{ at: .6, line: 'The house ALWAYS wins. Double or nothing!', aff: { CURSE: 'rp', ICE: 'rs', WIND: 'wk' }, acts: 2 }, { at: .25, line: 'Fine! ALL IN!', aff: { CURSE: 'rp', BLESS: 'wk' }, add: ['chipimp', 'chipimp'] }] },
   // Palace 3: Clockwork Cathedral of Wrath (Lvl 16-24)
-  acolyte: { n: 'Gear Acolyte', model: 'wraith', h: 1.8, tint: 0x8a5a2a, glow: 0x602000, hp: 1, atk: 1, mag: 1.2, def: 1, agi: 1, aff: { ELEC: 'wk', BLESS: 'rs' }, skills: ['ray', 'claw', 'heal'], xp: 1.1, yen: 1.2, mood: 'gloomy', spirit: 'acolyte' },
+  acolyte: { n: 'Gear Acolyte', model: 'clockwork', h: 1.8, tint: 0x8a5a2a, glow: 0x602000, hp: 1, atk: 1, mag: 1.2, def: 1, agi: 1, aff: { ELEC: 'wk', BLESS: 'rs' }, skills: ['ray', 'claw', 'heal'], xp: 1.1, yen: 1.2, mood: 'gloomy', spirit: 'acolyte' },
   bellhound: { n: 'Bell Hound', model: 'hound', h: 1.1, tint: 0xb08a30, glow: 0x604010, hp: 1, atk: 1.25, mag: .9, def: 1, agi: 1.3, aff: { CURSE: 'wk', ELEC: 'nu' }, skills: ['bite', 'sparkwave'], xp: 1.1, yen: 1.2, mood: 'irritable', spirit: 'bellhound' },
   censer: { n: 'Censer Wraith', model: 'wraith', h: 2, tint: 0x9a3060, glow: 0x501030, hp: 1.1, atk: .9, mag: 1.3, def: 1, agi: 1.1, aff: { ICE: 'wk', FIRE: 'dr' }, skills: ['flamewave', 'hex', 'drain'], xp: 1.2, yen: 1.3, mood: 'timid', spirit: 'censer' },
-  clockknight: { n: 'Clock Knight', model: 'robot', h: 2, tint: 0x606a80, glow: 0x203050, hp: 1.5, atk: 1.3, mag: .8, def: 1.5, agi: .8, aff: { WIND: 'wk', PHYS: 'rs', GUN: 'rp' }, skills: ['slam', 'sweep', 'weaken'], xp: 1.4, yen: 1.5, mood: 'upbeat', spirit: 'clockknight' },
-  deacon: { n: 'The Deacon', model: 'robot', h: 2.8, tint: 0x6a2040, glow: 0x400020, hp: 3.8, atk: 1.05, mag: 1.3, def: 1.2, agi: 1, aff: { ELEC: 'wk', BLESS: 'dr' }, skills: ['raywave', 'crush', 'mend'], xp: 4, yen: 5, mood: 'boss', boss: true, mid: true },
+  clockknight: { n: 'Clock Knight', model: 'clockwork', h: 2, tint: 0x606a80, glow: 0x203050, hp: 1.5, atk: 1.3, mag: .8, def: 1.5, agi: .8, aff: { WIND: 'wk', PHYS: 'rs', GUN: 'rp' }, skills: ['slam', 'sweep', 'weaken'], xp: 1.4, yen: 1.5, mood: 'upbeat', spirit: 'clockknight' },
+  deacon: { n: 'The Deacon', model: 'clockwork', h: 2.8, tint: 0x6a2040, glow: 0x400020, hp: 3.8, atk: 1.05, mag: 1.3, def: 1.2, agi: 1, aff: { ELEC: 'wk', BLESS: 'dr' }, skills: ['raywave', 'crush', 'mend'], xp: 4, yen: 5, mood: 'boss', boss: true, mid: true },
   archbishop: { n: 'Archbishop Tock', model: 'robot', h: 4.6, tint: 0xc0c8e0, glow: 0x4060a0, hp: 6, atk: 1.1, mag: 1.15, def: 1.25, agi: 1.1, aff: { BLESS: 'rp', CURSE: 'wk', PHYS: 'rs' }, skills: ['crush', 'raywave', 'thunderbolt', 'mend', 'rage'], xp: 12, yen: 15, mood: 'boss', boss: true, acts: 1, phases: [{ at: .66, line: 'The bells toll for the sinful!', aff: { BLESS: 'rp', CURSE: 'rs', WIND: 'wk' }, add: ['acolyte'], acts: 2 }, { at: .33, line: 'TIME. IS. UP.', aff: { BLESS: 'rp', ELEC: 'wk' }, acts: 2 }] },
   // the depths (Undertrack) and the Spire: wandering Shadows and floor guardians
   ratking: { n: 'Rail Rat', model: 'hound', h: .9, tint: 0x606060, glow: 0x303030, hp: .9, atk: 1.1, mag: .9, def: .9, agi: 1.4, aff: { FIRE: 'wk', WIND: 'rs' }, skills: ['bite', 'gust'], xp: 1, yen: 1, mood: 'irritable', spirit: 'ratking' },
   conductor: { n: 'Lost Conductor', model: 'wraith', h: 1.8, tint: 0x304a80, glow: 0x102040, hp: 1.1, atk: 1, mag: 1.15, def: 1.05, agi: 1, aff: { ELEC: 'wk', ICE: 'nu' }, skills: ['frostwave', 'claw'], xp: 1.1, yen: 1.1, mood: 'gloomy', spirit: 'conductor' },
-  sentry: { n: 'Spire Sentry', model: 'robot', h: 1.7, tint: 0x8030c0, glow: 0x401060, hp: 1.25, atk: 1.15, mag: 1, def: 1.3, agi: .9, aff: { BLESS: 'wk', CURSE: 'dr' }, skills: ['slam', 'hex', 'spray'], xp: 1.2, yen: 1.2, mood: 'upbeat', spirit: 'sentry' },
+  sentry: { n: 'Spire Sentry', model: 'clockwork', h: 1.7, tint: 0x8030c0, glow: 0x401060, hp: 1.25, atk: 1.15, mag: 1, def: 1.3, agi: .9, aff: { BLESS: 'wk', CURSE: 'dr' }, skills: ['slam', 'hex', 'spray'], xp: 1.2, yen: 1.2, mood: 'upbeat', spirit: 'sentry' },
   goldshadow: { n: 'Gilded Shade', model: 'wraith', h: 1.4, tint: 0xffd040, glow: 0xffa000, hp: .5, atk: .6, mag: .6, def: 3, agi: 2.4, aff: { PHYS: 'rs', GUN: 'rs', FIRE: 'nu', ICE: 'nu', ELEC: 'nu', WIND: 'nu', CURSE: 'nu', BLESS: 'wk' }, skills: ['claw'], xp: 6, yen: 8, mood: 'timid', rare: true, flees: true },
   warden: { n: 'Floor Warden', model: 'robot', h: 3, tint: 0x40c0c0, glow: 0x006060, hp: 3.4, atk: 1.2, mag: 1.2, def: 1.2, agi: 1, aff: {}, skills: ['crush', 'sweep', 'mend'], xp: 4, yen: 5, mood: 'boss', boss: true, mid: true, randAff: true },
 };
@@ -814,14 +817,36 @@ function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.w
 
 // ---------------------------------------------------------------- model loading (CC0 GLBs in ./assets/models)
 const MODELS = {};
-const MODEL_FILES = { thief: 'thief.glb', wraith: 'wraith.glb', hound: 'hound.glb', robot: 'robot.glb' };
+const MODEL_FILES = { thief: 'thief.glb', wraith: 'wraith.glb', hound: 'hound.glb', robot: 'robot.glb', sentinel: 'sentinel.glb', cardsharp: 'cardsharp.glb', clockwork: 'clockwork.glb' };
+// rigged in Blender by tools/build_shadows.py: keep their own colours instead of the Shadow tint
+const OWN_COLOURS = { sentinel: 1, cardsharp: 1, clockwork: 1 };
 // one alias table so every model answers to the same animation names
+// every rig answers to the same clip names: Idle, Run, Sneak_Cover, Melee_Attack, Cast_*, Gun_Shot, Take_Damage, Downed, Victory
 const CLIPMAP = {
-  thief: { idle: 'Idle', run: 'Run', walk: 'Walk', melee: 'Slash', stab: 'Stab', punch: 'Punch', gun: 'Idle_Gun', rungun: 'Run_Gun', hit: 'HitReact', die: 'Death', win: 'Yes', wave: 'Wave', cover: 'Duck', jump: 'Jump', cast: 'Punch' },
-  wraith: { idle: 'Idle', run: 'Run', walk: 'Walk', melee: 'Punch', cast: 'Idle_Attack', hit: 'HitReact', die: 'Death', win: 'Idle_Attack', down: 'Crawl' },
-  hound: { idle: 'Idle', run: 'Gallop', walk: 'Walk', melee: 'Attack', cast: 'Attack', hit: 'Idle_HitReact1', die: 'Death', win: 'Idle' },
-  robot: { idle: 'Idle', run: 'Running', walk: 'Walking', melee: 'Punch', cast: 'ThumbsUp', hit: 'No', die: 'Death', win: 'Dance', jump: 'Jump' },
+  thief: { idle: 'Idle', run: 'Run', walk: 'Walk', melee: 'Melee_Attack', stab: 'Stab', punch: 'Punch', gun: 'Idle_Gun', shoot: 'Gun_Shot', rungun: 'Run_Gun', hit: 'Take_Damage', die: 'Downed', win: 'Victory', wave: 'Wave', cover: 'Sneak_Cover', jump: 'Jump', cast: 'Cast_Spirit' },
+  wraith: { idle: 'Idle', run: 'Run', walk: 'Walk', melee: 'Melee_Attack', cast: 'Cast', hit: 'Take_Damage', die: 'Downed', win: 'Victory', down: 'Crawl' },
+  hound: { idle: 'Idle', run: 'Gallop', walk: 'Walk', melee: 'Melee_Attack', cast: 'Cast', hit: 'Take_Damage', die: 'Downed', win: 'Victory' },
+  robot: { idle: 'Idle', run: 'Running', walk: 'Walking', melee: 'Melee_Attack', cast: 'Cast', hit: 'Take_Damage', die: 'Downed', win: 'Victory', jump: 'Jump' },
 };
+for (const k of ['sentinel', 'cardsharp', 'clockwork']) CLIPMAP[k] = { idle: 'Idle', run: 'Run', walk: 'Walk', melee: 'Melee_Attack', cast: 'Cast', hit: 'Take_Damage', die: 'Downed', win: 'Victory' };
+// Blender-authored clips for the thief rig (thief_anims.glb); the CC0 originals stand in if that file is missing
+const CLIP_FALLBACK = {
+  thief: { Melee_Attack: 'Slash', Take_Damage: 'HitReact', Downed: 'Death', Victory: 'Yes', Sneak_Cover: 'Duck', Cast_Spirit: 'Punch', Gun_Shot: 'Idle_Gun' },
+  wraith: { Melee_Attack: 'Punch', Cast: 'Idle_Attack', Take_Damage: 'HitReact', Downed: 'Death', Victory: 'Idle_Attack' },
+  hound: { Melee_Attack: 'Attack', Cast: 'Attack', Take_Damage: 'Idle_HitReact1', Downed: 'Death', Victory: 'Idle' },
+  robot: { Melee_Attack: 'Punch', Cast: 'ThumbsUp', Take_Damage: 'No', Downed: 'Death', Victory: 'Dance' },
+};
+const ANIM_FILES = { thief: 'thief_anims.glb' };
+const CLIP_CHECK = {};
+function addClips(k, scene, clips) {
+  const M = MODELS[k]; let bad = 0;
+  for (const c of clips) { for (const t of c.tracks) { const node = t.name.split('.')[0]; if (!THREE.PropertyBinding.findNode(scene, node)) bad++; } if (!M.clips.some(q => q.name === c.name)) M.clips.push(c); }
+  CLIP_CHECK[k] = { added: clips.map(c => c.name), unbound: bad };
+}
+function fillClipNames(k) {
+  const M = MODELS[k], F = CLIP_FALLBACK[k] || {};
+  for (const [want, src] of Object.entries(F)) if (!M.clips.some(c => c.name === want)) { const c = M.clips.find(q => q.name === src); if (c) { const cl = c.clone(); cl.name = want; M.clips.push(cl); } }
+}
 async function loadModels() {
   const loader = new GLTFLoader();
   const get = url => Promise.race([loader.loadAsync(url), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout ' + url)), 30000))]);
@@ -838,7 +863,9 @@ async function loadModels() {
     root.traverse(o => { if (!o.isSkinnedMesh) return; const gg = o.geometry, p = gg.attributes.position, si = gg.attributes.skinIndex, sw = gg.attributes.skinWeight; if (!si) return;
       for (let i = 0; i < p.count; i++) { let best = 0, bw = -1; for (let j = 0; j < 4; j++) { const w = sw.getComponent(i, j); if (w > bw) { bw = w; best = si.getComponent(i, j); } } const bn = o.skeleton.bones[best]; if (bn && /^Head/.test(bn.name)) headBox.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld)); } });
     const headBone = Object.values(bones).find(b => /^Head/.test(b.name)) || null;
-    MODELS[k] = { scene: root, clips: g.animations, h: box.max.y - box.min.y, minY: box.min.y, bones, headBox, headBone: headBone && headBone.name };
+    MODELS[k] = { scene: root, clips: g.animations.slice(), h: box.max.y - box.min.y, minY: box.min.y, bones, headBox, headBone: headBone && headBone.name };
+    if (ANIM_FILES[k]) { try { const a = await get('assets/models/' + ANIM_FILES[k]); addClips(k, root, a.animations); } catch (e) { console.warn('extra clips for ' + k + ' unavailable', e && e.message); } }
+    fillClipNames(k);
   }));
   prepThiefTemplate();
 }
@@ -966,7 +993,7 @@ function makeChar(kind, key, opts = {}) {
     const F = FOES[key]; C.h = F.h; const tint = new THREE.Color(F.tint);
     model.traverse(o => {
       if (!o.isMesh) return; o.frustumCulled = false;
-      const src = o.material, mats = (Array.isArray(src) ? src : [src]).map(m => { const nm = toonMat({ map: m.map || null, color: (m.color ? m.color.clone() : new THREE.Color(1, 1, 1)).lerp(tint, m.map ? .0 : .7), emissive: F.glow, emissiveIntensity: .6 }); if (m.map) nm.color.copy(tint).lerp(new THREE.Color(1, 1, 1), .25); if (m.morphTargets) nm.morphTargets = true; return nm; });
+      const src = o.material, mats = (Array.isArray(src) ? src : [src]).map(m => { const nm = toonMat({ map: m.map || null, color: (m.color ? m.color.clone() : new THREE.Color(1, 1, 1)).lerp(tint, m.map ? .0 : OWN_COLOURS[F.model] ? .18 : .7), emissive: F.glow, emissiveIntensity: .6 }); if (m.map) nm.color.copy(tint).lerp(new THREE.Color(1, 1, 1), .25); if (m.morphTargets) nm.morphTargets = true; return nm; });
       o.material = Array.isArray(src) ? mats : mats[0];
     });
     const HB = M.headBox, hbn = M.headBone;
@@ -2332,7 +2359,7 @@ async function playEvents(ev, st) {
         }
         if (e.kind === 'gun' && first) {
           if (v.u.kind === 'thief') v.C.showWeapon('gun');
-          face(v, first.C.root.position); v.C.play('gun'); shotBehind(e.u, first.u.id, true); await sleep(300);
+          face(v, first.C.root.position); v.C.play('gun'); if (v.u.kind === 'thief') setTimeout(() => v.C.play('shoot', { once: true }), 220); shotBehind(e.u, first.u.id, true); await sleep(300);
           const muzzle = V3(v, v.C.h * .72).add(first.C.root.position.clone().sub(v.C.root.position).setY(0).normalize().multiplyScalar(.6));
           const shots = v.u.key === 'QUEEN' ? 4 : 1;
           for (let i = 0; i < shots; i++) { burst(muzzle, 0xffe680, 8, 3, .3, .12); bolt(muzzle, V3(first).add(new THREE.Vector3(rand(-.2, .2), rand(-.2, .2), 0)), 0xfff4c0, .1); AUDIO.sx(v.u.key === 'JACK' ? 'shotgun' : 'gun'); SHAKE = .25; await sleep(90); }
@@ -2640,7 +2667,7 @@ function openFinisherPrompt() {
 function openTalk() {
   const B = BV.B, T = B.talk, t = U(B, T.target), q = (TALK[T.mood] || TALK.gloomy)[T.qi]; if (!q) return;
   BV.menu = { stage: 'modal' }; BV.modalBattle = true; shotOn(T.target, false, .08, 2.8);
-  openModal(`<div id="talk"><div class="face">${FOES[t.key].model === 'hound' ? '🐺' : FOES[t.key].model === 'robot' ? '🤖' : '👻'}</div><h2>${esc(t.name)}</h2><p style="font-size:18px">${esc(q[0])}</p><div class="opts">${q[1].map((a, i) => `<button class="slant" data-i="${i}">${esc(a[0])}</button>`).join('')}</div></div>`, null, false, true);
+  openModal(`<div id="talk"><div class="face">${({ hound: '🐺', robot: '🤖', sentinel: '🗿', cardsharp: '🃏', clockwork: '🕰️' })[FOES[t.key].model] || '👻'}</div><h2>${esc(t.name)}</h2><p style="font-size:18px">${esc(q[0])}</p><div class="opts">${q[1].map((a, i) => `<button class="slant" data-i="${i}">${esc(a[0])}</button>`).join('')}</div></div>`, null, false, true);
   $('mpanel').querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
     const ai = +b.dataset.i;
     const sp = FOES[t.key].spirit && SPIRITS[FOES[t.key].spirit];
@@ -3016,7 +3043,7 @@ function arriveOnMap() {
 }
 function openTravel() {
   if (NET.mode === 'client') { toast('The host decides where the crew goes next.', 'bad'); return; }
-  const row = (id, label, sub, ok, act, cls = '') => `<button class="slant ${cls}" ${ok ? '' : 'disabled'} data-tr="${id}" data-fl="${act}">${label}<small style="display:block;opacity:.75;font-size:.72em">${sub}</small></button>`;
+  const row = (id, label, sub, ok, act, cls = '') => `<button class="slant ${cls}" ${ok ? '' : 'disabled'} data-tr="${id}" data-fl="${act}"><img class="crest" src="assets/ui/crest_${id}.png" alt="">${label}<small style="display:block;opacity:.75;font-size:.72em">${sub}</small></button>`;
   const pal = PALACE_ORDER.map(id => { const M = MAPS[id], C = SAVE.cleared[id] || {}, ok = palaceUnlocked(id); return row(id, M.n + (C.treasure ? ' ✓' : ''), ok ? `${M.sub} · Ruler Lv${M.rulerLv}${C.ruler ? ' (defeated)' : ''}` : 'Locked: defeat the Ruler of the ' + MAPS[M.unlock].n, ok, 1, id === MAPDEF.id ? 'red' : ''); }).join('');
   const dun = Object.keys(DUNGEONS).map(id => { const D = DUNGEONS[id], best = SAVE.depth[id] || 1, ok = dungeonUnlocked(id); return row(id, D.n, ok ? `${D.sub} · ${floorName(id, 1)} Lv${dungeonLv(id, 1)}` : 'Locked: defeat the Ruler of ' + MAPS.academy.n, ok, 1) + (ok && best > 1 ? row(id, D.n + ' · ' + floorName(id, best), 'Continue from your deepest floor · Lv' + dungeonLv(id, best), true, best) : ''); }).join('');
   openModal(`<h2>WHERE TO?</h2><p style="opacity:.8">Palaces hold a Ruler and a Treasure. The Undertrack and the Spire go down (and up) floor by floor, with a Warden every few floors and rare Gilded Shades.</p><div class="opts">${pal}${dun}<button class="slant" id="trBack">STAY HERE</button></div>`);
@@ -3036,7 +3063,7 @@ function openSafeRoom(tab = 'rest') {
   if (tab === 'rest') { for (const k of THIEF_KEYS) { if (NET.mode !== 'solo' && k !== SAVE.leader) continue; const s = thiefStats(k, SAVE.party[k].lv, SAVE.party[k].bonus); SAVE.party[k].hp = s.hp; SAVE.party[k].sp = s.sp; } writeSave(); sendMyCard(); refreshHUD(); AUDIO.sx('heal'); }
   const tabs = `<div class="tabs">${['rest', 'shop', 'spirits', 'crew'].map(t => `<button class="${t === tab ? 'on' : ''}" data-t="${t}">${t.toUpperCase()}</button>`).join('')}</div>`;
   let body = '';
-  if (tab === 'rest') body = `<h2>SAFE ROOM</h2><p>HP and SP restored. Progress saved.</p><div class="kv"><span>Yen</span><b>¥ ${SAVE.yen.toLocaleString()}</b><span>Spirits</span><b>${SAVE.spirits.length}</b><span>Heists pulled</span><b>${SAVE.heists}</b></div>`;
+  if (tab === 'rest') body = `<h2>SAFE ROOM</h2><p>HP and SP restored. Progress saved.</p><div class="kv"><span>Yen</span><b>¥ ${SAVE.yen.toLocaleString()}</b><span>Spirits</span><b>${SAVE.spirits.length}</b><span>Heists pulled</span><b>${SAVE.heists}</b></div>${NET.mode === 'client' ? '' : '<div class="opts"><button class="slant" id="srTravel">WHERE TO? (Palaces, the Undertrack, the Spire)</button></div>'}`;
   if (tab === 'shop') body = `<h2>SUPPLY DROP</h2><p>Supplies for yen, no questions asked.</p><div class="opts">${Object.keys(ITEMS).map(k => `<button class="slant" data-buy="${k}">${esc(ITEMS[k].n)} · ¥${ITEMS[k].price.toLocaleString()} <small>(have ${SAVE.items[k] || 0})</small></button>`).join('')}</div>`;
   if (tab === 'spirits') body = deckHtml();
   if (tab === 'crew') body = `<h2>FIELD LEADER</h2><p>Choose which thief you play in the hotel.</p><div class="opts">${THIEF_KEYS.map(k => `<button class="slant ${SAVE.leader === k ? 'red' : ''}" data-lead="${k}">${THIEVES[k].suit} ${k} · Lv ${SAVE.party[k].lv} · ${THIEVES[k].spec}</button>`).join('')}</div>`;
@@ -3046,6 +3073,7 @@ function openSafeRoom(tab = 'rest') {
   $('mpanel').querySelectorAll('[data-lead]').forEach(b => b.onclick = () => { SAVE.leader = b.dataset.lead; writeSave(); const p = PL.pos.clone(); spawnPlayer(p); PL.pos.copy(p); sendMyCard(); if (NET.mode === 'host') NET.broadcast({ t: 'roster', players: lobbyRoster() }); refreshHUD(); openSafeRoom('crew'); });
   bindDeck(() => openSafeRoom('spirits'));
   $('srClose').onclick = closeModal;
+  if ($('srTravel')) $('srTravel').onclick = () => { closeModal(); openTravel(); };
 }
 function deckHtml() {
   const keys = NET.mode === 'solo' ? THIEF_KEYS : [SAVE.leader];
@@ -3134,7 +3162,8 @@ async function boot() {
 // debug / test hook (used for automated checks; harmless in play)
 window.PP = {
   G, SAVE: () => SAVE, NET, BV, HB, GUARDS, WORLD, PL, THREE, MODELS, MAPS, DUNGEONS,
-  travel(id, floor = 1) { return hostTravel(id, floor); }, map() { return MAPDEF && { id: MAPDEF.id, floor: MAPDEF.floor, key: WORLD.mapKey, built: WORLD.built, covers: WORLD.covers.length, check: WORLD.check, gateOpen: WORLD.gateOpen, levers: WORLD.levers.length, guards: GUARDS.size, mid: [...GUARDS.values()].filter(g => g.mid).length }; }, checkWalls() { return checkWalls(); },
+  travel(id, floor = 1) { return hostTravel(id, floor); }, travelMenu() { openTravel(); }, map() { return MAPDEF && { id: MAPDEF.id, floor: MAPDEF.floor, key: WORLD.mapKey, built: WORLD.built, covers: WORLD.covers.length, check: WORLD.check, gateOpen: WORLD.gateOpen, levers: WORLD.levers.length, guards: GUARDS.size, mid: [...GUARDS.values()].filter(g => g.mid).length }; }, checkWalls() { return checkWalls(); }, kick() { requestAnimationFrame(frame); return 'ok'; }, // test harness: restart the loop after swapping requestAnimationFrame in a background tab
+  clips() { return { check: CLIP_CHECK, thief: MODELS.thief.clips.map(c => c.name) }; },
   tp(x, z) { PL.pos.set(x, 0, z); PL.cover = null; PL.dashTo = null; return [x, z]; }, cover() { const o = nearestCover(3); if (o) enterCover(o); return !!o; },
   battle(comp = ['monitor', 'inkhound'], adv = 'party', lv = 3) { const g = [...GUARDS.values()].find(q => q.alive && !q.battle); if (!g) return 'no guard'; g.x = PL.pos.x + 1; g.z = PL.pos.z; g.post.zone = { enc: [comp], lv }; hostEngage(g.id, NET.myId, adv); return 'ok'; },
   downAll() { for (const B of HB.values()) { for (const u of B.units) if (u.side === 1 && !u.dead) u.down = true; B.prompt = 'finisher'; B.extra = true; const a = B.units.find(u => u.side === 0 && !u.dead); B.phase = 0; B.active = a.id; a.acted = false; sendBattle(B, [{ t: 'allDown', u: a.id }, { t: 'turn', u: a.id, phase: 0, extra: true }]); return 'ok'; } return 'no battle'; },
