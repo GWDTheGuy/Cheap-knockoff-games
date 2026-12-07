@@ -106,4 +106,4 @@ This is an original game inspired by the stylish phantom-thief JRPG genre. It do
 
 ## My Music
 
-Press **ADD MY MUSIC** in the lobby (or Settings > MY MUSIC) to play song files from your own device. They are stored only in your browser: never uploaded, never shared with other players.
+Press **ADD MUSIC FOLDER** in the lobby (or Settings > MY MUSIC) and choose your folder of songs once. Songs are sorted into town, exploring, battle and boss by file name. They are stored only in your browser: never uploaded, never shared with other players.

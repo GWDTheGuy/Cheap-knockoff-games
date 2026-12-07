@@ -237,7 +237,7 @@ input{font-family:var(--f)}
     <button class="slant" id="bJoin">JOIN RAID</button>
     <button class="slant red hid" id="bStart">START HEIST</button>
     <button class="slant hid" id="bCopy">COPY CODE</button>
-    <button class="slant" id="bMyMusic">ADD MY MUSIC</button>
+    <button class="slant" id="bMyMusic">ADD MUSIC FOLDER</button>
   </div>
   <div id="lobbyInfo"></div>
   <div id="plist"></div>
@@ -559,19 +559,21 @@ const MYMUSIC = {
   db() { return this._db || (this._db = new Promise((ok, no) => { const r = indexedDB.open('pp-mymusic', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
   async tx(fn) { const db = await this.db(); return new Promise((ok, no) => { const t = db.transaction('songs', 'readwrite'), r = fn(t.objectStore('songs')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); },
   async load() { try { this.songs = await this.tx(s => s.getAll()) || []; } catch (e) { console.warn('My Music unavailable', e); } this.sync(); },
-  async add(files) {
+  // folder = a whole folder was picked: leave .wav files out, they are usually sound effects, not songs
+  async add(files, folder) {
     let n = 0, unsaved = false;
     for (const f of files) {
-      if (!/^audio\//.test(f.type) && !/\.(mp3|ogg|wav|m4a|flac)$/i.test(f.name)) continue;
+      if (!(folder ? /\.(mp3|ogg|m4a|flac)$/i : /\.(mp3|ogg|wav|m4a|flac)$/i).test(f.name) && (folder || !/^audio\//.test(f.type))) continue;
       const song = { id: f.name + '|' + f.size, name: f.name.replace(/\.[^.]+$/, ''), slot: this.guess(f.name), blob: f };
       if (this.songs.some(s => s.id === song.id)) continue;
       this.songs.push(song); n++;
       try { await this.tx(s => s.put(song)); } catch (e) { unsaved = true; }
     }
     this.sync();
-    toast(n ? `Added ${n} song${n > 1 ? 's' : ''}${unsaved ? ' (this session only: browser storage is full or off)' : ''}` : 'No new songs found', n ? '' : 'bad');
+    const by = MUSIC_SLOTS.map(k => [this.songs.filter(s => s.slot === k).length, MUSIC_LABEL[k]]).filter(x => x[0]).map(x => x[0] + ' ' + x[1].toLowerCase()).join(', ');
+    toast(n ? `Added ${n} song${n > 1 ? 's' : ''}: ${by}${unsaved ? ' (this session only: browser storage is full or off)' : ''}` : 'No new songs found', n ? '' : 'bad');
   },
-  pick(done) { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = 'audio/*'; i.onchange = async () => { await this.add(i.files); done && done(); }; i.click(); },
+  pick(done, folder) { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; if (folder && 'webkitdirectory' in i) i.webkitdirectory = true; else { folder = false; i.accept = 'audio/*'; } i.onchange = async () => { await this.add(i.files, folder); done && done(); }; i.click(); },
   cycle(id) { const s = this.songs.find(x => x.id === id); if (!s) return; s.slot = MUSIC_SLOTS[(MUSIC_SLOTS.indexOf(s.slot) + 1) % MUSIC_SLOTS.length]; this.tx(o => o.put(s)).catch(() => {}); this.reset(); this.sync(); },
   clear() { this.songs = []; this.tx(s => s.clear()).catch(() => {}); this.reset(); this.sync(); },
   reset() { for (const k in this.players) { const p = this.players[k]; p.pause(); URL.revokeObjectURL(p.src); } this.players = {}; this.cur = null; },
@@ -601,7 +603,7 @@ const MYMUSIC = {
   },
 };
 function myMusicHtml() {
-  return `<h2>MY MUSIC</h2><p>Pick songs from your device. They stay in this browser and are never uploaded. Click a song to change when it plays.</p><div class="opts" style="max-height:42vh;overflow:auto">${MYMUSIC.songs.map((s, i) => `<button class="slant" data-song="${i}">${esc(s.name)} &middot; ${MUSIC_LABEL[s.slot]}</button>`).join('') || '<p>No songs yet: the built-in music is playing.</p>'}</div><div class="opts"><button class="slant red" id="mmAdd">ADD SONGS</button>${MYMUSIC.songs.length ? '<button class="slant" id="mmClear">REMOVE ALL</button>' : ''}<button class="slant" id="mmBack">${glyph('back')} BACK</button></div>`;
+  return `<h2>MY MUSIC</h2><p>Pick songs from your device. They stay in this browser and are never uploaded. Click a song to change when it plays.</p><div class="opts" style="max-height:42vh;overflow:auto">${MYMUSIC.songs.map((s, i) => `<button class="slant" data-song="${i}">${esc(s.name)} &middot; ${MUSIC_LABEL[s.slot]}</button>`).join('') || '<p>No songs yet: the built-in music is playing.</p>'}</div><div class="opts"><button class="slant red" id="mmFolder">ADD MUSIC FOLDER</button><button class="slant" id="mmAdd">ADD SINGLE SONGS</button>${MYMUSIC.songs.length ? '<button class="slant" id="mmClear">REMOVE ALL</button>' : ''}<button class="slant" id="mmBack">${glyph('back')} BACK</button></div>`;
 }
 
 // =====================================================================
@@ -3436,7 +3438,7 @@ function lobbyInfo(html) { $('lobbyInfo').innerHTML = html; }
 $('modeSeg').querySelectorAll('button').forEach(b => b.onclick = () => { if (NET.mode !== 'solo') return; G.lobbyMode = b.dataset.m; $('modeSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); AUDIO.sx('move'); });
 $('pname').addEventListener('input', () => { SAVE.name = safeName($('pname').value); writeSave(); });
 $('bSolo').onclick = () => { if (G.lobbyMode === 'duel') { toast('Duels need a friend: host one or join one', 'bad'); return; } NET.mode = 'solo'; NET.myId = 'me'; startHeist(); };
-$('bMyMusic').onclick = () => { AUDIO.unlock(); MYMUSIC.pick(); };
+$('bMyMusic').onclick = () => { AUDIO.unlock(); MYMUSIC.pick(null, true); };
 $('bHost').onclick = () => {
   SAVE.name = safeName($('pname').value || SAVE.name || 'Rook'); writeSave(); lobbyInfo('Opening the back door...'); $('bHost').disabled = true;
   NET.duel = G.lobbyMode === 'duel';
@@ -3556,7 +3558,7 @@ function openPause(tab = 'main') {
   on('pmResume', closeModal); on('pmParty', () => openPause('party')); on('pmDeck', () => openPause('deck')); on('pmSet', () => openPause('set')); on('pmFull', toggleFullscreen); on('pmBack', () => openPause('main'));
   on('pmQuit', () => { closeModal(); location.href = location.pathname; });
   on('sMusic', () => { SAVE.settings.music = !SAVE.settings.music; AUDIO.setMusic(SAVE.settings.music); writeSave(); openPause('set'); });
-  on('sMine', () => openPause('mus')); on('mmAdd', () => MYMUSIC.pick(() => openPause('mus'))); on('mmClear', () => { MYMUSIC.clear(); openPause('mus'); }); on('mmBack', () => openPause('set'));
+  on('sMine', () => openPause('mus')); on('mmAdd', () => MYMUSIC.pick(() => openPause('mus'))); on('mmFolder', () => MYMUSIC.pick(() => openPause('mus'), true)); on('mmClear', () => { MYMUSIC.clear(); openPause('mus'); }); on('mmBack', () => openPause('set'));
   $('mpanel').querySelectorAll('[data-song]').forEach(b => b.onclick = () => { MYMUSIC.cycle(MYMUSIC.songs[+b.dataset.song].id); openPause('mus'); });
   on('sInv', () => { SAVE.settings.invY = !SAVE.settings.invY; writeSave(); openPause('set'); });
   $('mpanel').querySelectorAll('[data-gs]').forEach(b => b.onclick = () => { SAVE.settings.glyphs = b.dataset.gs; writeSave(); applyGlyphSetting(); openPause('set'); });
