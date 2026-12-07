@@ -558,30 +558,34 @@ const MUSIC_BORROW = { cafe: ['town'], mirror: ['hideout'], casino: ['palace'], 
 // first guess from the file name, checked left to right; the player can change it in the list
 const MUSIC_GUESS = [['boss', /boss|climactic/], ['battle', /battle|fight/], ['undertrack', /mementos|undertrack/], ['casino', /casino/], ['spire', /spire|ominous|threat/], ['palace', /palace|heist|dungeon|explor/], ['cafe', /cafe|café/], ['mirror', /velvet|mirror|reflection/], ['hideout', /quiet|hideout|safe/], ['title', /title|opening|main theme/], ['ending', /ending|credits|victory/]];
 // ---------- the player's own sound effects: matched to game actions by file name, stored the same way
-// each action lists name patterns, best first; files matching the first pattern that hits are used in turn
+// each action takes EVERY file that fits: a pattern is checked against "folder/file name"
 const SFX_RULES = {
-  fire: [/^fire attack effect/, /^(agi|agilao|maragi) /], ice: [/^ice attack effect/, /^(bufu|bufula|mabufu) /],
-  elec: [/^electric attack effect/, /^(zio|zionga|mazio) /], wind: [/^wind attack effect/, /^(garu|garula|magaru) /],
-  curse: [/^dark curse effect/, /^(eiha|maeiha) /], ray: [/^bless - light effect/, /^(kouha|makouha) /],
-  heal: [/^recovery effect/, /^(dia|diarama|media) /], buff: [/^support effect/, /kaja /],
-  gun: [/^gun attack/], shotgun: [/^riot gun /, /^gatling gun /, /^gun attack/],
-  slash: [/^(cross slash|rising slash|vorpal blade|cleave) /, /^attack swing/], thud: [/\[thunk\]/, /^thump/], hit: [/^physical attack effect/, /\[whack/],
-  shatter: [/^glass breaking/], chest: [/^coin \(dropping\)/], step: [/^footsteps/], alarm: [/^alarm /],
-  move: [/^tick /], ok: [/^ui chime/], back: [/^ui beep/],
+  fire: /^fire\/|^fire attack/, ice: /^ice\/|^ice attack/, elec: /^electric\/|^electric attack/, wind: /^wind\/|^wind attack/,
+  curse: /^curse[^/]*\/|^dark curse/, ray: /^bless\/|^bless - /, heal: /^healing\/|^recovery effect/, buff: /^support\/|^support effect/,
+  gun: /^gun\/|gunshot|machine gun/, shotgun: /riot gun|gatling|cannon/,
+  slash: /(^|\/)attack swing|\[whip\]|^physical\/.*(slash|blade|claw|sword|whip)/, thud: /\[thunk\]|\[thump|\[knock\]/, hit: /^physical\/|\[whack|physical attack/,
+  shatter: /glass breaking|\[shatter\]|\[crack\]/, chest: /coin \(dropping\)|jingle/, step: /footsteps/, alarm: /\[alarm\]/, spot: /\[alarm\]/,
+  weak: /combat blast|\[explosion\]/, banner: /^almighty\/|almighty magic/, card: /\[camera\]|\[scissors\]/,
+  move: /\[tick\]/, ok: /\[ding\]/, back: /\[beep/,
 };
+// voice quotes, music cues and the unsure files are never used
+const SFX_SKIP = /voice quote|music or tonal|(^|\/)review /;
+const sfxKey = f => { const p = (f.webkitRelativePath || f.name).toLowerCase().split('/'); return p.slice(-2).join('/'); };
 const MYSFX = {
   files: {}, bufs: {}, last: {},
   db() { return this._db || (this._db = new Promise((ok, no) => { const r = indexedDB.open('pp-mysfx', 1); r.onupgradeneeded = () => r.result.createObjectStore('sfx', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
   async tx(fn) { const db = await this.db(); return new Promise((ok, no) => { const t = db.transaction('sfx', 'readwrite'), r = fn(t.objectStore('sfx')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); },
   async load() { try { for (const r of await this.tx(s => s.getAll()) || []) this.files[r.id] = r.files; } catch (e) { console.warn('own sound effects unavailable', e); } },
   async add(list) {
-    let n = 0;
-    for (const [id, rules] of Object.entries(SFX_RULES)) {
-      let hit = []; for (const re of rules) { hit = list.filter(f => re.test(f.name.toLowerCase())); if (hit.length) break; }
+    let n = 0; const used = new Set(), named = list.map(f => [f, sfxKey(f)]).filter(x => !SFX_SKIP.test(x[1]));
+    for (const [id, re] of Object.entries(SFX_RULES)) {
+      // test both "folder/name" and the bare name, so it still works if the folders were renamed
+      const hit = named.filter(x => re.test(x[1]) || re.test(x[1].split('/').pop())).map(x => x[0]);
       if (!hit.length) continue;
-      this.files[id] = hit.slice(0, 4); delete this.bufs[id]; n++;
-      try { await this.tx(s => s.put({ id, files: this.files[id] })); } catch (e) { /* kept for this session only */ }
+      this.files[id] = hit; delete this.bufs[id]; n++; hit.forEach(f => used.add(f));
+      try { await this.tx(s => s.put({ id, files: hit })); } catch (e) { /* kept for this session only */ }
     }
+    this.count = used.size;
     return n;
   },
   clear() { this.files = {}; this.bufs = {}; this.tx(s => s.clear()).catch(() => {}); },
@@ -592,7 +596,7 @@ const MYSFX = {
     if (!this.bufs[id]) this.decode(id);
     const list = this.bufs[id]; if (!list.length) return false;
     const c = AUDIO.ctx, s = c.createBufferSource(), g = c.createGain();
-    s.buffer = list[this.last[id] = ((this.last[id] ?? -1) + 1) % list.length]; g.gain.value = Math.min(1, v) * .8;
+    let i = Math.random() * list.length | 0; if (i === this.last[id]) i = (i + 1) % list.length; s.buffer = list[this.last[id] = i]; g.gain.value = Math.min(1, v) * .8;
     s.connect(g); g.connect(AUDIO.sfx); s.start(); s.stop(c.currentTime + (id === 'step' ? .35 : 3));
     return true;
   },
@@ -610,7 +614,7 @@ const MYMUSIC = {
     let n = 0, unsaved = false;
     // in a folder, .wav files are sound effects
     const fx = folder ? await MYSFX.add([...files].filter(f => /\.wav$/i.test(f.name))) : 0;
-    if (fx) toast(`Your sound effects: ${fx} game sounds`);
+    if (fx) toast(`${MYSFX.count} sound effects added across ${fx} game actions`);
     for (const f of files) {
       if (!(folder ? /\.(mp3|ogg|m4a|flac)$/i : /\.(mp3|ogg|wav|m4a|flac)$/i).test(f.name) && (folder || !/^audio\//.test(f.type))) continue;
       const song = { id: f.name + '|' + f.size, name: f.name.replace(/\.[^.]+$/, ''), slot: this.guess(f.name), blob: f };
@@ -663,7 +667,7 @@ const MYMUSIC = {
   },
 };
 function myMusicHtml() {
-  return `<h2>MY SOUNDS</h2><p>Sound effects from your files: ${Object.keys(MYSFX.files).length} of ${Object.keys(SFX_RULES).length} game sounds.</p><p>Pick sounds from your device. They stay in this browser and are never uploaded. Click a song to change when it plays.</p><div class="opts" style="max-height:42vh;overflow:auto">${MYMUSIC.songs.map((s, i) => `<button class="slant" data-song="${i}">${esc(s.name)} &middot; ${MUSIC_LABEL[s.slot]}</button>`).join('') || '<p>No songs yet: the built-in music is playing.</p>'}</div><div class="opts"><button class="slant red" id="mmFolder">ADD SOUND FOLDER</button><button class="slant" id="mmAdd">ADD SINGLE SONGS</button>${MYMUSIC.songs.length || Object.keys(MYSFX.files).length ? '<button class="slant" id="mmClear">REMOVE ALL</button>' : ''}<button class="slant" id="mmBack">${glyph('back')} BACK</button></div>`;
+  return `<h2>MY SOUNDS</h2><p>Sound effects: ${new Set(Object.values(MYSFX.files).flat().map(f => f.name)).size} of your files, covering ${Object.keys(MYSFX.files).length} of ${Object.keys(SFX_RULES).length} game sounds.</p><p>Pick sounds from your device. They stay in this browser and are never uploaded. Click a song to change when it plays.</p><div class="opts" style="max-height:42vh;overflow:auto">${MYMUSIC.songs.map((s, i) => `<button class="slant" data-song="${i}">${esc(s.name)} &middot; ${MUSIC_LABEL[s.slot]}</button>`).join('') || '<p>No songs yet: the built-in music is playing.</p>'}</div><div class="opts"><button class="slant red" id="mmFolder">ADD SOUND FOLDER</button><button class="slant" id="mmAdd">ADD SINGLE SONGS</button>${MYMUSIC.songs.length || Object.keys(MYSFX.files).length ? '<button class="slant" id="mmClear">REMOVE ALL</button>' : ''}<button class="slant" id="mmBack">${glyph('back')} BACK</button></div>`;
 }
 
 // =====================================================================
