@@ -7,7 +7,7 @@
 <meta name="description" content="A stylish turn-based heist RPG with real-time P2P co-op. Runs in the browser.">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <style>
-:root{--red:#E60012;--ink:#0A0A0A;--paper:#FFFFFF;--gold:#FFE600;--dim:#2a0a0e;--f:"Arial Black","Arial Narrow Bold",Impact,"Helvetica Neue",Arial,sans-serif}
+:root{--eo:cubic-bezier(.16,1,.3,1);--ob:cubic-bezier(.2,1.7,.3,1);--ei:cubic-bezier(.5,0,.9,.3);--red:#E60012;--ink:#0A0A0A;--paper:#FFFFFF;--gold:#FFE600;--dim:#2a0a0e;--f:"Arial Black","Arial Narrow Bold",Impact,"Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:var(--paper);font-family:var(--f);user-select:none;-webkit-user-select:none}
 canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -59,7 +59,7 @@ input{font-family:var(--f)}
 .card .taken{position:absolute;top:44%;left:-10%;right:-10%;text-align:center;background:var(--gold);color:var(--ink);transform:rotate(-14deg);font-size:15px;padding:3px;display:none}
 .card.tk .taken{display:block}
 .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;width:100%;margin:8px 0}
-.slant{background:var(--paper);color:var(--ink);border:none;padding:12px 26px;font-size:18px;font-style:italic;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);transition:transform .1s,background .1s}
+.slant{background:var(--paper);color:var(--ink);border:none;padding:12px 26px;font-size:18px;font-style:italic;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);transition:transform .22s var(--ob),background .1s}
 .slant:hover,.slant.focus{background:var(--gold);transform:scale(1.06) rotate(-2deg)}
 .slant.red{background:var(--red);color:var(--paper)}
 .slant.red:hover,.slant.red.focus{background:var(--gold);color:var(--ink)}
@@ -85,7 +85,7 @@ input{font-family:var(--f)}
 .cal b{font-family:var(--f);font-size:20px;color:var(--red)}.cal i{font-style:normal;font-weight:bold}
 #hud.town .heat{display:none}#hud.town .cal{top:16px;left:16px}
 .votes{display:flex;flex-direction:column;gap:6px;margin:10px 0}.vrow{display:grid;grid-template-columns:1fr 70px;gap:2px 10px;background:rgba(255,255,255,.06);padding:6px 10px;border-left:4px solid var(--red)}.vrow b{text-align:right;font-family:var(--f)}.vrow b.y{color:#ffe600}.vrow b.n{color:#ff6070}.vrow small{grid-column:1/3;opacity:.75}
-.heat .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--red));width:0%}
+.heat .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--red));width:0%;transition:width .4s var(--eo)}
 .zone{position:absolute;top:84px;left:22px;font-size:15px;font-style:italic;background:var(--red);padding:2px 14px;transform:skew(-12deg)}
 .topR{position:absolute;top:14px;right:14px;display:flex;gap:8px;align-items:center}
 .ibtn{width:42px;height:42px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);font-size:20px;clip-path:polygon(10% 0,100% 0,90% 100%,0 100%);display:flex;align-items:center;justify-content:center}
@@ -107,7 +107,10 @@ input{font-family:var(--f)}
 .pcard .n{font-size:15px;display:flex;justify-content:space-between;gap:8px}
 .pcard .n small{font:bold 11px Arial}
 .bar2{height:8px;background:#ccc;margin-top:3px;position:relative}
-.bar2 i{position:absolute;left:0;top:0;bottom:0;background:#18b04a;transition:width .3s}
+.bar2 i{position:absolute;left:0;top:0;bottom:0;background:#18b04a;width:0}
+.bar2 b{position:absolute;left:0;top:0;bottom:0;background:#fff;opacity:.9;width:0}
+.bar2 b.heal{background:#b6ffc9}
+.bar2 em{z-index:2}
 .bar2.sp i{background:#1f7bff}
 .bar2 em{position:absolute;right:2px;top:-11px;font:bold 10px Arial;font-style:normal}
 .pcard.act{background:var(--gold);transform:skew(-10deg) translateX(-18px)}
@@ -132,7 +135,7 @@ input{font-family:var(--f)}
 #order span.cur{outline:3px solid var(--gold)}
 #bparty{position:absolute;bottom:14px;right:14px;display:flex;flex-direction:column;gap:7px;align-items:flex-end}
 .cmd{position:absolute;bottom:4vh;left:50%;width:330px;height:300px;margin-left:-165px}
-.cmd .c{position:absolute;width:118px;height:118px;transform:rotate(45deg);background:var(--paper);border:5px solid var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .1s,background .1s;box-shadow:6px 6px 0 rgba(0,0,0,.6)}
+.cmd .c{position:absolute;width:118px;height:118px;transform:rotate(45deg);background:var(--paper);border:5px solid var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .2s var(--ob),background .1s;box-shadow:6px 6px 0 rgba(0,0,0,.6)}
 .cmd .c > div{transform:rotate(-45deg);text-align:center;color:var(--ink);font-size:19px;font-style:italic;line-height:1}
 .cmd .c .gl{margin:0 0 4px;display:flex;margin-left:auto;margin-right:auto;width:30px}
 .cmd .c:hover,.cmd .c.focus{background:var(--gold);transform:rotate(45deg) scale(1.1)}
@@ -147,10 +150,12 @@ input{font-family:var(--f)}
 .cmd .who{position:absolute;left:50%;top:126px;transform:translateX(-50%) skew(-10deg);background:var(--ink);padding:2px 10px;font-size:14px;white-space:nowrap;pointer-events:none;z-index:2;border:2px solid var(--red)}
 #sub{position:absolute;left:3vw;bottom:8vh;width:400px;max-height:60vh;overflow:auto;background:var(--ink);border:4px solid var(--paper);box-shadow:10px 10px 0 var(--red);transform:skew(-4deg);padding:10px 0}
 #sub h3{font-size:20px;font-style:italic;padding:0 18px 6px;color:var(--gold)}
-#sub .it{display:flex;justify-content:space-between;align-items:center;padding:7px 18px;font-size:17px;cursor:pointer;gap:10px}
+#sub .it{display:flex;justify-content:space-between;align-items:center;padding:7px 18px;font-size:17px;cursor:pointer;gap:10px;position:relative;isolation:isolate}
 #sub .it small{font:bold 12px Arial;color:#bbb}
 #sub .it .el{font:bold 10px Arial;padding:1px 5px;margin-right:6px;color:#000}
-#sub .it.focus,#sub .it:hover{background:var(--paper);color:var(--ink)}
+#sub .it.focus,#sub .it:hover{color:var(--ink)}
+#sub .it::before{content:"";position:absolute;inset:0 6px 0 0;background:var(--paper);z-index:-1;transform:scaleX(0);transform-origin:left;transition:transform .17s var(--eo)}
+#sub .it.focus::before,#sub .it:hover::before{transform:scaleX(1) skew(-14deg)}
 #sub .it.focus small,#sub .it:hover small{color:#333}
 #sub .it.off{opacity:.35}
 #sub .desc{font:12px/1.4 Arial,sans-serif;color:#ccc;padding:8px 18px 0;border-top:2px solid #333;margin-top:6px;min-height:34px}
@@ -165,14 +170,14 @@ input{font-family:var(--f)}
 #tinfo .hint{font:bold 11px Arial;margin-top:3px;color:#444}
 #bwait{position:absolute;bottom:6vh;left:50%;transform:translateX(-50%) skew(-10deg);background:var(--ink);border:3px solid var(--paper);padding:10px 24px;font-size:18px}
 .fx{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
-.dmg{position:absolute;font-size:44px;font-style:italic;color:var(--paper);-webkit-text-stroke:2px var(--ink);text-shadow:4px 4px 0 var(--ink);animation:dmg 1.1s ease-out forwards;white-space:nowrap}
+.dmg{position:absolute;font-size:44px;font-style:italic;color:var(--paper);-webkit-text-stroke:2px var(--ink);text-shadow:4px 4px 0 var(--ink);animation:dmg 1.1s cubic-bezier(.2,.7,.3,1) forwards;white-space:nowrap}
 .dmg.h{color:#40ff7a}.dmg.w{color:var(--gold)}.dmg small{display:block;font-size:20px;color:var(--red);-webkit-text-stroke:1px var(--ink)}
-@keyframes dmg{0%{transform:translate(-50%,0) scale(.2) rotate(-12deg)}15%{transform:translate(-50%,-30px) scale(1.25) rotate(-6deg)}100%{transform:translate(-50%,-80px) scale(1) rotate(-6deg);opacity:0}}
+@keyframes dmg{0%{transform:translate(-50%,0) scale(.2) rotate(-12deg);opacity:0}7%{opacity:1}14%{transform:translate(-50%,-34px) scale(1.55) rotate(-5deg)}24%{transform:translate(-50%,-30px) scale(.94) rotate(-7deg)}34%{transform:translate(-50%,-35px) scale(1.07) rotate(-6deg)}72%{opacity:1}100%{transform:translate(-50%,-92px) scale(1) rotate(-6deg);opacity:0}}
 .banner{position:absolute;left:-10%;right:-10%;top:38%;height:150px;display:flex;align-items:center;justify-content:center;background:var(--red);transform:rotate(-7deg);animation:bannerIn 1.25s cubic-bezier(.2,1,.3,1) forwards;box-shadow:0 0 0 8px var(--ink),0 0 0 14px var(--paper)}
 .banner b{font-size:clamp(60px,10vw,150px);font-style:italic;letter-spacing:-.03em;color:var(--paper);text-shadow:7px 7px 0 var(--ink);animation:bannerTxt 1.25s cubic-bezier(.2,1,.3,1) forwards}
 .banner.gold{background:var(--gold)}.banner.gold b{color:var(--ink);text-shadow:7px 7px 0 var(--red)}
 .banner.ink{background:var(--ink)}.banner.ink b{color:var(--red);text-shadow:7px 7px 0 var(--paper)}
-@keyframes bannerIn{0%{transform:rotate(-7deg) scaleY(0)}12%{transform:rotate(-7deg) scaleY(1)}85%{transform:rotate(-7deg) scaleY(1);opacity:1}100%{transform:rotate(-7deg) scaleY(0);opacity:0}}
+@keyframes bannerIn{0%{transform:rotate(-7deg) scaleY(0)}9%{transform:rotate(-7deg) scaleY(1.16)}15%{transform:rotate(-7deg) scaleY(.96)}20%{transform:rotate(-7deg) scaleY(1)}85%{transform:rotate(-7deg) scaleY(1);opacity:1}100%{transform:rotate(-7deg) scaleY(0);opacity:0}}
 @keyframes bannerTxt{0%{transform:translateX(70vw) skew(-20deg)}18%{transform:translateX(-2vw) skew(-12deg)}75%{transform:translateX(2vw) skew(-12deg)}100%{transform:translateX(-80vw) skew(-20deg)}}
 #splash{position:fixed;inset:0;z-index:31;display:flex;align-items:center;justify-content:center;background:var(--ink);overflow:hidden}
 #splash .p{position:absolute;inset:0;clip-path:polygon(0 0,62% 0,40% 100%,0 100%);background:var(--red)}
@@ -208,6 +213,92 @@ input{font-family:var(--f)}
 #loading .spin{width:70px;height:98px;background:var(--paper);border:4px solid var(--red);border-radius:8px;animation:flip 1s ease-in-out infinite}
 @keyframes flip{50%{transform:rotateY(180deg);background:var(--red)}}
 #loadMsg{font-size:18px;letter-spacing:.2em}
+/* ---------- motion layer: fast ease-out, overshoot, stagger, hold (Persona-style) ---------- */
+@keyframes fadeIn{from{opacity:0}}
+@keyframes itIn{from{transform:translateX(-26px) skew(-8deg);opacity:0}}
+@keyframes panelIn{from{transform:skew(-3deg) translateY(40px) scale(.9);opacity:0}}
+@keyframes h2In{from{transform:translateX(-44px) skew(-10deg);opacity:0}}
+@keyframes diaIn{from{transform:rotate(45deg) scale(0);opacity:0}}
+@keyframes sideIn{from{transform:skew(-12deg) scale(.2);opacity:0}}
+@keyframes whoIn{from{transform:translateX(-50%) skew(-10deg) scale(0)}}
+@keyframes subIn{from{transform:skew(-4deg) translateX(-80px);opacity:0}}
+@keyframes tinfoIn{from{transform:translateX(-50%) translateY(-46px) skew(-10deg);opacity:0}}
+@keyframes hudL{from{transform:skew(-10deg) translateX(-130%)}}
+@keyframes zoneIn{from{transform:skew(-12deg) translateX(-130%)}}
+@keyframes dropIn{from{transform:translateY(-90px);opacity:0}}
+@keyframes pcIn{from{transform:skew(-10deg) translateX(140%);opacity:0}}
+@keyframes miniIn{from{transform:skew(-6deg) translateY(170%)}}
+@keyframes tagIn{from{transform:translateX(-120%)}}
+@keyframes popS{from{transform:skew(-10deg) scale(0)}}
+@keyframes dealIn{from{transform:translateY(110vh) rotate(30deg);opacity:0}}
+@keyframes logoIn{from{transform:rotate(-6deg) scale(2.4) translateY(-60px);opacity:0}}
+@keyframes logoFloat{50%{transform:rotate(-6deg) translateY(-9px)}}
+@keyframes bump{40%{transform:skew(-10deg) scale(1.28)}}
+@keyframes toastOut{to{transform:skew(-10deg) translateX(60px);opacity:0}}
+.modal{animation:fadeIn .14s linear backwards}
+.panel{animation:panelIn .3s var(--ob) backwards}
+.panel h2{animation:h2In .32s .05s var(--eo) backwards}
+.panel .opts button{animation:itIn .26s var(--eo) backwards}
+.panel .opts button:nth-child(1){animation-delay:60ms}
+.panel .opts button:nth-child(2){animation-delay:100ms}
+.panel .opts button:nth-child(3){animation-delay:140ms}
+.panel .opts button:nth-child(4){animation-delay:180ms}
+.panel .opts button:nth-child(5){animation-delay:220ms}
+.panel .opts button:nth-child(6){animation-delay:260ms}
+.panel .opts button:nth-child(7){animation-delay:300ms}
+.panel .opts button:nth-child(8){animation-delay:340ms}
+.cmd .c{animation:diaIn .34s var(--ob) backwards}
+.cmd .c.e{animation-delay:.04s}.cmd .c.s{animation-delay:.08s}.cmd .c.w{animation-delay:.12s}
+.cmd .side{animation:sideIn .3s .1s var(--ob) backwards}
+.cmd .who{animation:whoIn .3s .05s var(--ob) backwards}
+#sub{animation:subIn .24s var(--eo) backwards}
+#sub .it{animation:itIn .28s var(--eo) backwards}
+#sub .it:nth-child(2){animation-delay:0ms}
+#sub .it:nth-child(3){animation-delay:30ms}
+#sub .it:nth-child(4){animation-delay:60ms}
+#sub .it:nth-child(5){animation-delay:90ms}
+#sub .it:nth-child(6){animation-delay:120ms}
+#sub .it:nth-child(7){animation-delay:150ms}
+#sub .it:nth-child(8){animation-delay:180ms}
+#sub .it:nth-child(9){animation-delay:210ms}
+#sub .it:nth-child(10){animation-delay:240ms}
+#sub .it:nth-child(11){animation-delay:270ms}
+#sub .it:nth-child(12){animation-delay:300ms}
+#sub .it:nth-child(13){animation-delay:330ms}
+#tinfo{animation:tinfoIn .26s var(--ob) backwards}
+#toast div.out{animation:toastOut .18s var(--ei) forwards}
+.gilt.bump{animation:bump .32s var(--ob)}
+.logo{animation:logoIn .7s var(--ob) backwards,logoFloat 5s ease-in-out .7s infinite}
+#lobby.enter .card{animation:dealIn .55s var(--ob) backwards}
+#lobby.enter .card:nth-child(2){animation-delay:.08s}#lobby.enter .card:nth-child(3){animation-delay:.16s}#lobby.enter .card:nth-child(4){animation-delay:.24s}
+#hud.enter .heat{animation:hudL .55s var(--eo) backwards}
+#hud.enter .cal{animation:hudL .55s .06s var(--eo) backwards}
+#hud.enter .zone{animation:zoneIn .5s .12s var(--ob) backwards}
+#hud.enter .topR{animation:dropIn .5s .1s var(--ob) backwards}
+#hud.enter #mini{animation:miniIn .5s .2s var(--eo) backwards}
+#hud.enter #me .pcard,#bui.enter #bparty .pcard{animation:pcIn .5s var(--eo) backwards}
+#hud.enter #me .pcard:nth-child(1),#bui.enter #bparty .pcard:nth-child(1){animation-delay:80ms}
+#hud.enter #me .pcard:nth-child(2),#bui.enter #bparty .pcard:nth-child(2){animation-delay:150ms}
+#hud.enter #me .pcard:nth-child(3),#bui.enter #bparty .pcard:nth-child(3){animation-delay:220ms}
+#hud.enter #me .pcard:nth-child(4),#bui.enter #bparty .pcard:nth-child(4){animation-delay:290ms}
+#bui.enter #turnTag{animation:tagIn .45s var(--ob) backwards}
+#bui.enter #order span{animation:popS .3s var(--ob) backwards}
+#bui.enter #order span:nth-child(1){animation-delay:150ms}
+#bui.enter #order span:nth-child(2){animation-delay:195ms}
+#bui.enter #order span:nth-child(3){animation-delay:240ms}
+#bui.enter #order span:nth-child(4){animation-delay:285ms}
+#bui.enter #order span:nth-child(5){animation-delay:330ms}
+#bui.enter #order span:nth-child(6){animation-delay:375ms}
+#bui.enter #order span:nth-child(7){animation-delay:420ms}
+/* impact overlays: stepped (on 2s/3s) like limited animation */
+.ifx{position:absolute;inset:0;pointer-events:none}
+.ifx.flash{background:#fff;animation:flashF .16s steps(2,end) forwards}
+@keyframes flashF{from{opacity:.85}to{opacity:0}}
+.ifx.lines{background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.95) 0 1.1deg,transparent 1.1deg 6.5deg);-webkit-mask-image:radial-gradient(circle at 50% 50%,transparent 22%,#000 70%);mask-image:radial-gradient(circle at 50% 50%,transparent 22%,#000 70%);animation:linesF .34s steps(4,end) forwards}
+@keyframes linesF{from{opacity:1;transform:scale(1.1)}to{opacity:0;transform:scale(1.6) rotate(3deg)}}
+.ifx.vig{background:radial-gradient(circle at 50% 50%,transparent 42%,rgba(230,0,18,.7) 100%);animation:vigF .55s var(--eo) forwards}
+@keyframes vigF{from{opacity:1}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.ifx.flash,.ifx.lines{display:none}.logo{animation:none}}
 </style>
 </head>
 <body>
@@ -871,7 +962,7 @@ function newSave() {
   return {
     v: 2, name: '', leader: 'ACE', party, yen: 3000, items: { tonic: 3, focus: 1, cure: 1, bead: 1, flash: 1, pick: 1, goho: 1 }, spirits: [], chests: [], flags: [], cleared: {}, lastMap: 'town', requests: { taken: {}, done: [] }, lastAct: '', depth: { undertrack: 1, spire: 1 },
     day: 1, slot: 0, social: { smarts: 0, courage: 0, craft: 0, empathy: 0, charm: 0 }, bonds: { ACE: { rank: 1, pts: 0 }, QUEEN: { rank: 1, pts: 0 }, JACK: { rank: 1, pts: 0 }, DEUCE: { rank: 1, pts: 0 } },
-    mood: { ACE: 70, QUEEN: 70, JACK: 70, DEUCE: 70 }, fatigue: { ACE: 0, QUEEN: 0, JACK: 0, DEUCE: 0 }, story: 0, heists: 0,
+    gear: {}, mood: { ACE: 70, QUEEN: 70, JACK: 70, DEUCE: 70 }, fatigue: { ACE: 0, QUEEN: 0, JACK: 0, DEUCE: 0 }, story: 0, heists: 0,
     settings: { vol: .8, music: true, sens: 1, invY: false, glyphs: 'auto' },
   };
 }
@@ -883,7 +974,7 @@ function loadSave() {
     if (s && s.party && s.party.ACE) {
       const n = newSave(); SAVE = Object.assign(n, s);
       SAVE.settings = Object.assign(n.settings, s.settings || {}); SAVE.items = Object.assign({}, s.items || {});
-      for (const k of ['social', 'bonds', 'mood', 'fatigue', 'depth', 'cleared']) SAVE[k] = Object.assign(n[k], s[k] || {});
+      for (const k of ['social', 'bonds', 'gear', 'mood', 'fatigue', 'depth', 'cleared']) SAVE[k] = Object.assign(n[k], s[k] || {});
       for (const k of THIEF_KEYS) SAVE.party[k] = Object.assign(n.party[k], (s.party || {})[k] || {});
       if (!Array.isArray(SAVE.spirits)) SAVE.spirits = [];
       if (!Array.isArray(SAVE.flags)) SAVE.flags = []; if (!Array.isArray(SAVE.chests)) SAVE.chests = [];
@@ -915,11 +1006,32 @@ const BOND_PERKS = [
 const BOND_SKILL = { ACE: 'drain', QUEEN: 'snipe', JACK: 'armorbreak', DEUCE: 'revive' };
 function hasPerk(key, id) { const b = SAVE.bonds[key]; const p = BOND_PERKS.find(q => q.id === id); return !!(b && p && b.rank >= p.rank); }
 function bondPerks(key) { const b = SAVE.bonds[key] || { rank: 1 }; return BOND_PERKS.filter(p => b.rank >= p.rank).map(p => p.id); }
+// gear: three tiers per slot. A weapon upgrade stays the same kind of weapon, so nobody can use another thief's.
+const GEAR_PRICE = [8000, 20000, 45000], GEAR_BONUS = { melee: .15, gun: .15, armor: 4 };
+const GEAR = {
+  ACE: { melee: ['Street Stiletto', 'Honed Stiletto', 'Crimson Stiletto', 'Kingslayer'], gun: ['Snub Pistol', 'Tuned Snub', 'Silver Snub', 'Last Word'], armor: ['School Jacket', 'Lined Jacket', 'Stab Vest', 'Shadow Weave'] },
+  QUEEN: { melee: ['Lash Whip', 'Braided Lash', 'Thorn Lash', 'Royal Scourge'], gun: ['Stinger SMG', 'Tuned Stinger', 'Rose Stinger', 'Her Majesty'], armor: ['School Blazer', 'Lined Blazer', 'Stage Guard', 'Crown Weave'] },
+  JACK: { melee: ['Barbed Bat', 'Steel-Core Bat', 'Spiked Bat', 'Heirloom Breaker'], gun: ['Sawn Shotgun', 'Choked Sawn-off', 'Engraved Sawn-off', 'Inheritance'], armor: ['School Jacket', 'Tailored Lining', 'Plated Vest', 'Free Man Coat'] },
+  DEUCE: { melee: ['Swarm Drone', 'Drone Mk II', 'Drone Mk III', 'Drone Mk IV'], gun: ['Revolver', 'Tuned Revolver', 'Frost Revolver', 'Never Give Up'], armor: ['School Jacket', 'Padded Jacket', 'Sports Guard', 'Grandpa\'s Weave'] },
+};
+const gearTier = (g, slot) => clamp(Math.floor(Number(g && g[slot]) || 0), 0, 3);
+const gearOf = g => ({ melee: gearTier(g, 'melee'), gun: gearTier(g, 'gun'), armor: gearTier(g, 'armor') });
+function openGear(who = SAVE.leader) {
+  const keys = NET.mode === 'solo' ? THIEF_KEYS : [SAVE.leader]; if (!keys.includes(who)) who = keys[0];
+  const g = SAVE.gear[who] = gearOf(SAVE.gear[who]);
+  const rows = ['melee', 'gun', 'armor'].map(slot => { const t = g[slot], names = GEAR[who][slot], eff = n => slot === 'armor' ? `DEF +${n * GEAR_BONUS.armor}` : `${slot} damage +${Math.round(n * GEAR_BONUS[slot] * 100)}%`;
+    return t >= 3 ? `<button class="slant" disabled>${esc(names[3])} · MAXED<small style="display:block;opacity:.75">${eff(3)}</small></button>`
+      : `<button class="slant" data-gear="${slot}">${esc(names[t + 1])} · ¥${GEAR_PRICE[t].toLocaleString()}<small style="display:block;opacity:.75">now ${esc(names[t])} (${eff(t)}) → ${eff(t + 1)}</small></button>`; }).join('');
+  openModal(`<h2>GEAR SHOP</h2><p>Yen: ¥${SAVE.yen.toLocaleString()}. Shopping costs no time.</p><div class="tabs">${keys.map(k => `<button class="${k === who ? 'on' : ''}" data-gw="${k}">${THIEVES[k].suit} ${k}</button>`).join('')}</div><div class="opts">${rows}<button class="slant red" id="gearBack">${glyph('back')} LEAVE</button></div>`);
+  $('mpanel').querySelectorAll('[data-gw]').forEach(b => b.onclick = () => openGear(b.dataset.gw));
+  $('mpanel').querySelectorAll('[data-gear]').forEach(b => b.onclick = () => { const slot = b.dataset.gear, cost = GEAR_PRICE[g[slot]]; if (SAVE.yen < cost) { toast('Not enough yen. Pick up a job.', 'bad'); return; } SAVE.yen -= cost; g[slot]++; writeSave(); sendMyCard(); refreshHUD(); AUDIO.sx('chest'); toast(`${who} got the ${GEAR[who][slot][g[slot]]}`, 'good'); openGear(who); });
+  $('gearBack').onclick = closeModal;
+}
 // the "unit card" a player brings into a battle
 function unitCard(key, ownerName) {
   const p = SAVE.party[key], st = thiefStats(key, p.lv, p.bonus);
   const extra = (p.extra || []).slice(); if (hasPerk(key, 'skill') && !extra.includes(BOND_SKILL[key])) extra.push(BOND_SKILL[key]);
-  return { key, name: key, owner: ownerName || '', lv: p.lv, hp: clamp(p.hp, 0, st.hp), sp: clamp(p.sp, 0, st.sp), spirit: p.spirit || null, bonus: p.bonus || {}, extra, perks: bondPerks(key), tactic: p.tactic || 'direct' };
+  return { key, name: key, owner: ownerName || '', lv: p.lv, hp: clamp(p.hp, 0, st.hp), sp: clamp(p.sp, 0, st.sp), spirit: p.spirit || null, bonus: p.bonus || {}, gear: gearOf(SAVE.gear[key]), extra, perks: bondPerks(key), tactic: p.tactic || 'direct' };
 }
 
 // =====================================================================
@@ -967,6 +1079,11 @@ const CLIP_FALLBACK = {
   robot: { Melee_Attack: 'Punch', Cast: 'ThumbsUp', Take_Damage: 'No', Downed: 'Death', Victory: 'Dance' },
 };
 const ANIM_FILES = { thief: 'thief_anims.glb' };
+// each thief's own model and animation set; the shared thief rig stands in if a file is missing
+const HERO_FILES = { ACE: 'ace.glb', QUEEN: 'queen.glb', JACK: 'jack.glb', DEUCE: 'deuce.glb' };
+const HERO_MAP = { idle: 'Idle', run: 'Run', walk: 'Walk', melee: 'Attack', stab: 'Attack', punch: 'Attack', gun: 'Idle', shoot: 'Shoot', rungun: 'Run', hit: 'Hit', die: 'Down', win: 'Victory', wave: 'Signature', cover: 'Cover', jump: 'Jump', cast: 'Cast' };
+// longest a one-off move may take (seconds): longer clips are sped up so turns stay snappy
+const HERO_MAX = { Attack: 1.1, Shoot: 1.2, Cast: 1.4, Hit: .8, Down: 2.2, Victory: 2.6, Jump: .9, Signature: 2 };
 const CLIP_CHECK = {};
 function addClips(k, scene, clips) {
   const M = MODELS[k]; let bad = 0;
@@ -996,6 +1113,13 @@ async function loadModels() {
     MODELS[k] = { scene: root, clips: g.animations.slice(), h: box.max.y - box.min.y, minY: box.min.y, bones, headBox, headBone: headBone && headBone.name };
     if (ANIM_FILES[k]) { try { const a = await get('assets/models/' + ANIM_FILES[k] + '?v=' + ASSET_V); addClips(k, root, a.animations); } catch (e) { console.warn('extra clips for ' + k + ' unavailable', e && e.message); } }
     fillClipNames(k);
+  }));
+  await Promise.all(Object.entries(HERO_FILES).map(async ([k, f]) => {
+    try {
+      const g = await get('assets/models/' + f + '?v=' + ASSET_V), root = g.scene; root.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(root, true), bones = {}; root.traverse(o => { if (o.isBone && !bones[o.name]) bones[o.name] = o; });
+      MODELS[k] = { scene: root, clips: g.animations.slice(), h: box.max.y - box.min.y, minY: box.min.y, bones, hero: true };
+    } catch (e) { console.warn('model for ' + k + ' unavailable, using the shared thief', e && e.message); }
   }));
   prepThiefTemplate();
 }
@@ -1098,9 +1222,43 @@ function buildAccessories(key, rig) {
     const b = TPL.bones['Middle1.L']; if (b) { const p = b.getWorldPosition(new THREE.Vector3()); const w = new THREE.Mesh(new THREE.TorusGeometry(hs.x * .2, hs.x * .03, 5, 14), toonMat({ color: 0x1a0a0a })); w.position.copy(p).add(new THREE.Vector3(0, -hs.y * .15, 0)); w.rotation.y = Math.PI / 2; w.name = 'Whip'; add('Middle1.L', w); }
   }
 }
+// ---------------------------------------------------------------- hero weapons
+// Weapons are locked per character: only THIEVES[key].weapon and .gun are ever put in that thief's hands.
+// longest side of each weapon, as a fraction of the character's height
+const WEAPON_LEN = { Knife: .19, Pistol: .15, SMG: .27, Shotgun: .42, WoodenBat_Barbed: .48 };
+// the "Shooting Gun" clip aims with the left hand; Jack's shotgun clip leads with the right
+const GUN_HAND = { ACE: 'l', QUEEN: 'l', DEUCE: 'l', JACK: 'r' };
+function handFrame(bones, hand, mid, mid2, thumb) {
+  const at = n => bones[n].getWorldPosition(new THREE.Vector3());
+  const o = at(hand), f = at(mid2).sub(at(mid)).normalize(), t = at(thumb).sub(o); t.addScaledVector(f, -t.dot(f)).normalize();
+  return new THREE.Matrix4().makeBasis(f, t, f.clone().cross(t)).setPosition(o);
+}
+const boneMap = root => { const m = {}; root.traverse(o => { if (o.isBone) m[o.name.toLowerCase().replace(/[^a-z0-9]/g, '')] = o; }); return m; };
+function giveWeapons(key, C) {
+  const M = MODELS[C.modelKey], T = THIEVES[key], src = MODELS.thief.scene; src.updateMatrixWorld(true); M.scene.updateMatrixWorld(true);
+  const sb = boneMap(src), hb = boneMap(M.scene), cb = boneMap(C.model);
+  const from = handFrame(sb, 'middle1l', 'middle1l', 'middle2l', 'thumb2l');
+  const side = s => { const hand = hb['hand' + s] ? 'hand' + s : (s === 'r' ? 'righthand' : 'lefthand'); return { hand, to: handFrame(hb, hand, 'middle01' + s, 'middle02' + s, 'thumb02' + s) }; };
+  const put = (name, mesh, h, world) => { // world = where it would sit on the bind-pose model
+    hb[h.hand].matrixWorld.clone().invert().multiply(world).decompose(mesh.position, mesh.quaternion, mesh.scale);
+    mesh.name = name; mesh.visible = false; mesh.frustumCulled = false; cb[h.hand].add(mesh); C.weapons[name] = mesh;
+  };
+  for (const name of [T.weapon, T.gun]) {
+    const w = name && src.getObjectByName(name); if (!w || !w.isMesh) continue;
+    const mesh = new THREE.Mesh(w.geometry, toonMat({ map: w.material.map, color: 0xdddddd }));
+    const h = side(name === T.gun ? GUN_HAND[key] : 'r');
+    w.geometry.computeBoundingBox(); const size = w.geometry.boundingBox.getSize(new THREE.Vector3()).multiply(w.getWorldScale(new THREE.Vector3()));
+    const k = WEAPON_LEN[name] * M.h / Math.max(size.x, size.y, size.z);
+    put(name, mesh, h, h.to.clone().multiply(new THREE.Matrix4().makeScale(k, k, k)).multiply(from.clone().invert()).multiply(w.matrixWorld));
+  }
+  if (key === 'QUEEN') { // her lash whip, coiled in the hand
+    const mesh = new THREE.Mesh(new THREE.TorusGeometry(M.h * .075, M.h * .011, 6, 20), toonMat({ color: 0x1a0a0a }));
+    const h = side('r'); put('Whip', mesh, h, h.to.clone().multiply(new THREE.Matrix4().makeTranslation(M.h * .095, 0, 0)));
+  }
+}
 // ---------------------------------------------------------------- character instances
 function makeChar(kind, key, opts = {}) {
-  const modelKey = kind === 'thief' ? 'thief' : FOES[key].model; const M = MODELS[modelKey];
+  const modelKey = kind === 'thief' ? (MODELS[key] ? key : 'thief') : FOES[key].model; const M = MODELS[modelKey];
   const model = SkeletonUtils.clone(M.scene);
   const root = new THREE.Group(); root.add(model);
   const C = { kind, key, modelKey, root, model, bones: {}, weapons: {}, acts: {}, cur: null, base: 'idle', h: 1.75, extra: [], t: Math.random() * 10 };
@@ -1109,10 +1267,11 @@ function makeChar(kind, key, opts = {}) {
     const L = THIEVES[key].look; C.h = 1.72 * (key === 'JACK' ? 1.05 : key === 'DEUCE' ? .95 : key === 'QUEEN' ? .98 : 1);
     model.traverse(o => {
       if (!o.isMesh) return; o.frustumCulled = false;
+      if (M.hero) { o.material = toonMat({ map: o.material.map, color: 0xffffff }); return; }
       if (o.name === 'Matt') { o.geometry = thiefGeometry(key); o.material = toonMat({ vertexColors: true }); }
       else { const map = o.material.map; o.material = toonMat({ map, color: 0xdddddd }); C.weapons[o.name] = o; o.visible = false; }
     });
-    buildAccessories(key, C);
+    if (M.hero) giveWeapons(key, C); else buildAccessories(key, C);
     if (key === 'DEUCE') { // companion drone
       const d = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(.22, .07, .22), toonMat({ color: 0x2b2f3a })); d.add(body);
       for (const [x, z] of [[-.15, -.15], [.15, -.15], [-.15, .15], [.15, .15]]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .01, 10), noOutline(new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: .5 }))); r.position.set(x, .05, z); d.add(r); }
@@ -1137,21 +1296,21 @@ function makeChar(kind, key, opts = {}) {
   // animation
   C.mixer = new THREE.AnimationMixer(model);
   for (const clip of M.clips) C.acts[clip.name] = C.mixer.clipAction(clip);
-  C.map = CLIPMAP[modelKey];
+  C.map = M.hero ? HERO_MAP : CLIPMAP[modelKey];
   C.mixer.addEventListener('finished', e => { if (e.action === C.curAct && !C.clampCur) C.play(C.base, { fade: .2 }); });
   C.play = (alias, o = {}) => {
     const name = C.map[alias] || alias, a = C.acts[name] || C.acts[C.map.idle]; if (!a) return 0;
-    const once = !!o.once, fade = o.fade ?? .18;
+    const once = !!o.once, fade = o.fade ?? (once ? .08 : .18);
     if (a === C.curAct && !once && !o.restart) { a.timeScale = o.speed || 1; return a.getClip().duration; }
-    a.reset(); a.enabled = true; a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = !!o.clamp; a.timeScale = o.speed || 1;
+    a.reset(); a.enabled = true; a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = !!o.clamp; const speed = (o.speed || 1) * (M.hero && once ? Math.max(1, a.getClip().duration / (HERO_MAX[name] || 9)) : 1); a.timeScale = speed;
     a.play(); if (C.curAct && C.curAct !== a) a.crossFadeFrom(C.curAct, fade, false);
     C.curAct = a; C.cur = alias; C.clampCur = !!o.clamp; if (!once) C.base = alias;
-    return a.getClip().duration / (o.speed || 1);
+    return a.getClip().duration / speed;
   };
   C.showWeapon = which => {
     for (const w of Object.values(C.weapons)) w.visible = false;
     if (kind !== 'thief') return; const T = THIEVES[key];
-    const nm = which === 'gun' ? T.gun : which === 'melee' ? T.weapon : null; if (nm && C.weapons[nm]) C.weapons[nm].visible = true;
+    const nm = which === 'gun' ? T.gun : which === 'melee' ? T.weapon || (key === 'QUEEN' ? 'Whip' : null) : null; if (nm && C.weapons[nm]) C.weapons[nm].visible = true;
   };
   C.update = dt => {
     C.t += dt; C.mixer.update(dt);
@@ -1202,8 +1361,44 @@ function clearFX() { for (const p of FX.parts) scene.remove(p.s); for (const l o
 const _v = new THREE.Vector3();
 function toScreen(p) { _v.copy(p).project(cam); return { x: (_v.x * .5 + .5) * innerWidth, y: (-_v.y * .5 + .5) * innerHeight, vis: _v.z < 1 }; }
 function floatText(pos, html, cls = '') { const s = toScreen(pos); if (!s.vis) return; const d = document.createElement('div'); d.className = 'dmg ' + cls; d.innerHTML = html; d.style.left = s.x + 'px'; d.style.top = s.y + 'px'; $('fx').appendChild(d); setTimeout(() => d.remove(), 1150); }
-function banner(text, style = '', ms = 1250) { const d = document.createElement('div'); d.className = 'banner ' + style; d.innerHTML = `<b>${esc(text)}</b>`; $('fx').appendChild(d); AUDIO.sx('banner'); setTimeout(() => d.remove(), ms); }
+function banner(text, style = '', ms = 1250) { const d = document.createElement('div'); d.className = 'banner ' + style; d.innerHTML = `<b>${esc(text)}</b>`; $('fx').appendChild(d); AUDIO.sx('banner'); if (style === 'gold') impactFx('lines'); setTimeout(() => d.remove(), ms); }
 let SHAKE = 0;
+// ---------------------------------------------------------------- motion toolkit (Persona-style feel)
+// easing: fast ease-out for entrances, overshoot for pops, ease-in for exits; all smoothing is frame-rate independent
+const EASE = { outCubic: k => 1 - Math.pow(1 - k, 3), inCubic: k => k * k * k, outExpo: k => k >= 1 ? 1 : 1 - Math.pow(2, -10 * k), outBack: k => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); } };
+const damp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
+const HS = { t: 0, on: false }; // hit-stop: freeze the fight for a few frames on impact, then let the shake play
+function hitStop(ms) { HS.t = Math.max(HS.t, ms / 1000); }
+const KICK = { fov: 0, v: 0, dash: 0 }; // spring-driven FOV punch (and dash widening)
+function fovKick(deg) { KICK.v += deg * 22; }
+function applyFov(dt, base) { KICK.v += (-KICK.fov * 140 - KICK.v * 13) * dt; KICK.fov += KICK.v * dt; const f = base + KICK.fov; if (Math.abs(cam.fov - f) > .001) { cam.fov = f; cam.updateProjectionMatrix(); } }
+// camera shake: trauma squared, smooth noise instead of white noise
+function shakeOffset(trauma, scale) { const a = Math.min(1, trauma); const m = a * a * scale, t = G.t * 38; return new THREE.Vector3(Math.sin(t + 1.3) + Math.sin(t * 2.3) * .5, Math.sin(t * 1.7 + 4.1) + Math.sin(t * 2.9 + 2) * .5, Math.sin(t * 1.3 + 7) * .5).multiplyScalar(m * .66); }
+function impactFx(kind) { const d = document.createElement('div'); d.className = 'ifx ' + kind; $('fx').appendChild(d); setTimeout(() => d.remove(), 600); }
+const TW = [];
+function tween(ms, fn, ease = EASE.outCubic) { return new Promise(res => TW.push({ t0: performance.now(), ms, fn, ease, res })); }
+function updateTweens() { const now = performance.now(); for (let i = TW.length - 1; i >= 0; i--) { const w = TW[i]; let k = Math.min(1, (now - w.t0) / w.ms); try { w.fn(w.ease(k)); } catch (e) { k = 1; } if (k >= 1) { TW.splice(i, 1); w.res(); } } }
+function tickNum(el, to, fmt) { const from = el.dataset.v === undefined ? to : +el.dataset.v; el.dataset.v = to; if (from === to) { el.textContent = fmt(to); return; } el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); tween(450, k => { el.textContent = fmt(Math.round(from + (to - from) * k)); }, EASE.outExpo); }
+// HP/SP bars: the bar snaps to the new value, a white ghost bar trails behind after a beat (heals fill smoothly)
+const BARS = new Map();
+// the HUD is rebuilt on every state change, so remember what each bar was showing and carry the animation across the rebuild
+function snapBars(root) { root.querySelectorAll('.bar2[data-k]').forEach(b => { const i = b.querySelector('i'), g = b.querySelector('b'), w = b.getBoundingClientRect().width; if (i && g && w) BARS.set(b.dataset.k, { i: i.getBoundingClientRect().width / w * 100, g: g.getBoundingClientRect().width / w * 100, t: (BARS.get(b.dataset.k) || {}).t || 0 }); }); }
+function animBars(root) {
+  root.querySelectorAll('.bar2[data-k]').forEach(b => {
+    const k = b.dataset.k, i = b.querySelector('i'), g = b.querySelector('b'); if (!i || !g) return;
+    const to = +i.dataset.w, p = BARS.get(k) || { i: to, g: to, t: 0 }, now = performance.now(), t = to < p.i - .05 ? now : p.t; BARS.set(k, { i: to, g: to, t });
+    i.style.transition = g.style.transition = 'none'; i.style.width = p.i + '%'; g.style.width = p.g + '%'; g.className = to > p.i ? 'heal' : ''; void b.offsetWidth;
+    if (Math.abs(p.i - to) < .05 && Math.abs(p.g - to) < .05) { i.style.width = g.style.width = to + '%'; return; }
+    if (to < p.i || p.g > to) { i.style.transition = 'width .14s var(--eo)'; g.style.transition = 'width .5s ' + Math.max(0, .38 - (now - t) / 1000).toFixed(3) + 's var(--eo)'; i.style.width = to + '%'; g.style.width = to + '%'; } // the trail waits a beat once per hit, not once per re-render
+    else { g.style.width = to + '%'; i.style.transition = 'width .5s var(--eo)'; i.style.width = to + '%'; }
+  });
+}
+// knock-back + squash/stretch spring when a unit takes a hit (or recoil when firing)
+function hitReact(v, amt, noSquash) {
+  if (!v || !v.C || !v.C.model) return;
+  const R = v.C.root, m = v.C.model, base = R.position.clone(), s0 = m.scale.clone(), back = new THREE.Vector3(0, 0, v.u.side === 0 ? 1 : -1);
+  tween(340, k => { R.position.copy(base).addScaledVector(back, amt * .5 * (1 - EASE.outBack(k))); if (!noSquash) { const q = Math.sin(k * Math.PI * 2.4) * (1 - k) * .13 * amt; m.scale.set(s0.x * (1 + q), s0.y * (1 - q), s0.z * (1 + q)); } }, k => k).then(() => { m.scale.copy(s0); R.position.copy(base); });
+}
 function textSprite(txt, color = '#fff', bg = 'rgba(10,10,10,.85)', size = 1) {
   const t = canvasTex(256, 64, (x, w, h) => { x.fillStyle = bg; x.beginPath(); x.moveTo(14, 4); x.lineTo(w - 4, 4); x.lineTo(w - 14, h - 4); x.lineTo(4, h - 4); x.closePath(); x.fill(); x.font = 'bold 34px Arial Black, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = color; x.fillText(txt, w / 2, h / 2 + 2); });
   const s = new THREE.Sprite(noOutline(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false }))); s.scale.set(1.6 * size, .4 * size, 1); s.renderOrder = 10; return s;
@@ -1345,17 +1540,17 @@ const MAPS = {
     lore: 'Lanternside: a few blocks of old shops, a school with a leaky gym and a rooftop nobody else uses. By day you are students. By night the Mirror Room opens.',
     grid: [
       '##############################',
-      '#HHHHHH#,,,*,,,,#.....*......#',
+      '#HHHHHH#,,,*,a,,#.....*......#',
       '#HHHHHH#,x,x,x,,#.x..x..x..m.#',
       '#HHhHHH#,,,,,,1,#.....2......#',
       '#HHHrHH#,x,x,x,,#.x..x..x....#',
       '#HHHHHH#,,,,,,,,#............#',
       '###,#######,##########.#######',
-      '#,,o,,,,,,o,,,#.o....o....o..#',
+      '#,,o0,,,,,o,,,#.o..8.o....o..#',
       '#,s,,,,x,,,s,,,..............#',
       '#,,,,,y,,,,,,,,......3......E#',
       '#,s,,,,x,,,s,,#..t...........#',
-      '#,,o,,,,,,o,,,#.o....o....o..#',
+      '#,,o,,,,,,o,,,#.o....o...9o..#',
       '#,,,,,,*,,,,,,#......*.......#',
       '####,#######,######.#####.####',
       '#,,,*,,,,#......#.....#,,*,,,#',
@@ -1376,7 +1571,7 @@ const MAPS = {
       { n: 'CORNER CLINIC', x0: 17, x1: 21, y0: 14, y1: 18 },
       { n: 'THE MIRROR ROOM', x0: 23, x1: 28, y0: 14, y1: 18, marble: true },
     ],
-    spots: { 1: 'study', 2: 'train', 3: 'board', 4: 'cafe', 5: 'craft', 6: 'clinic', 7: 'mirror' },
+    spots: { 1: 'study', 2: 'train', 3: 'board', 4: 'cafe', 5: 'craft', 6: 'clinic', 7: 'mirror', 8: 'store', 9: 'gear', 0: 'courier', a: 'tutor' },
     hangs: { r: 'the rooftop', m: 'the old gym', y: 'the courtyard', t: 'Lantern Street', f: 'the Night Owl Cafe' },
   },
 };
@@ -1842,7 +2037,10 @@ function updateExplore(dt) {
   PL.anim = PL.cover && !PL.dashTo ? 'cover' : PL.jumpT > 0 ? 'jump' : spd > .6 ? 'run' : 'idle';
   if (C.cur !== PL.anim && !(C.cur === 'jump' && PL.jumpT > 0)) C.play(PL.anim, { speed: PL.anim === 'run' ? clamp(spd / 5, .7, 1.5) : 1 });
   if (PL.anim === 'run') { PL.stepT -= dt * spd; if (PL.stepT <= 0) { PL.stepT = 2.2; AUDIO.sx('step', .7); } }
-  C.root.position.copy(PL.pos); C.root.rotation.y = PL.ry; C.update(dt);
+  C.root.position.copy(PL.pos); C.root.rotation.y = PL.ry;
+  C.model.rotation.x = damp(C.model.rotation.x, PL.anim === 'run' ? clamp(spd / 7.4, 0, 1) * .12 : 0, 9, dt); // lean into the run
+  if (PL.anim === 'run' && C.curAct && !PL.dashTo) C.curAct.timeScale = damp(C.curAct.timeScale, clamp(spd / 5, .7, 1.5), 10, dt);
+  C.update(dt);
   // lasers
   PL.alarmCD -= dt;
   for (const L of WORLD.lasers) {
@@ -1917,9 +2115,9 @@ function updateCamExplore(dt) {
   const want = tgt.clone().add(new THREE.Vector3(Math.sin(PL.yaw) * cp * dist, Math.sin(PL.pitch) * dist, Math.cos(PL.yaw) * cp * dist));
   // pull the camera in front of walls
   const n = 14; let ok = tgt.clone(); for (let i = 1; i <= n; i++) { const p = tgt.clone().lerp(want, i / n); if (blockedCell(cellAt(p.x, p.z)) || p.y > WALL_H - .3) break; ok = p; }
-  CAMS.pos.lerp(ok, Math.min(1, dt * 14)); CAMS.look.lerp(tgt, Math.min(1, dt * 18)); CAMS.roll = lerp(CAMS.roll, 0, dt * 4);
+  CAMS.pos.lerp(ok, 1 - Math.exp(-dt * 14)); CAMS.look.lerp(tgt, 1 - Math.exp(-dt * 18)); CAMS.roll = damp(CAMS.roll, 0, 4, dt); KICK.dash = damp(KICK.dash, PL.dash ? 6 : 0, 5, dt); applyFov(dt, 62 + KICK.dash);
   cam.position.copy(CAMS.pos); cam.up.set(Math.sin(CAMS.roll), Math.cos(CAMS.roll), 0); cam.lookAt(CAMS.look);
-  if (SHAKE > 0) { cam.position.add(new THREE.Vector3(rand(-1, 1), rand(-1, 1), 0).multiplyScalar(SHAKE * .15)); SHAKE = Math.max(0, SHAKE - dt); }
+  if (SHAKE > 0) { cam.position.add(shakeOffset(SHAKE, .35)); SHAKE = Math.max(0, SHAKE - dt); }
 }
 function updateWorldFx(dt, t) {
   for (const L of WORLD.lasers) { const on = laserOn(L, t); L.on = on; for (const b of L.beams) { b.visible = on; b.material.opacity = .65 + Math.sin(t * 30) * .25; } }
@@ -1971,7 +2169,7 @@ function mkThiefUnit(card, owner, side, pid, leader) {
   const T = THIEVES[card.key], st = thiefStats(card.key, card.lv, card.bonus);
   return {
     id: uid('u'), side, kind: 'thief', key: card.key, name: card.name || card.key, pname: card.pname || '', owner, pid: pid || owner, lv: card.lv,
-    hp: clamp(card.hp, 0, st.hp), mhp: st.hp, sp: clamp(card.sp, 0, st.sp), msp: st.sp, atk: st.atk, mag: st.mag, def: st.def, agi: st.agi, luk: st.luk,
+    hp: clamp(card.hp, 0, st.hp), mhp: st.hp, sp: clamp(card.sp, 0, st.sp), msp: st.sp, atk: st.atk, mag: st.mag, def: st.def + gearOf(card.gear).armor * GEAR_BONUS.armor, agi: st.agi, luk: st.luk, gear: gearOf(card.gear),
     ammo: T.clip, clip: T.clip, skills: thiefSkills(card.key, card.lv, card.spirit, card.extra), aff: Object.assign({}, T.aff),
     down: false, guard: false, dead: card.hp <= 0, acted: false, relayed: false, buff: { atk: 0, def: 0, agi: 0 }, deb: { atk: 0, def: 0, agi: 0 }, ail: null, ailT: 0,
     spirit: card.spirit || null, perks: Array.isArray(card.perks) ? card.perks.slice(0, 6) : [], leader: !!leader, tactic: leader ? 'direct' : (TACTICS.includes(card.tactic) ? card.tactic : 'free'), used: {},
@@ -2125,8 +2323,8 @@ function bAct(B, uid0, a) {
   };
   const allyTargets = tg => tg === 'party' ? allies.filter(q => !q.dead) : tg === 'self' ? [u] : tg === 'dead' ? [U(B, a.target)].filter(t => t && t.dead && t.side === u.side) : [U(B, a.target)].filter(t => t && !t.dead && t.side === u.side);
   switch (a.type) {
-    case 'melee': { const t = U(B, a.target); if (!t || t.dead || t.side === u.side) { valid = false; break; } const sk = u.kind === 'thief' ? { id: 'melee', n: THIEVES[u.key].melee, el: 'PHYS', pow: 34, crit: .1 } : SKILLS[u.skills[0]]; attack(sk, [t], 'melee'); break; }
-    case 'gun': { const t = U(B, a.target); if (!t || t.dead || t.side === u.side || !(u.ammo > 0)) { valid = false; break; } u.ammo--; const T = THIEVES[u.key]; attack({ id: 'gun', n: T.gunName, el: 'GUN', pow: T.gunPow || 30, crit: .16 }, [t], 'gun'); break; }
+    case 'melee': { const t = U(B, a.target); if (!t || t.dead || t.side === u.side) { valid = false; break; } const sk = u.kind === 'thief' ? { id: 'melee', n: THIEVES[u.key].melee, el: 'PHYS', pow: 34 * (1 + GEAR_BONUS.melee * gearTier(u.gear, 'melee')), crit: .1 } : SKILLS[u.skills[0]]; attack(sk, [t], 'melee'); break; }
+    case 'gun': { const t = U(B, a.target); if (!t || t.dead || t.side === u.side || !(u.ammo > 0)) { valid = false; break; } u.ammo--; const T = THIEVES[u.key]; attack({ id: 'gun', n: T.gunName, el: 'GUN', pow: (T.gunPow || 30) * (1 + GEAR_BONUS.gun * gearTier(u.gear, 'gun')), crit: .16 }, [t], 'gun'); break; }
     case 'flee': { if (!u.flees) { valid = false; break; } u.fled = true; u.dead = true; u.hp = 0; ev.push({ t: 'flee', u: u.id }); break; }
     case 'guard': u.guard = true; ev.push({ t: 'act', u: u.id, kind: 'guard', targets: [] }); break;
     case 'skill': {
@@ -2382,7 +2580,7 @@ function addBattleView(u) {
   burst(home.clone().setY(1), 0xff1020, 30, 4, .5, .8, { tex: SMOKE_TEX, normal: true, g: 1 });
 }
 // ---------------------------------------------------------------- camera
-function setShot(pos, look, roll = 0, cut = false, speed = 4) { const c = BV.cam; c.tpos.copy(pos); c.tlook.copy(look); c.troll = roll; c.speed = speed; if (cut) { c.pos.copy(pos); c.look.copy(look); c.roll = roll; } }
+function setShot(pos, look, roll = 0, cut = false, speed = 4) { const c = BV.cam; c.tpos.copy(pos); c.tlook.copy(look); c.troll = roll; c.speed = speed; if (cut) { c.pos.copy(pos).addScaledVector(pos.clone().sub(look).normalize(), .9); c.look.copy(look); c.roll = roll; } } // cuts start a touch wide and ease in
 function shotOverview(cut) { const s = BV.mySide, d = s === 0 ? 1 : -1; setShot(new THREE.Vector3(ARENA.x + 6.5 * d, 4.2, ARENA.z + SIDE_Z[s] + 6.5 * d), new THREE.Vector3(ARENA.x - 1 * d, 1, ARENA.z + SIDE_Z[1 - s] * .4), -.1 * d, cut, 3); }
 function shotOn(id, cut, roll = .16, dist = 3.2) {
   const v = BV.views.get(id); if (!v) return; const p = v.C.root.position, f = v.u.side === 0 ? -1 : 1, h = v.C.h;
@@ -2393,17 +2591,20 @@ function shotBehind(id, tid, cut) {
   setShot(a.clone().addScaledVector(dir, -3).add(new THREE.Vector3(dir.z * 1.4, 2.2, -dir.x * 1.4)), b.clone().add(new THREE.Vector3(0, t.C.h * .6, 0)), .12, cut, 5);
 }
 function updateCamBattle(dt) {
-  const c = BV.cam, k = Math.min(1, dt * c.speed);
+  const c = BV.cam, k = 1 - Math.exp(-dt * c.speed);
   if (BV.victory) { BV.orbit += dt * .4; const r = 9; c.tpos.set(ARENA.x + Math.sin(BV.orbit) * r, 3.4, ARENA.z + SIDE_Z[BV.mySide] + Math.cos(BV.orbit) * r); c.tlook.set(ARENA.x, 1.2, ARENA.z + SIDE_Z[BV.mySide]); c.troll = Math.sin(BV.orbit * 2) * .1; }
   c.pos.lerp(c.tpos, k); c.look.lerp(c.tlook, k); c.roll = lerp(c.roll, c.troll, k);
-  cam.position.copy(c.pos); cam.up.set(Math.sin(c.roll), Math.cos(c.roll), 0); cam.lookAt(c.look);
-  if (SHAKE > 0) { cam.position.add(new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(SHAKE * .2)); SHAKE = Math.max(0, SHAKE - dt * 1.5); }
+  const sh = SHAKE > 0 ? shakeOffset(SHAKE, .5) : null;
+  cam.position.copy(c.pos); cam.position.x += Math.sin(G.t * .9) * .03; cam.position.y += Math.sin(G.t * 1.3) * .02; // handheld sway keeps held shots alive
+  cam.up.set(Math.sin(c.roll + (sh ? sh.z * .05 : 0)), Math.cos(c.roll), 0); cam.lookAt(c.look);
+  if (sh) { cam.position.add(sh); if (!HS.on) SHAKE = Math.max(0, SHAKE - dt * 1.5); }
+  applyFov(dt, 62);
 }
 function updateBattleViews(dt, t) {
   for (const v of BV.views.values()) {
     v.C.update(dt); v.dizzy.visible = !!v.u.down && !v.u.dead; if (v.dizzy.visible) { v.dizzy.position.x = Math.cos(t * 6) * .3; v.dizzy.position.z = Math.sin(t * 6) * .3; }
     v.ring.visible = BV.B && BV.B.active === v.u.id && !BV.B.over; if (v.ring.visible) v.ring.scale.setScalar(1 + Math.sin(t * 6) * .08);
-    v.C.model.rotation.z = lerp(v.C.model.rotation.z, v.u.down && !v.u.dead ? .35 : 0, dt * 8);
+    v.C.model.rotation.z = damp(v.C.model.rotation.z, v.u.down && !v.u.dead ? .35 : 0, 8, dt);
   }
   if (BV.cards) BV.cards.forEach((c, i) => { c.rotation.y += Math.sin(t * .5 + i) * .002; c.position.y = 5 + (i % 3) * 1.5 + Math.sin(t + i) * .3; });
   if (BV.target) { const v = BV.views.get(BV.target); if (v) { BV.tring.visible = true; BV.tring.position.copy(v.C.root.position).setY(.06); BV.tring.rotation.z += dt * 3; } } else if (BV.tring) BV.tring.visible = false;
@@ -2415,7 +2616,7 @@ async function shatterTransition(mid) {
   for (let i = 0; i < 46; i++) { const cx = Math.random() * W, cy = Math.random() * H, r = 60 + Math.random() * 160, pts = []; const n = 3 + (Math.random() * 2 | 0); for (let k = 0; k < n; k++) { const a = k / n * 6.283 + Math.random() * .8; pts.push([Math.cos(a) * r, Math.sin(a) * r]); } shards.push({ cx, cy, pts, col: pick(['#e60012', '#0a0a0a', '#ffffff', '#e60012']), vx: (cx - W / 2) * rand(.02, .05), vy: (cy - H / 2) * rand(.02, .05) - 4, rot: 0, vr: rand(-.2, .2), suit: Math.random() < .25 ? pick(['♠', '♥', '♣', '♦']) : '' }); }
   const draw = (k, out) => { x.clearRect(0, 0, W, H); for (const s of shards) { x.save(); const e = out ? k : 0; x.translate(s.cx + s.vx * e * 60, s.cy + s.vy * e * 60 + e * e * 900); x.rotate(s.rot + s.vr * e * 30); x.scale(out ? 1 : Math.min(1, k * 1.6), out ? 1 : Math.min(1, k * 1.6)); x.beginPath(); s.pts.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); x.closePath(); x.fillStyle = s.col; x.fill(); x.lineWidth = 6; x.strokeStyle = '#000'; x.stroke(); if (s.suit) { x.fillStyle = s.col === '#ffffff' ? '#e60012' : '#fff'; x.font = 'bold 60px serif'; x.textAlign = 'center'; x.fillText(s.suit, 0, 20); } x.restore(); } };
   // time-based so a slow or background tab can't stall the battle; hidden tabs skip the animation
-  const run = async (ms, out) => { const t0 = performance.now(); for (;;) { const k = Math.min(1, (performance.now() - t0) / ms); if (!document.hidden) draw(k, out); if (k >= 1 || document.hidden) break; await Promise.race([nextFrame(), sleep(60)]); } };
+  const run = async (ms, out) => { const t0 = performance.now(); for (;;) { const k = Math.min(1, (performance.now() - t0) / ms); if (!document.hidden) draw(out ? EASE.inCubic(k) : EASE.outCubic(k), out); if (k >= 1 || document.hidden) break; await Promise.race([nextFrame(), sleep(60)]); } };
   await run(260, false);
   x.fillStyle = '#0a0a0a'; x.fillRect(0, 0, W, H); draw(1, false);
   if (mid) await mid();
@@ -2470,7 +2671,7 @@ function syncViews(st) {
 }
 function fadeOut(v) { burst(v.C.root.position.clone().setY(1), 0xffffff, 30, 3, .6, 1, { tex: SMOKE_TEX, normal: true, g: 1 }); v.C.root.visible = false; }
 const V3 = (v, y) => v.C.root.position.clone().add(new THREE.Vector3(0, y ?? v.C.h * .6, 0));
-function moveTo(v, to, dur) { return new Promise(res => { const from = v.C.root.position.clone(), t0 = performance.now(); const step = () => { const k = Math.min(1, (performance.now() - t0) / dur); v.C.root.position.lerpVectors(from, to, 1 - Math.pow(1 - k, 3)); if (k < 1) requestAnimationFrame(step); else res(); }; step(); }); }
+function moveTo(v, to, dur, ease = EASE.outCubic) { return new Promise(res => { const from = v.C.root.position.clone(), t0 = performance.now(); const step = () => { const k = Math.min(1, (performance.now() - t0) / dur); v.C.root.position.lerpVectors(from, to, ease(k)); if (k < 1) requestAnimationFrame(step); else res(); }; step(); }); }
 function face(v, p) { v.C.root.rotation.y = Math.atan2(p.x - v.C.root.position.x, p.z - v.C.root.position.z); }
 function echoGhost(v, el) {
   if (v.u.kind !== 'thief') return;
@@ -2478,7 +2679,7 @@ function echoGhost(v, el) {
   const mat = noOutline(new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false }));
   g.traverse(o => { if (o.isMesh) { o.material = mat; o.frustumCulled = false; } }); g.scale.multiplyScalar(1.9);
   const holder = new THREE.Group(); holder.add(g); holder.position.copy(v.C.root.position); holder.rotation.y = v.C.root.rotation.y; holder.translateZ(-1.3); scene.add(holder);
-  const mx = new THREE.AnimationMixer(g); const clip = MODELS.thief.clips.find(c => c.name === 'Punch'); if (clip) mx.clipAction(clip).play();
+  const mx = new THREE.AnimationMixer(g); const clip = MODELS[v.C.modelKey].clips.find(c => c.name === (MODELS[v.C.modelKey].hero ? 'Attack' : 'Punch')); if (clip) mx.clipAction(clip).play();
   FX.meshes.push({ o: holder, t: 0, life: 1.5, upd: (o, k, dt) => { mx.update(dt); o.position.y = k * .6; mat.opacity = k < .2 ? k * 2.2 : .45 * (1 - (k - .2) / .8); } });
   burst(V3(v, v.C.h), col, 26, 3, .5, .9, { tex: SHARD_TEX, g: 2 });
   const card = new THREE.Mesh(new THREE.PlaneGeometry(.5, .7), noOutline(new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }))); card.position.copy(V3(v, v.C.h + .2));
@@ -2527,9 +2728,9 @@ async function playEvents(ev, st) {
         if (e.kind === 'melee' && first) {
           if (v.u.kind === 'thief') v.C.showWeapon('melee');
           shotBehind(e.u, first.u.id, true); const home = v.home.clone(), tp = first.C.root.position.clone(), dir = tp.clone().sub(home).setY(0).normalize();
-          face(v, tp); v.C.play('run'); await moveTo(v, tp.clone().addScaledVector(dir, -1.1), 330);
+          face(v, tp); v.C.play('idle'); await moveTo(v, home.clone().addScaledVector(dir, -.5), 140, EASE.outCubic); fovKick(-2); v.C.play('run'); await moveTo(v, tp.clone().addScaledVector(dir, -1.1), 260, EASE.outExpo); // wind-up, then a fast lunge
           const clip = v.u.kind === 'thief' ? THIEVES[v.u.key].meleeClip : 'melee'; v.C.play(clip, { once: true, speed: 1.3 }); await sleep(260);
-          shotOn(first.u.id, false, .2); slashArc(V3(first), 0xffffff, rand(0, 3)); AUDIO.sx(v.u.key === 'JACK' ? 'thud' : 'slash'); SHAKE = .35;
+          shotOn(first.u.id, false, .2); slashArc(V3(first), 0xffffff, rand(0, 3)); AUDIO.sx(v.u.key === 'JACK' ? 'thud' : 'slash'); SHAKE = .35; hitStop(70); fovKick(3);
           if (v.u.key === 'DEUCE' && v.C.drone) bolt(V3(v, v.C.h + .3), V3(first), 0x00e5ff, .3);
           await sleep(320); v.pendingReturn = home; break;
         }
@@ -2538,7 +2739,7 @@ async function playEvents(ev, st) {
           face(v, first.C.root.position); v.C.play('gun'); if (v.u.kind === 'thief') setTimeout(() => v.C.play('shoot', { once: true }), 220); shotBehind(e.u, first.u.id, true); await sleep(300);
           const muzzle = V3(v, v.C.h * .72).add(first.C.root.position.clone().sub(v.C.root.position).setY(0).normalize().multiplyScalar(.6));
           const shots = v.u.key === 'QUEEN' ? 4 : 1;
-          for (let i = 0; i < shots; i++) { burst(muzzle, 0xffe680, 8, 3, .3, .12); bolt(muzzle, V3(first).add(new THREE.Vector3(rand(-.2, .2), rand(-.2, .2), 0)), 0xfff4c0, .1); AUDIO.sx(v.u.key === 'JACK' ? 'shotgun' : 'gun'); SHAKE = .25; await sleep(90); }
+          for (let i = 0; i < shots; i++) { burst(muzzle, 0xffe680, 8, 3, .3, .12); bolt(muzzle, V3(first).add(new THREE.Vector3(rand(-.2, .2), rand(-.2, .2), 0)), 0xfff4c0, .1); AUDIO.sx(v.u.key === 'JACK' ? 'shotgun' : 'gun'); SHAKE = .25; hitStop(30); fovKick(1.2); hitReact(v, .35, true); await sleep(90); }
           await sleep(250); v.pendingFace = true; break;
         }
         // skills / items
@@ -2551,6 +2752,7 @@ async function playEvents(ev, st) {
           if (tv.length) { if (tv.length > 1 || tv[0].u.side !== v.u.side) { const mid = tv.reduce((s, w) => s.add(w.C.root.position), new THREE.Vector3()).multiplyScalar(1 / tv.length); setShot(mid.clone().add(new THREE.Vector3(0, 3.2, (tv[0].u.side === 0 ? 6 : -6))), mid.clone().setY(1), -.14, true, 6); } }
           if (el === 'HEAL') AUDIO.sx('heal'); else if (el === 'BUFF') AUDIO.sx('buff');
           for (const w of tv) elemFx(el, w);
+          if (el !== 'HEAL' && el !== 'BUFF') { hitStop(95); fovKick(5); impactFx('flash'); }
           if (v.u.kind === 'foe' && el === 'PHYS' && first) { slashArc(V3(first), 0xff2020, rand(0, 3)); AUDIO.sx('slash'); }
           await sleep(420); break;
         }
@@ -2563,7 +2765,10 @@ async function playEvents(ev, st) {
         if (e.tag === 'MISS' || e.tag === 'NULL' || (e.tag === 'REPEL' && !e.dmg)) { floatText(V3(v, v.C.h + .2), e.tag, 'w'); await sleep(320); break; }
         if (e.ail) { v.u.ail = e.ail; setTimeout(() => floatText(V3(v, v.C.h + .6), AILS[e.ail].n.toUpperCase() + '!', 'w'), 250); }
         floatText(V3(v, v.C.h + .1), e.dmg + tagH, e.tag === 'WEAK' || e.tag === 'CRITICAL' ? 'w' : '');
-        if (e.tag === 'WEAK' || e.tag === 'CRITICAL') { AUDIO.sx('weak'); SHAKE = .5; }
+        const heavy = e.tag === 'WEAK' || e.tag === 'CRITICAL';
+        if (heavy) { AUDIO.sx('weak'); SHAKE = .5; impactFx('flash'); impactFx('lines'); fovKick(6); } else fovKick(2);
+        if (v.u.side === BV.mySide) impactFx('vig');
+        const hs = e.dead ? 150 : heavy ? 110 : 55; hitStop(hs); setTimeout(() => hitReact(v, heavy ? 1 : .6), hs);
         AUDIO.sx('hit', .7);
         if (e.dead) { v.u.dead = true; v.dead = true; v.u.down = false; v.C.play('die', { once: true, clamp: true }); burst(V3(v), v.u.kind === 'foe' ? 0xff1020 : 0xffffff, 26, 4, .4, .8); }
         else { v.C.play('hit', { once: true }); if (e.down) { v.u.down = true; burst(V3(v, v.C.h + .3), 0xffe600, 12, 2, .25, .6); } }
@@ -2707,12 +2912,14 @@ function renderBattleHUD() {
   // order: units on the acting side that still act this phase
   const ord = B.units.filter(u => u.side === B.phase && !u.dead && (!u.acted || u.id === B.active));
   $('order').innerHTML = ord.map(u => `<span class="${u.side !== BV.mySide ? 'e' : ''} ${u.id === B.active ? 'cur' : ''}">${u.kind === 'thief' ? THIEVES[u.key].suit : '☠'}</span>`).join('');
+  snapBars($('bparty'));
   $('bparty').innerHTML = B.units.filter(u => u.side === BV.mySide).map(u => {
     const T = THIEVES[u.key], b = u.buff || {}, d = u.deb || {};
     const tags = [u.down ? 'DOWN' : '', u.guard ? 'GUARD' : '', u.ail ? AILS[u.ail].n.toUpperCase() : '', b.atk ? 'ATK▲' : '', b.def ? 'DEF▲' : '', b.agi ? 'AGI▲' : '', d.atk ? 'ATK▼' : '', d.def ? 'DEF▼' : '', d.agi ? 'AGI▼' : ''].filter(Boolean).map(t => `<span class="tag">${t}</span>`).join('');
     const who = u.kind === 'thief' && !u.leader && u.tactic && u.tactic !== 'direct' ? TACTIC_SHORT[u.tactic] : u.owner === 'ai' ? 'AI' : u.pname ? esc(u.pname) : '';
-    return `<div class="pcard ${T && T.red ? 'r' : ''} ${u.id === B.active ? 'act' : ''} ${u.dead ? 'dead' : ''}"><div class="sx">${T ? T.suit : '☠'}</div><div class="bd"><div class="n">${esc(u.name)}${tags}<small>Lv${u.lv} ${who}</small></div><div class="bar2"><i style="width:${u.hp / u.mhp * 100}%"></i><em>${u.hp}</em></div>${u.kind === 'thief' ? `<div class="bar2 sp"><i style="width:${u.sp / u.msp * 100}%"></i><em>${u.sp}</em></div>` : ''}</div></div>`;
+    return `<div class="pcard ${T && T.red ? 'r' : ''} ${u.id === B.active ? 'act' : ''} ${u.dead ? 'dead' : ''}"><div class="sx">${T ? T.suit : '☠'}</div><div class="bd"><div class="n">${esc(u.name)}${tags}<small>Lv${u.lv} ${who}</small></div><div class="bar2" data-k="h${u.id}"><b></b><i data-w="${u.hp / u.mhp * 100}"></i><em>${u.hp}</em></div>${u.kind === 'thief' ? `<div class="bar2 sp" data-k="s${u.id}"><b></b><i data-w="${u.sp / u.msp * 100}"></i><em>${u.sp}</em></div>` : ''}</div></div>`;
   }).join('');
+  animBars($('bparty'));
 }
 function closeMenus() { BV.menu = null; $('cmd').classList.add('hid'); $('sub').classList.add('hid'); $('tinfo').classList.add('hid'); $('bwait').classList.add('hid'); BV.target = null; if (!$('modal').classList.contains('hid') && BV.modalBattle) closeModal(); }
 function promptIfMine() {
@@ -2939,11 +3146,15 @@ const ACTIVITIES = {
   cafe: { n: 'WORK A SHIFT', stat: 'charm', when: [1], closed: 'The Night Owl only hires for the evening rush.', yen: 2500, lines: ['You charm a table of regulars into ordering dessert.', 'You learn to carry six cups and one opinion.', 'A stranger tips you in old coins. You keep one.'] },
   craft: { n: 'BUILD GEAR', stat: 'craft', when: [0, 1], lines: ['You file a lockpick out of a hairpin and patience.', 'Sparks, smoke, and something that might work.', 'You rewire a flash bulb into something much brighter.'] },
   clinic: { n: 'VOLUNTEER', stat: 'empathy', when: [0], closed: 'Visiting hours are over.', lines: ['You read to a patient who pretends not to enjoy it.', 'You fold bandages and listen to a long, sad story.', 'A kid in the waiting room draws you a mask. It is very good.'] },
+  store: { n: 'STOCK SHELVES', stat: 'empathy', when: [0, 1], yen: 1500, lines: ['You restock the drinks fridge and help an old regular count their coins.', 'A delivery shows up wrong. You sort it before the manager notices.', 'You work the till and remember every regular by their snack.'] },
+  courier: { n: 'RUN DELIVERIES', stat: 'courage', when: [0], closed: 'The last delivery bike is gone for the day.', yen: 3000, need: 2, lines: ['You cut through three alleys and a very angry goose.', 'The parcel is heavy and the hill is steep. You make it anyway.', 'A guard dog and you reach an understanding.'] },
+  tutor: { n: 'TUTOR', stat: 'smarts', when: [0], closed: 'Your students have gone home.', yen: 4500, need: 3, lines: ['You explain fractions with playing cards. It works.', 'A first-year finally gets it, and so do you.', 'You mark essays and learn more than the writer did.'] },
 };
 function craftLoot() { const r = statRank('craft'); return r >= 5 ? ['flash', 'goho'] : r >= 3 ? ['flash'] : ['pick']; }
 function doActivity(id) {
   const A = ACTIVITIES[id], t = calNow(), wk = weekday(t.day) >= 5;
   if (!A.when.includes(t.slot)) { toast(A.closed, 'bad'); return; }
+  if (A.need && statRank(A.stat) < A.need) { toast(`This job wants ${A.stat} rank ${A.need}. Build it up first.`, 'bad'); return; }
   if (slotUsed()) { toast('You already spent this time slot. Wait for the host to move the day on.', 'bad'); return; }
   const amt = 2 + (wk ? 1 : 0), extra = [];
   openModal(`<h2>${A.n} · ${esc(zoneAt(...cellOf(PL.pos)) ? zoneAt(...cellOf(PL.pos)).n : '')}</h2><p>${esc(pick(A.lines))}</p><p><b style="color:#ffe600">${A.stat.toUpperCase()} +${amt}</b>${wk ? ' <small>(weekend bonus)</small>' : ''}${A.yen ? ` · ¥${A.yen.toLocaleString()}` : ''}${id === 'craft' ? ' · made: ' + craftLoot().map(k => ITEMS[k].n).join(', ') : ''}${id === 'clinic' ? ' · the crew\'s mood lifts' : ''}</p><p style="opacity:.75">${esc(calText())}</p><div class="opts"><button class="slant red" id="actOk">${glyph('ok')} DONE</button></div>`, () => finish(), true);
@@ -2972,30 +3183,39 @@ const BOND_GATE = { ACE: 'courage', QUEEN: 'charm', JACK: 'craft', DEUCE: 'empat
 function bondGateRank(next) { return next >= 7 ? 4 : next >= 5 ? 3 : next >= 3 ? 2 : 0; }
 const HANG_TALK = {
   ACE: [
-    ['Kai leans on the rooftop rail. "Do you ever think we are as bad as the people we rob?"', [['We take back what they stole. That is different.', 6], ['Maybe. I sleep fine anyway.', 3], ['Who cares, the yen is good.', 0]]],
-    ['Kai shows you a notebook. "Everyone Vane ever hurt. The list keeps growing."', [['Then we make it shorter. Together.', 6], ['Can I add a name?', 3], ['You should burn that thing.', 0]]],
-    ['"If I got caught, would you keep going without me?"', [['No crew leaves a thief behind.', 6], ['I would finish the job, then come for you.', 3], ['Probably.', 0]]],
-    ['Kai tosses you a spare mask. "In case yours ever cracks."', [['Then I owe you one. A big one.', 6], ['It is a bit plain.', 0], ['Thanks.', 3]]],
+    ['Kai buys two melon breads, then stares at the second one. "Habit. I always got food for two."', [['Who was the second one for?', 6], ['I will take it off your hands.', 3], ['Waste of money.', 0]]],
+    ['"My little sister. We lived on the street. Feeding her was the whole job."', [['You did that job well.', 6], ['That sounds rough.', 3], ['At least that is over.', 0]]],
+    ['"Police found us. I fought, slipped loose, grabbed her and ran. Then the alley ran out."', [['You never let go. They did that, not you.', 6], ['You were a kid.', 3], ['You should have run faster.', 0]]],
+    ['"They sent us to two families on opposite sides of the world. I do not even know her street."', [['Then we find it. The whole crew.', 6], ['Maybe she is happy there.', 3], ['Let it go.', 0]]],
+    ['Kai holds a letter with no address. "What do you even write after all those years?"', [['Start with what you remember about her.', 6], ['Say you are doing okay.', 3], ['Do not bother.', 0]]],
+    ['"I used to think family was one person. You people keep showing up."', [['We are not going anywhere.', 6], ['Somebody has to watch you.', 3], ['Do not get soft on me.', 0]]],
   ],
   QUEEN: [
-    ['Mika hangs upside down from the gym rings. "Bet you cannot hold a handstand for ten seconds."', [['Watch me.', 6], ['I will spot you instead.', 3], ['That sounds like a trap.', 0]]],
-    ['"People only notice me when I fall. So I do not fall."', [['I noticed you long before any of that.', 6], ['Falling is how you learn.', 3], ['Hm.', 0]]],
-    ['She slides you half a parfait. "Payment for listening to me rant earlier."', [['Rant any time. I will bring the next one.', 6], ['Deal.', 3], ['I was not really listening.', 0]]],
-    ['"My old coach says I am too reckless for the team. Am I?"', [['You are fearless. There is a difference.', 6], ['A little. It works for you.', 3], ['Yes.', 0]]],
+    ['Mika checks her phone. "I can give you ten minutes. People usually want more of me."', [['Ten is fine. What do you want to do?', 6], ['Lucky me.', 3], ['Then forget it.', 0]]],
+    ['"This team thing. I joined for the thrill, not to make friends."', [['Fine by me. We will be here anyway.', 6], ['The thrill is good too.', 3], ['Then why are you here?', 0]]],
+    ['"You covered me back in the Palace. Nobody asked you to."', [['You do not have to ask.', 6], ['It was good for the mission.', 3], ['You were in the way.', 0]]],
+    ['"My other friends like me when I am winning. I tested it once. Quiet phone for a week."', [['Lose all you like. We will still text.', 6], ['Their loss.', 3], ['So keep winning.', 0]]],
+    ['She slides you half a parfait. "I saved you some. I do not save people things."', [['Next one is on me.', 6], ['Thanks.', 3], ['I am not hungry.', 0]]],
+    ['"So this is what it is like. People who actually care. It is kind of terrifying."', [['You care back. That is why.', 6], ['You get used to it.', 3], ['Do not make it weird.', 0]]],
   ],
   JACK: [
-    ['Jun tapes his knuckles. "Coach says I have a temper. Coach is wrong. Probably."', [['Your temper saved us in the Academy.', 6], ['Coach might have a point.', 3], ['Hit something, you will feel better.', 0]]],
-    ['"I fixed the gym heater with a bat and a prayer. Do not tell anyone."', [['Your secret is safe. Teach me the bat part.', 6], ['Nice work.', 3], ['That is not how heaters work.', 0]]],
-    ['"My little brother thinks I am a hero. I am not. I am just loud."', [['Being there for him is what heroes do.', 6], ['Loud heroes still count.', 3], ['Then be quieter.', 0]]],
-    ['Jun hands you a dented thermos. "Soup. My mum made too much. Again."', [['Tell her it is the best soup in Lanternside.', 6], ['Thanks, Jun.', 3], ['Is it safe?', 0]]],
+    ['Jun stirs tea he has not touched. "My parents have scheduled my future through the year I turn forty."', [['Where is your name on that schedule?', 6], ['At least it is planned.', 3], ['Sounds comfortable.', 0]]],
+    ['"In the other world I may strike whatever I please. It is rather intoxicating."', [['It is not the same as being heard.', 6], ['You are good at it.', 3], ['Keep swinging then.', 0]]],
+    ['"One could simply take their desires. They would never trouble me again."', [['Then they would not be choosing to let you go.', 6], ['It is tempting, I get it.', 3], ['Do it.', 0]]],
+    ['"Suppose I told them no at dinner. The silence would be monumental."', [['Say it anyway. Practise on me.', 6], ['Pick a good night.', 3], ['Maybe just do what they want.', 0]]],
+    ['Jun adjusts a perfectly straight collar. "Tonight. I intend to tell them tonight."', [['Call us after, whatever happens.', 6], ['Good luck.', 3], ['Are you sure?', 0]]],
+    ['"I told them. Mother wept, Father shouted, and I remained in my chair. I have never felt taller."', [['That was all you.', 6], ['Proud of you.', 3], ['About time.', 0]]],
   ],
   DEUCE: [
-    ['Dee sketches on a napkin. "Swarm drone, version four. It can carry a whole sandwich."', [['Version five should carry two.', 6], ['Why a sandwich?', 3], ['Looks like scribbles to me.', 0]]],
-    ['"The clinic is short on volunteers again. I covered three shifts this week."', [['Next shift, I will come with you.', 6], ['You need rest too.', 3], ['Not my problem.', 0]]],
-    ['"Do you think the people we change remember us? Even a little?"', [['They remember how it felt to be free.', 6], ['Better if they do not.', 3], ['Who knows.', 0]]],
-    ['Dee pins a drone badge on your jacket. "Now it follows you too. Sort of."', [['I will wear it on every job.', 6], ['Does it record audio?', 3], ['Take it back.', 0]]],
+    ['Dee jogs in place. "Race you to the vending machine. Loser buys. Ace always lets me win."', [['I will not. Go!', 6], ['I will buy, save your legs.', 3], ['Grow up.', 0]]],
+    ['"Grandma packs two lunches. Says I run too much for one. Want the other?"', [['Tell her it is the best thing I ate all week.', 6], ['Sure, thanks.', 3], ['No.', 0]]],
+    ['"I have liked Mika since primary school. Ace knows. Do not make a face."', [['No face. What do you like about her?', 6], ['That is a long time.', 3], ['Give up already.', 0]]],
+    ['"Turned down again! That is fine. Now I know what to work on."', [['Work on it for you first.', 6], ['You are persistent.', 3], ['Take the hint.', 0]]],
+    ['"It was always Grandpa and Grandma at the school gate. I used to count the other parents."', [['They never missed, did they?', 6], ['That must have been hard.', 3], ['Parents are overrated.', 0]]],
+    ['"I heal people because I like having someone to come back to. That is you lot."', [['And we like coming back.', 6], ['Good healer.', 3], ['Do not get sappy.', 0]]],
   ],
 };
+const ARCANA = { ACE: 'THE TOWER', QUEEN: 'THE EMPRESS', JACK: 'THE CHARIOT', DEUCE: 'THE SUN' };
 function bondOf(k) { return SAVE.bonds[k] || (SAVE.bonds[k] = { rank: 1, pts: 0 }); }
 function scheduleHint(k) {
   const H = MAPS.town.hangs, by = {};
@@ -3006,14 +3226,14 @@ function bondsHTML() {
   return `<h2>BONDS</h2><p>Spend free time with the crew to raise their Bond Rank. Each rank unlocks a battle perk. Some ranks need you to grow first: ${THIEF_KEYS.map(k => `${k} wants ${BOND_GATE[k]}`).join(', ')}.</p>` +
     THIEF_KEYS.map(k => { const b = bondOf(k), T = THIEVES[k], m = SAVE.mood[k] ?? 60, f = SAVE.fatigue[k] || 0, perks = BOND_PERKS.filter(p => b.rank >= p.rank).map(p => p.n);
       const nxt = BOND_PERKS.find(p => p.rank > b.rank);
-      return `<div class="ecard" style="cursor:default"><b>${T.suit} ${k} · ${esc(T.real)}${k === SAVE.leader ? ' (you lead)' : ''}</b><br>BOND RANK ${b.rank}/${BOND_MAX} · ${b.rank < BOND_MAX ? `${b.pts}/${bondNeed(b.rank)} pts` : 'MAX'} · Mood: ${moodLabel(m)} · Fatigue ${f}%<br><small>Perks: ${perks.length ? perks.join(', ') : 'none yet'}${nxt ? ` · next at rank ${nxt.rank}: ${nxt.n}` : ''}</small><br><small style="opacity:.75">Find them at ${esc(scheduleHint(k))}</small></div>`;
+      return `<div class="ecard" style="cursor:default"><b>${T.suit} ${k} · ${esc(T.real)}${k === SAVE.leader ? ' (you lead)' : ''}</b> <small style="color:#ffe600">${ARCANA[k]}</small><br>BOND RANK ${b.rank}/${BOND_MAX} · ${b.rank < BOND_MAX ? `${b.pts}/${bondNeed(b.rank)} pts` : 'MAX'} · Mood: ${moodLabel(m)} · Fatigue ${f}%<br><small>Perks: ${perks.length ? perks.join(', ') : 'none yet'}${nxt ? ` · next at rank ${nxt.rank}: ${nxt.n}` : ''}</small><br><small style="opacity:.75">Find them at ${esc(scheduleHint(k))}</small></div>`;
     }).join('') + `<h2 style="margin-top:12px">YOU</h2>${socialHTML()}`;
 }
 function hangOut(k) {
   if (slotUsed()) { toast('You already spent this time slot.', 'bad'); return; }
-  const b = bondOf(k), T = THIEVES[k], L = HANG_TALK[k], [q, ans] = L[(b.rank - 1 + (calNow().day % 2)) % L.length];
+  const b = bondOf(k), T = THIEVES[k], L = HANG_TALK[k], [q, ans] = L[Math.min(b.rank - 1, L.length - 1)];
   const order = ans.map((a, i) => i).sort(() => Math.random() - .5);
-  openModal(`<h2>${T.suit} ${esc(T.real)} <small>(${k})</small></h2><p>${esc(q)}</p><div class="opts">${order.map(i => `<button class="slant" data-ha="${i}">${esc(ans[i][0])}</button>`).join('')}</div>`);
+  openModal(`<h2>${T.suit} ${esc(T.real)} <small>(${k} · ${ARCANA[k]})</small></h2><p>${esc(q)}</p><div class="opts">${order.map(i => `<button class="slant" data-ha="${i}">${esc(ans[i][0])}</button>`).join('')}</div>`);
   $('mpanel').querySelectorAll('[data-ha]').forEach(btn => btn.onclick = () => {
     const a = ans[+btn.dataset.ha], best = a[1] >= 6, mood = SAVE.mood[k] ?? 60;
     let pts = 5 + a[1] + (mood >= 70 ? 2 : 0) + (statRank('charm') - 1);
@@ -3101,7 +3321,7 @@ function openMirror(sel = []) {
   $('mfBack').onclick = closeModal;
 }
 // ---------------------------------------------------------------- the town map: markers and the crew
-const SPOT_LABEL = { study: 'STUDY (SMARTS)', train: 'TRAIN (COURAGE)', cafe: 'WORK A SHIFT (CHARM, YEN)', craft: 'BUILD GEAR (CRAFT, ITEMS)', clinic: 'VOLUNTEER (EMPATHY)', board: 'REQUEST BOARD', mirror: 'ENTER THE MIRROR ROOM' };
+const SPOT_LABEL = { study: 'STUDY (SMARTS)', train: 'TRAIN (COURAGE)', cafe: 'WORK A SHIFT (CHARM, YEN)', craft: 'BUILD GEAR (CRAFT, ITEMS)', clinic: 'VOLUNTEER (EMPATHY)', store: 'STOCK SHELVES (EMPATHY, YEN)', courier: 'RUN DELIVERIES (COURAGE 2, YEN)', tutor: 'TUTOR (SMARTS 3, YEN)', gear: 'GEAR SHOP (WEAPONS, ARMOR)', board: 'REQUEST BOARD', mirror: 'ENTER THE MIRROR ROOM' };
 function buildTown(D) {
   const W = WORLD; W.spots = []; W.hangCells = {}; W.npcs = [];
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
@@ -3142,7 +3362,7 @@ function townTarget() {
 }
 function townInteract(it) {
   if (it.type === 'hang') { hangOut(it.k); return; }
-  if (it.id === 'board') openBoard(); else if (it.id === 'mirror') openMirror(); else doActivity(it.id);
+  if (it.id === 'gear') openGear(); else if (it.id === 'board') openBoard(); else if (it.id === 'mirror') openMirror(); else doActivity(it.id);
 }
 function updateTown(dt, t) {
   for (const s of WORLD.spots || []) { s.gem.rotation.y += dt * 2; s.gem.position.y = 2.3 + Math.sin(t * 2 + s.x) * .12; }
@@ -3255,7 +3475,7 @@ function safeCard(c, name) {
   c = c || {}; const key = safeKey(c.key), lv = clamp(Math.floor(num(c.lv, 1)), 1, 99), bonus = {};
   for (const k of ['hp', 'sp', 'atk', 'mag', 'def', 'agi', 'luk']) if (c.bonus && c.bonus[k]) bonus[k] = clamp(Math.floor(num(c.bonus[k])), 0, 30);
   const st = thiefStats(key, lv, bonus), spirit = SPIRITS[c.spirit] && SPIRITS[c.spirit].lv <= lv ? c.spirit : null;
-  return { key, name: key, pname: safeName(name), lv, bonus, hp: clamp(Math.floor(num(c.hp, st.hp)), 0, st.hp), sp: clamp(Math.floor(num(c.sp, st.sp)), 0, st.sp), spirit,
+  return { key, name: key, pname: safeName(name), lv, bonus, gear: gearOf(c.gear), hp: clamp(Math.floor(num(c.hp, st.hp)), 0, st.hp), sp: clamp(Math.floor(num(c.sp, st.sp)), 0, st.sp), spirit,
     extra: (Array.isArray(c.extra) ? c.extra : []).filter(s => typeof s === 'string' && SKILLS[s] && SKILLS[s].cost > 0).slice(0, 3), perks: (Array.isArray(c.perks) ? c.perks : []).filter(p => BOND_PERKS.some(q => q.id === p)), tactic: 'direct' };
 }
 const NET = {
@@ -3465,15 +3685,17 @@ function hostStartDuel() {
 //  UI: title, lobby, HUD, modals, safe room, pause
 // =====================================================================
 const G = { mode: 'load', heat: 0, zone: null, bossDone: false, bossBattle: false, bossPending: false, heistDone: false, duel: false, lobbyMode: 'coop', last: performance.now(), t: 0 };
-function toast(msg, cls = '') { const d = document.createElement('div'); d.className = cls; d.textContent = msg; $('toast').appendChild(d); setTimeout(() => d.remove(), 2600); while ($('toast').children.length > 4) $('toast').firstChild.remove(); }
+function toast(msg, cls = '') { const d = document.createElement('div'); d.className = cls; d.textContent = msg; $('toast').appendChild(d); setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 180); }, 2450); while ($('toast').children.length > 4) $('toast').firstChild.remove(); }
 let modalOk = null;
 function openModal(html, onOk, okOnEnter, battle) { if (document.pointerLockElement) document.exitPointerLock(); $('mpanel').innerHTML = html; $('modal').classList.remove('hid'); modalOk = okOnEnter ? onOk : null; BV.modalBattle = !!battle; const f = $('mpanel').querySelector('button'); if (f && !battle) f.classList.add('focus'); }
 function closeModal() { $('modal').classList.add('hid'); $('mpanel').innerHTML = ''; modalOk = null; BV.modalBattle = false; }
 function refreshHUD() {
   $('cal').innerHTML = calHTML(); $('hud').classList.toggle('town', !!MAPDEF && MAPDEF.kind === 'hub');
-  $('heatB').style.width = G.heat + '%'; $('heatV').textContent = Math.round(G.heat) + '%'; $('gilt').textContent = '¥ ' + SAVE.yen.toLocaleString();
+  $('heatB').style.width = G.heat + '%'; $('heatV').textContent = Math.round(G.heat) + '%'; tickNum($('gilt'), SAVE.yen, n => '¥ ' + n.toLocaleString());
   const keys = NET.mode === 'solo' ? [SAVE.leader, ...THIEF_KEYS.filter(k => k !== SAVE.leader)] : [SAVE.leader];
-  $('me').innerHTML = keys.map(k => { const p = SAVE.party[k], s = thiefStats(k, p.lv, p.bonus), T = THIEVES[k]; return `<div class="pcard ${T.red ? 'r' : ''}"><div class="sx">${T.suit}</div><div class="bd"><div class="n">${k}<small>Lv${p.lv}</small></div><div class="bar2"><i style="width:${p.hp / s.hp * 100}%"></i><em>${p.hp}</em></div><div class="bar2 sp"><i style="width:${p.sp / s.sp * 100}%"></i><em>${p.sp}</em></div></div></div>`; }).join('');
+  snapBars($('me'));
+  $('me').innerHTML = keys.map(k => { const p = SAVE.party[k], s = thiefStats(k, p.lv, p.bonus), T = THIEVES[k]; return `<div class="pcard ${T.red ? 'r' : ''}"><div class="sx">${T.suit}</div><div class="bd"><div class="n">${k}<small>Lv${p.lv}</small></div><div class="bar2" data-k="mh${k}"><b></b><i data-w="${p.hp / s.hp * 100}"></i><em>${p.hp}</em></div><div class="bar2 sp" data-k="ms${k}"><b></b><i data-w="${p.sp / s.sp * 100}"></i><em>${p.sp}</em></div></div></div>`; }).join('');
+  animBars($('me'));
   $('others').innerHTML = [...REMOTES.values()].map(r => `<div>${THIEVES[r.key].suit} ${esc(r.name)} · ${r.key}${r.battle ? ' ⚔' : ''}</div>`).join('') + (NET.code ? `<div style="border-color:#ffe600">ROOM ${NET.code}</div>` : '');
 }
 function sendMyCard() { if (NET.mode === 'client') NET.send({ t: 'card', card: unitCard(SAVE.leader) }); }
@@ -3646,6 +3868,7 @@ function uiNav(root, dt) {
 function onGlyphsChanged() { if (PL.prompt) { $('prompt').dataset.h = ''; } }
 function frame() {
   const now = performance.now(), dt = Math.min(.05, (now - G.last) / 1000); G.last = now; G.t += dt;
+  HS.on = G.mode === 'battle' && HS.t > 0; const sdt = HS.on ? 0 : dt; if (HS.t > 0) HS.t = Math.max(0, HS.t - dt); updateTweens();
   pollPad();
   const modalOpen = !$('modal').classList.contains('hid');
   if (G.mode === 'title') { if (INPUT.hits.size || INPUT.padHits.size) showLobby(); }
@@ -3660,9 +3883,9 @@ function frame() {
     if (NET.isHost()) updateGuardsHost(dt); netTick(dt); updateRemotes(dt);
     if (modalOpen && !BV.modalBattle) { uiNav($('mpanel'), dt); if (modalOk && inp.hit('ok')) modalOk(); }
     else updateBattleInput(dt);
-    updateBattleViews(dt, G.t); updateCamBattle(dt);
+    updateBattleViews(sdt, G.t); updateCamBattle(dt);
   }
-  updateFX(dt);
+  updateFX(sdt);
   if (G.mode === 'explore' || G.mode === 'battle') OUTLINE.render(scene, cam);
   endInputFrame();
   requestAnimationFrame(frame);
@@ -3679,6 +3902,7 @@ setInterval(() => {
 async function boot() {
   loadSave(); AUDIO.setVol(SAVE.settings.vol); AUDIO.musicOn = SAVE.settings.music; MYMUSIC.load(); MYSFX.load();
   onResize(); applyGlyphSetting();
+  for (const id of ['hud', 'bui', 'lobby']) { const el = $(id); let hid = el.classList.contains('hid'); new MutationObserver(() => { const h = el.classList.contains('hid'); if (hid && !h) { el.classList.add('enter'); setTimeout(() => el.classList.remove('enter'), 1100); } hid = h; }).observe(el, { attributes: true, attributeFilter: ['class'] }); } // entrance cascades play when a screen opens
   try { await loadModels(); }
   catch (e) { $('loadMsg').textContent = 'Could not load the 3D models (' + (e.message || e) + '). Serve this folder over HTTP.'; console.error(e); return; }
   $('loadMsg').textContent = 'DRESSING THE SET...'; await nextFrame();
