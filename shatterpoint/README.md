@@ -2,7 +2,7 @@
 
 A 3D heist RPG for the browser: live a student's week in Lanternside, sneak through a Palace, ambush its Shadows, and fight them in stylish turn-based battles. Play solo with a crew of four, team up with up to 3 friends, or settle things 1v1 in the Back-Room Duel.
 
-**Play:** <https://gwdtheguy.github.io/Cheap-knockoff-games/phantom-protocol/>
+**Play:** <https://gwdtheguy.github.io/Cheap-knockoff-games/shatterpoint/>
 
 ## How it plays
 
@@ -77,7 +77,7 @@ The page loads its models with `fetch`, so it must be served over HTTP. Opening 
 python -m http.server 8000
 ```
 
-Then open <http://localhost:8000/phantom-protocol/>. Progress is saved in the browser (localStorage).
+Then open <http://localhost:8000/shatterpoint/>. Progress is saved in the browser (localStorage).
 
 ## Files
 
