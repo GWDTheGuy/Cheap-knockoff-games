@@ -37,6 +37,75 @@ input{font-family:var(--f)}
 .press{margin-top:9vh;font-size:22px;letter-spacing:.3em;animation:blink 1.2s steps(2) infinite;position:relative}
 @keyframes blink{50%{opacity:.25}}
 .credit{position:absolute;bottom:14px;left:18px;font:12px/1.4 Arial,sans-serif;color:#b9a;opacity:.8}
+/* ---------- main menu ---------- */
+#menu{background:radial-gradient(circle at 70% 40%,#4a0006 0,#120002 45%,var(--ink) 75%);flex-direction:column;align-items:flex-start;padding:0 8vw}
+#menu .rays{position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg,rgba(230,0,18,.16) 0 6deg,transparent 6deg 18deg);animation:spin 60s linear infinite;pointer-events:none}
+#menu.scene{background:linear-gradient(90deg,rgba(8,6,14,.55) 0,rgba(8,6,14,.2) 28%,rgba(8,6,14,0) 44%)}
+#menu.scene .rays{display:none}
+.mhead{position:relative;font-size:clamp(34px,6vw,84px);font-style:italic;transform:skew(-8deg) rotate(-3deg);text-shadow:5px 5px 0 var(--red);margin-bottom:4vh}
+.mlist{position:relative;display:flex;flex-direction:column;gap:2vh;width:min(420px,84vw)}
+.mlist .slant{text-align:left;font-size:clamp(20px,3.4vh,30px);padding:14px 36px;min-height:56px}
+.mlist .slant:nth-child(2){margin-left:18px}.mlist .slant:nth-child(3){margin-left:36px}.mlist .slant:nth-child(4){margin-left:54px}
+.mlist small{display:block;font:bold 12px Arial,sans-serif;font-style:normal;opacity:.7}
+#lobby .card.focus,#lobby .field.focus,#lobby .seg button.focus,.panel .seg button.focus,.panel input.focus,.panel .tabs button.focus{outline:4px solid var(--gold);outline-offset:3px}
+#menu{justify-content:flex-start;padding:7vh 0 0 5vw}
+#menu .glass{position:absolute;width:46vmin;height:46vmin;pointer-events:none;overflow:visible}
+#menu .glass.tl{left:0;top:0}#menu .glass.tr{right:0;top:0;transform:scaleX(-1)}
+#menu .glass.bl{left:0;bottom:0;transform:scaleY(-1)}#menu .glass.br{right:0;bottom:0;transform:scale(-1)}
+.glass polygon{fill:url(#shard);stroke:rgba(235,244,255,.55);stroke-width:1.2;animation:shard 9s ease-in-out infinite alternate}
+.glass polygon:nth-of-type(3n){animation-duration:12s;animation-delay:-4s}.glass polygon:nth-of-type(3n+1){animation-duration:15s;animation-delay:-9s}
+@keyframes shard{from{transform:translate(0,0)}to{transform:translate(5px,7px)}}
+#menu .mhead{font-family:Impact,"Arial Narrow Bold",var(--f);font-size:min(9.4vw,15vh);line-height:1.02;letter-spacing:.01em;padding:0 .12em;margin-bottom:9vh;transform:skew(-7deg) rotate(-2deg);text-shadow:none;color:transparent;
+background:linear-gradient(112deg,transparent 0 31.2%,#E60012 31.4% 32.1%,transparent 32.3% 68%,#12090c 68.2% 68.8%,transparent 69%),linear-gradient(180deg,#fff 0 34%,#aeb4c4 52%,#f4f6ff 55%,#8d93a8 80%,#e6e9f2);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(4px 4px 0 #8e0010) drop-shadow(0 6px 14px rgba(0,0,0,.8))}
+#menu .mlist{counter-reset:m;width:min(400px,60vw);gap:1.6vh;filter:drop-shadow(0 5px 8px rgba(0,0,0,.55))}
+#menu .mlist .slant{counter-increment:m;position:relative;background:rgba(13,12,20,.8);color:var(--paper);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);padding-left:70px}
+#menu .mlist .slant:disabled{opacity:1;color:#8a8494}
+#menu .mlist .slant::before{content:"0" counter(m);position:absolute;left:30px;top:50%;transform:translateY(-50%);font-size:13px;color:#ff4a58}
+#menu .mlist .slant:not(:disabled):hover,#menu .mlist .slant.focus{background:linear-gradient(95deg,#e60012,#8e0010 70%,#52000a);box-shadow:inset 0 0 0 2px #fff,inset 0 0 18px rgba(255,120,130,.8);transform:scale(1.07) rotate(-2deg)}
+#menu .mlist .slant.focus::before,#menu .mlist .slant:not(:disabled):hover::before{color:#fff}
+body.reduced .glass polygon,body.reduced #title .rays,body.reduced #menu .rays,body.reduced #splash .lines{animation:none}
+/* menu pieces clear out as the glass breaks, and return as it reforms */
+#menu .mhead,#menu .mlist,#menu .glass{transition:translate .17s var(--ei),opacity .17s linear;will-change:translate,opacity}
+#menu.away{pointer-events:none}#menu.away .mhead,#menu.away .mlist,#menu.away .glass{opacity:0}
+#menu .slant.picked,#lobby .slant.picked{animation:picked .24s ease-out both}
+@keyframes picked{0%{filter:brightness(1)}30%{filter:brightness(2.6);translate:14px 0}100%{filter:brightness(1.15);translate:26px 0}}
+#menu.fx-out .mhead,#menu.fx-out .mlist{translate:-9vw 0;opacity:0}#menu.fx-out .glass{opacity:0}
+/* ---------- online hub: a second face of the main menu, with the crew named on the rooftop ---------- */
+#menu:not(.hub) .hubonly,#menu.hub .mainonly{display:none}
+#menu .mhead span{display:block;font:bold clamp(11px,1.7vh,15px) Arial,sans-serif;letter-spacing:.42em;-webkit-text-fill-color:#fff;margin-top:1vh}
+#menu.hub .mhead{margin-bottom:6vh}
+#menu.scene.hub{background:linear-gradient(90deg,rgba(10,4,10,.86) 0,rgba(10,4,10,.62) 27%,rgba(10,4,10,0) 45%)}
+#crewTags{position:absolute;inset:0;pointer-events:none}
+#crewTags div{position:absolute;display:none;translate:-50% -100%;background:rgba(13,10,18,.92);border-left:5px solid var(--red);box-shadow:4px 4px 0 var(--red);padding:3px 14px 4px 10px;transform:skew(-9deg);white-space:nowrap;font-style:italic;font-size:clamp(14px,2.5vh,22px)}
+#crewTags div.on{display:block;animation:tagIn .22s var(--ob) both}
+#crewTags small{display:block;font:bold 10px Arial,sans-serif;font-style:normal;letter-spacing:.18em;color:#ff6a76;text-transform:uppercase}
+@keyframes tagIn{from{opacity:0;transform:skew(-9deg) translate(-18px,8px) scale(1.35)}to{opacity:1;transform:skew(-9deg)}}
+body.reduced #crewTags div.on{animation:none}
+#netNote{position:fixed;z-index:37;left:50%;top:13vh;translate:-50% 0;display:none;min-width:min(460px,86vw);text-align:center;cursor:pointer;background:linear-gradient(112deg,#15090e 0 78%,#8e0010 78% 84%,#15090e 84%);border:3px solid var(--paper);box-shadow:10px 10px 0 var(--red);padding:12px 30px 14px;transform:skew(-8deg)}
+#netNote.on{display:block;animation:noteIn .28s var(--ob) both}
+#netNote b{display:block;font-family:Impact,"Arial Narrow Bold",var(--f);font-size:clamp(24px,4.6vh,40px);font-style:italic;letter-spacing:.04em;text-shadow:3px 3px 0 var(--red)}
+#netNote span{display:block;font:bold 13px Arial,sans-serif;color:#e8dfe6;margin-top:4px}
+@keyframes noteIn{0%{opacity:0;scale:1.3}60%{opacity:1;scale:.97}100%{scale:1}}
+body.reduced #netNote.on{animation:none}
+.netcard h2{font-family:Impact,"Arial Narrow Bold",var(--f);font-style:italic;font-size:clamp(30px,6vh,54px);text-shadow:4px 4px 0 var(--red)}
+#menu.setting .mhead,#menu.setting .mlist{translate:-9vw 0;opacity:0;pointer-events:none}
+.modal.setover{justify-content:flex-start;background:linear-gradient(90deg,rgba(8,4,10,.5),rgba(8,4,10,0) 58%)}
+.modal.setover .panel{box-sizing:border-box;width:min(620px,48vw);min-width:min(420px,94vw);height:94vh;max-height:94vh;margin-left:1.6vw;transform:none;display:flex;flex-direction:column;background:linear-gradient(160deg,rgba(18,9,14,.94),rgba(12,8,16,.9));border:0;border-left:5px solid var(--red);box-shadow:0 0 0 1px rgba(255,255,255,.2),12px 12px 0 rgba(0,0,0,.45);padding:2.4vh 2vw;clip-path:polygon(0 0,100% 0,100% 94%,96% 100%,0 100%);animation:setIn .24s var(--eo) backwards}
+@keyframes setIn{from{opacity:0;translate:-48px 0}}
+body.reduced .modal.setover .panel{animation:none}
+.setover .panel h2{font-family:Impact,"Arial Narrow Bold",var(--f);font-size:clamp(30px,6vh,52px);margin:0 0 1vh}
+.stabs{display:flex;gap:4px;border-bottom:2px solid var(--red);margin-bottom:1vh}
+.spage{flex:1;overflow:auto;min-height:0;padding:2px 6px}
+.srow{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;padding:1.25vh 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.srow b{display:block;font:bold 15px Arial,sans-serif;letter-spacing:.04em;color:#fff}
+.srow small{display:block;font:12px Arial,sans-serif;color:#b9a9b4;max-width:240px}
+.srange{display:flex;align-items:center;gap:10px}.srange input{width:min(190px,18vw);accent-color:var(--red)}.srange output{font:bold 14px Arial,sans-serif;min-width:44px;text-align:right}
+.sbtn{background:var(--paper);color:var(--ink);border:0;padding:8px 16px;font-size:14px;transform:skew(-10deg);cursor:pointer}
+.sbtn:disabled{opacity:.45}.sbtn.focus,.sbtn:not(:disabled):hover{background:var(--gold)}
+.skeys{font:12px/1.7 Arial,sans-serif;color:#cbbfc8;margin-top:1.4vh}.skeys b{color:#ff6a76;letter-spacing:.1em}
+.sfoot{padding-top:1.4vh}
+body:has(.modal.setover:not(.hid)) #toast{left:74%}
+#fps{position:fixed;right:10px;bottom:8px;z-index:50;font:bold 13px Arial,sans-serif;color:#fff;background:rgba(0,0,0,.65);padding:2px 8px;pointer-events:none}
 /* ---------- lobby ---------- */
 #lobby{background:linear-gradient(115deg,var(--ink) 0 58%,var(--red) 58% 61%,#16070a 61%);flex-direction:column;justify-content:flex-start;padding:2.5vh 3vw;overflow:auto}
 .lobbyHead{display:flex;align-items:flex-end;gap:18px;width:100%;flex-wrap:wrap}
@@ -298,7 +367,9 @@ input{font-family:var(--f)}
 @keyframes linesF{from{opacity:1;transform:scale(1.1)}to{opacity:0;transform:scale(1.6) rotate(3deg)}}
 .ifx.vig{background:radial-gradient(circle at 50% 50%,transparent 42%,rgba(230,0,18,.7) 100%);animation:vigF .55s var(--eo) forwards}
 @keyframes vigF{from{opacity:1}to{opacity:0}}
-@media (prefers-reduced-motion:reduce){.ifx.flash,.ifx.lines{display:none}.logo{animation:none}}
+body.reduced .ifx.flash,body.reduced .ifx.lines{display:none}
+body.reduced .logo,body.reduced .banner,body.reduced .panel{animation:none}
+body.reduced .banner{transform:rotate(-7deg)}
 </style>
 </head>
 <body>
@@ -314,6 +385,33 @@ input{font-family:var(--f)}
   <div class="credit">An original heist RPG &middot; maps, Shadows &amp; emblems built in Blender &middot; CC0 base models by Quaternius &middot; three.js &middot; PeerJS</div>
 </div>
 
+<div id="menu" class="screen hid">
+  <div class="rays"></div>
+  <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="shard" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".45" stop-color="#9fb4d8" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".22"/></linearGradient></defs></svg>
+  <svg class="glass tl" viewBox="0 0 400 400" aria-hidden="true"><polygon points="0,0 190,0 96,34 0,62" style="fill:#14090d;stroke:#e60012;stroke-width:2.5;animation:none"/><polygon points="0,62 52,46 0,210" style="fill:#8e0010;stroke:#ff3a48;animation:none"/><polygon points="150,0 262,0 176,58"/><polygon points="96,34 168,20 112,98"/><polygon points="0,96 70,128 0,176"/><polygon points="236,40 268,52 224,82"/><polygon points="52,170 104,196 60,204"/><polygon points="300,8 336,2 306,34"/><polygon points="14,262 40,236 36,292"/><path d="M12 320 L12 12 L320 12" fill="none" stroke="#e60012" stroke-width="2" opacity=".8"/></svg>
+  <svg class="glass tr" viewBox="0 0 400 400" aria-hidden="true"><polygon points="0,0 190,0 96,34 0,62" style="fill:#14090d;stroke:#e60012;stroke-width:2.5;animation:none"/><polygon points="0,62 52,46 0,210" style="fill:#8e0010;stroke:#ff3a48;animation:none"/><polygon points="150,0 262,0 176,58"/><polygon points="96,34 168,20 112,98"/><polygon points="0,96 70,128 0,176"/><polygon points="236,40 268,52 224,82"/><polygon points="52,170 104,196 60,204"/><polygon points="300,8 336,2 306,34"/><polygon points="14,262 40,236 36,292"/><path d="M12 320 L12 12 L320 12" fill="none" stroke="#e60012" stroke-width="2" opacity=".8"/></svg>
+  <svg class="glass bl" viewBox="0 0 400 400" aria-hidden="true"><polygon points="0,0 190,0 96,34 0,62" style="fill:#14090d;stroke:#e60012;stroke-width:2.5;animation:none"/><polygon points="0,62 52,46 0,210" style="fill:#8e0010;stroke:#ff3a48;animation:none"/><polygon points="150,0 262,0 176,58"/><polygon points="96,34 168,20 112,98"/><polygon points="0,96 70,128 0,176"/><polygon points="236,40 268,52 224,82"/><polygon points="52,170 104,196 60,204"/><polygon points="300,8 336,2 306,34"/><polygon points="14,262 40,236 36,292"/><path d="M12 320 L12 12 L320 12" fill="none" stroke="#e60012" stroke-width="2" opacity=".8"/></svg>
+  <svg class="glass br" viewBox="0 0 400 400" aria-hidden="true"><polygon points="0,0 190,0 96,34 0,62" style="fill:#14090d;stroke:#e60012;stroke-width:2.5;animation:none"/><polygon points="0,62 52,46 0,210" style="fill:#8e0010;stroke:#ff3a48;animation:none"/><polygon points="150,0 262,0 176,58"/><polygon points="96,34 168,20 112,98"/><polygon points="0,96 70,128 0,176"/><polygon points="236,40 268,52 224,82"/><polygon points="52,170 104,196 60,204"/><polygon points="300,8 336,2 306,34"/><polygon points="14,262 40,236 36,292"/><path d="M12 320 L12 12 L320 12" fill="none" stroke="#e60012" stroke-width="2" opacity=".8"/></svg>
+  <div class="mhead mainonly">SHATTERPOINT</div>
+  <div class="mlist mainonly">
+    <button class="slant" id="mContinue">CONTINUE<small id="mContinueSub"></small></button>
+    <button class="slant" id="mNew">NEW GAME</button>
+    <button class="slant" id="mMulti">MULTIPLAYER</button>
+    <button class="slant" id="mSettings">SETTINGS</button>
+  </div>
+  <div class="mhead hubonly">ONLINE<span>ASSEMBLE YOUR CREW</span></div>
+  <div class="mlist hubonly">
+    <button class="slant" id="hubHost">HOST PARTY<small>Open a co-op room now · up to 4</small></button>
+    <button class="slant" id="hubJoin">JOIN PARTY<small>Enter a 6-character room code</small></button>
+    <button class="slant" id="hubRoom">PRIVATE ROOM<small>Choose raid or duel, then open</small></button>
+    <button class="slant" id="hubBack">BACK</button>
+  </div>
+  <div id="crewTags"></div>
+</div>
+
+<div id="fps" class="hid"></div>
+<div id="netNote" role="alert" onclick="this.classList.remove('on')"></div>
+
 <div id="lobby" class="screen hid tone toneL">
   <div class="lobbyHead"><h1>PICK YOUR CHARACTER</h1></div>
   <div class="deck" id="deck"></div>
@@ -323,12 +421,13 @@ input{font-family:var(--f)}
   </div>
   <div class="row">
     <button class="slant red" id="bSolo">SOLO HEIST</button>
-    <button class="slant" id="bHost">HOST RAID</button>
+    <button class="slant" id="bHost">HOST PARTY</button>
     <input id="jcode" class="field" maxlength="6" placeholder="ROOM CODE" style="width:150px;text-transform:uppercase">
-    <button class="slant" id="bJoin">JOIN RAID</button>
+    <button class="slant" id="bJoin">JOIN PARTY</button>
     <button class="slant red hid" id="bStart">START HEIST</button>
     <button class="slant hid" id="bCopy">COPY CODE</button>
     <button class="slant" id="bMyMusic">ADD SOUND FOLDER</button>
+    <button class="slant" id="bBack">BACK</button>
   </div>
   <div id="lobbyInfo"></div>
   <div id="plist"></div>
@@ -373,6 +472,7 @@ input{font-family:var(--f)}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
 
 // =====================================================================
@@ -399,7 +499,10 @@ const INPUT = {
   locked: false,
 };
 addEventListener('keydown', e => {
-  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) { if (e.code === 'Escape' || e.code === 'Enter') e.target.blur(); return; }
+  const el = e.target, tag = el && el.tagName;
+  if (tag === 'TEXTAREA' || tag === 'INPUT' && el.type !== 'range') { if (['Escape', 'Enter', 'ArrowUp', 'ArrowDown'].includes(e.code)) el.blur(); return; }
+  if (tag === 'INPUT') { el.blur(); e.preventDefault(); }
+  if (tag === 'BUTTON' && (e.code === 'Enter' || e.code === 'NumpadEnter')) e.preventDefault(); // uiNav does the click
   if (e.code === 'F11') { e.preventDefault(); toggleFullscreen(); return; }
   if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Backspace'].includes(e.code)) e.preventDefault();
   // one new press per frame; extras wait for the next frame instead of being lost on slow frames
@@ -505,15 +608,15 @@ function toggleFullscreen() {
 
 // ---------------------------------------------------------------- procedural audio (acid-jazz / funk)
 const AUDIO = {
-  ctx: null, master: null, music: null, sfx: null, vol: 0.8, musicOn: true, track: null, step: 0, nextT: 0, timer: null, noiseBuf: null,
+  ctx: null, master: null, music: null, sfx: null, vol: 0.8, musicVol: 1, sfxVol: 1, musicOn: true, track: null, step: 0, nextT: 0, timer: null, noiseBuf: null,
   unlock() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const c = this.ctx = new AC();
     this.master = c.createGain(); this.master.gain.value = this.vol; this.master.connect(c.destination);
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(this.master);
-    this.music = c.createGain(); this.music.gain.value = this.musicOn ? .55 : 0; this.music.connect(comp);
-    this.sfx = c.createGain(); this.sfx.gain.value = .9; this.sfx.connect(comp);
+    this.music = c.createGain(); this.music.gain.value = this.musicOn ? .55 * this.musicVol : 0; this.music.connect(comp);
+    this.sfx = c.createGain(); this.sfx.gain.value = .9 * this.sfxVol; this.sfx.connect(comp);
     // a short room reverb for the Rhodes
     const conv = c.createConvolver(); const len = c.sampleRate * 1.6, ir = c.createBuffer(2, len, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
@@ -523,7 +626,9 @@ const AUDIO = {
     if (this.want) this.play(this.want);
   },
   setVol(v) { this.vol = v; if (this.master) this.master.gain.value = v; },
-  setMusic(on) { this.musicOn = on; if (this.music) this.music.gain.setTargetAtTime(on ? .55 : 0, this.ctx.currentTime, .1); $('bMusic') && ($('bMusic').style.opacity = on ? 1 : .4); },
+  setMusicVol(v) { this.musicVol = v; this.setMusic(this.musicOn); },
+  setSfxVol(v) { this.sfxVol = v; if (this.sfx) this.sfx.gain.value = .9 * v; },
+  setMusic(on) { this.musicOn = on; if (this.music) this.music.gain.setTargetAtTime(on ? .55 * this.musicVol : 0, this.ctx.currentTime, .1); $('bMusic') && ($('bMusic').style.opacity = on ? 1 : .4); },
   play(name) { this.want = name; if (!this.ctx || this.track === name) return; this.track = name; this.step = 0; this.nextT = this.ctx.currentTime + .08; },
   stop() { this.track = null; this.want = null; MYMUSIC.sync(); },
   // --- instruments
@@ -723,7 +828,7 @@ const MYMUSIC = {
   reset() { for (const k in this.players) { const p = this.players[k]; p.pause(); URL.revokeObjectURL(p.src); } this.players = {}; this.cur = null; },
   // where the player is right now
   place() {
-    if (G.mode === 'title' || G.mode === 'lobby') return 'title';
+    if (G.mode === 'title' || G.mode === 'menu' || G.mode === 'lobby') return 'title';
     if (G.mode === 'battle') return BV.B && BV.B.units.some(u => u.boss) ? 'boss' : 'battle';
     if (!$('splash').classList.contains('hid') && $('splash').textContent.includes('HEIST COMPLETE') || !$('modal').classList.contains('hid') && $('hcGo')) return 'ending';
     if (!MAPDEF) return null;
@@ -752,7 +857,7 @@ const MYMUSIC = {
     this.cur = slot; if (!slot) return false;
     let p = this.players[slot];
     if (!p) { p = this.players[slot] = new Audio(); p.onended = () => { this.next(slot); p.play().catch(() => {}); }; this.next(slot); }
-    p.volume = AUDIO.musicOn ? Math.min(1, AUDIO.vol * .7) : 0;
+    p.volume = AUDIO.musicOn ? Math.min(1, AUDIO.vol * AUDIO.musicVol * .7) : 0;
     if (p.paused) p.play().catch(() => {});
     return true;
   },
@@ -960,10 +1065,10 @@ const SOCIAL_STATS = ['smarts', 'courage', 'craft', 'empathy', 'charm'];
 function newSave() {
   const party = {}; for (const k of THIEF_KEYS) { const st = thiefStats(k, 1); party[k] = { lv: 1, xp: 0, hp: st.hp, sp: st.sp, spirit: null, tactic: 'direct', bonus: {}, extra: [] }; }
   return {
-    v: 2, name: '', leader: 'ACE', party, yen: 3000, items: { tonic: 3, focus: 1, cure: 1, bead: 1, flash: 1, pick: 1, goho: 1 }, spirits: [], chests: [], flags: [], cleared: {}, lastMap: 'town', requests: { taken: {}, done: [] }, lastAct: '', depth: { undertrack: 1, spire: 1 },
+    v: 2, started: false, name: '', leader: 'ACE', party, yen: 3000, items: { tonic: 3, focus: 1, cure: 1, bead: 1, flash: 1, pick: 1, goho: 1 }, spirits: [], chests: [], flags: [], cleared: {}, lastMap: 'town', requests: { taken: {}, done: [] }, lastAct: '', depth: { undertrack: 1, spire: 1 },
     day: 1, slot: 0, social: { smarts: 0, courage: 0, craft: 0, empathy: 0, charm: 0 }, bonds: { ACE: { rank: 1, pts: 0 }, QUEEN: { rank: 1, pts: 0 }, JACK: { rank: 1, pts: 0 }, DEUCE: { rank: 1, pts: 0 } },
     gear: {}, mood: { ACE: 70, QUEEN: 70, JACK: 70, DEUCE: 70 }, fatigue: { ACE: 0, QUEEN: 0, JACK: 0, DEUCE: 0 }, story: 0, heists: 0,
-    settings: { vol: .8, music: true, sens: 1, invY: false, glyphs: 'auto' },
+    settings: { vol: .8, music: true, musicVol: 1, sfxVol: 1, sens: 1, padSens: 1, invY: false, invX: false, glyphs: 'auto', res: 'high', outlines: true, fps: false },
   };
 }
 let SAVE = newSave();
@@ -972,8 +1077,8 @@ function loadSave() {
     let s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
     if (!s) { const o = JSON.parse(localStorage.getItem(OLD_SAVE_KEY) || 'null'); if (o && o.party) s = migrateV1(o); }
     if (s && s.party && s.party.ACE) {
-      const n = newSave(); SAVE = Object.assign(n, s);
-      SAVE.settings = Object.assign(n.settings, s.settings || {}); SAVE.items = Object.assign({}, s.items || {});
+      const n = newSave(); if (s.started === undefined) n.started = true; SAVE = Object.assign(n, s);
+      SAVE.settings = Object.assign(n.settings, s.settings || {}); if (s.settings && s.settings.padSens === undefined && s.settings.sens) SAVE.settings.padSens = s.settings.sens; SAVE.items = Object.assign({}, s.items || {});
       for (const k of ['social', 'bonds', 'gear', 'mood', 'fatigue', 'depth', 'cleared']) SAVE[k] = Object.assign(n[k], s[k] || {});
       for (const k of THIEF_KEYS) SAVE.party[k] = Object.assign(n.party[k], (s.party || {})[k] || {});
       if (!Array.isArray(SAVE.spirits)) SAVE.spirits = [];
@@ -988,11 +1093,16 @@ function loadSave() {
 }
 // v1 (Gilded Hotel build) -> v2: keep levels and items, gilt becomes Yen, old cards are dropped
 function migrateV1(o) {
-  const n = newSave(); n.name = o.name || ''; n.leader = THIEVES[o.leader] ? o.leader : 'ACE'; n.yen = Math.round((o.gilt || 0) * 10) + 3000;
+  const n = newSave(); n.started = true; n.name = o.name || ''; n.leader = THIEVES[o.leader] ? o.leader : 'ACE'; n.yen = Math.round((o.gilt || 0) * 10) + 3000;
   for (const k of THIEF_KEYS) if (o.party[k]) { const p = o.party[k], lv = clamp(p.lv | 0 || 1, 1, 99), st = thiefStats(k, lv); n.party[k] = Object.assign(n.party[k], { lv, xp: p.xp | 0, hp: st.hp, sp: st.sp }); }
   for (const [k, v] of Object.entries(o.items || {})) if (ITEMS[k]) n.items[k] = v | 0;
   n.settings = Object.assign(n.settings, o.settings || {});
   return n;
+}
+// the player's choice wins; without one, ?motion=full or the system's own setting decides
+function reducedMotion() {
+  const m = SAVE.settings.motion; if (m) return m === 'reduced';
+  return new URLSearchParams(location.search).get('motion') !== 'full' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { } }
 // bond perks: rank thresholds unlock battle perks for that party member
@@ -1048,6 +1158,20 @@ scene.background = new THREE.Color(0x0a0204);
 scene.fog = new THREE.Fog(0x0a0204, 18, 70);
 const hemi = new THREE.HemisphereLight(0xffe2c0, 0x2a0508, 1.35); scene.add(hemi);
 const keyLight = new THREE.DirectionalLight(0xfff0e0, 1.1); keyLight.position.set(8, 20, 6); scene.add(keyLight);
+// render resolution, as a share of the sharpest the game draws
+const RES = { low: .6, medium: .8, high: 1 };
+function applySettings() {
+  const S = SAVE.settings;
+  AUDIO.setVol(S.vol); AUDIO.musicVol = S.musicVol; AUDIO.setSfxVol(S.sfxVol); if (AUDIO.ctx) AUDIO.setMusic(S.music); else AUDIO.musicOn = S.music;
+  const ratio = Math.min(devicePixelRatio || 1, 1.75) * (RES[S.res] || 1);
+  if (R.getPixelRatio() !== ratio) { R.setPixelRatio(ratio); onResize(); }
+  OUTLINE.enabled = S.outlines !== false;
+  document.body.classList.toggle('reduced', reducedMotion());
+  $('fps').classList.toggle('hid', !S.fps);
+}
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => document.body.classList.toggle('reduced', reducedMotion()));
+const FPS = { n: 0, t: 0 }, _aside = new THREE.Quaternion();
+function countFps(now) { FPS.n++; if (now - FPS.t >= 500) { if (SAVE.settings.fps) $('fps').textContent = Math.round(FPS.n * 1000 / (now - FPS.t)) + ' FPS'; FPS.n = 0; FPS.t = now; } }
 function onResize() { R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); const t = $('trans'); t.width = innerWidth; t.height = innerHeight; }
 addEventListener('resize', onResize); document.addEventListener('fullscreenchange', () => setTimeout(onResize, 60));
 // 4-tone cel ramp
@@ -1373,7 +1497,7 @@ const KICK = { fov: 0, v: 0, dash: 0 }; // spring-driven FOV punch (and dash wid
 function fovKick(deg) { KICK.v += deg * 22; }
 function applyFov(dt, base) { KICK.v += (-KICK.fov * 140 - KICK.v * 13) * dt; KICK.fov += KICK.v * dt; const f = base + KICK.fov; if (Math.abs(cam.fov - f) > .001) { cam.fov = f; cam.updateProjectionMatrix(); } }
 // camera shake: trauma squared, smooth noise instead of white noise
-function shakeOffset(trauma, scale) { const a = Math.min(1, trauma); const m = a * a * scale, t = G.t * 38; return new THREE.Vector3(Math.sin(t + 1.3) + Math.sin(t * 2.3) * .5, Math.sin(t * 1.7 + 4.1) + Math.sin(t * 2.9 + 2) * .5, Math.sin(t * 1.3 + 7) * .5).multiplyScalar(m * .66); }
+function shakeOffset(trauma, scale) { const a = Math.min(1, trauma); const m = reducedMotion() ? 0 : a * a * scale, t = G.t * 38; return new THREE.Vector3(Math.sin(t + 1.3) + Math.sin(t * 2.3) * .5, Math.sin(t * 1.7 + 4.1) + Math.sin(t * 2.9 + 2) * .5, Math.sin(t * 1.3 + 7) * .5).multiplyScalar(m * .66); }
 function impactFx(kind) { const d = document.createElement('div'); d.className = 'ifx ' + kind; $('fx').appendChild(d); setTimeout(() => d.remove(), 600); }
 const TW = [];
 function tween(ms, fn, ease = EASE.outCubic) { return new Promise(res => TW.push({ t0: performance.now(), ms, fn, ease, res })); }
@@ -2001,9 +2125,9 @@ function interactTarget(dir, mag) {
 function updateExplore(dt) {
   const C = PL.C; if (!C) return;
   // camera look
-  const sens = SAVE.settings.sens || 1, inv = SAVE.settings.invY ? -1 : 1;
-  PL.yaw -= INPUT.mdx * .0026 * sens; PL.pitch = clamp(PL.pitch + INPUT.mdy * .0022 * sens * inv, -.25, 1.05);
-  PL.yaw -= INPUT.ax[2] * 2.6 * dt * sens; PL.pitch = clamp(PL.pitch + INPUT.ax[3] * 1.8 * dt * sens * inv, -.25, 1.05);
+  const sens = SAVE.settings.sens || 1, stick = SAVE.settings.padSens || 1, inv = SAVE.settings.invY ? -1 : 1, invX = SAVE.settings.invX ? -1 : 1;
+  PL.yaw -= INPUT.mdx * .0026 * sens * invX; PL.pitch = clamp(PL.pitch + INPUT.mdy * .0022 * sens * inv, -.25, 1.05);
+  PL.yaw -= INPUT.ax[2] * 2.6 * dt * stick * invX; PL.pitch = clamp(PL.pitch + INPUT.ax[3] * 1.8 * dt * stick * inv, -.25, 1.05);
   // movement input relative to the camera
   let mx = 0, mz = 0;
   if (INPUT.keys.has('KeyW')) mz += 1; if (INPUT.keys.has('KeyS')) mz -= 1; if (INPUT.keys.has('KeyA')) mx -= 1; if (INPUT.keys.has('KeyD')) mx += 1;
@@ -2612,6 +2736,10 @@ function updateBattleViews(dt, t) {
 // ---------------------------------------------------------------- transition (shattering cards)
 async function shatterTransition(mid) {
   const c = $('trans'), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight; AUDIO.sx('shatter');
+  if (reducedMotion()) { // fade out and back instead of flying shards
+    const fade = async (a, b) => { const t0 = performance.now(); for (;;) { const k = Math.min(1, (performance.now() - t0) / 160); x.clearRect(0, 0, c.width, c.height); x.fillStyle = `rgba(10,10,10,${a + (b - a) * k})`; x.fillRect(0, 0, c.width, c.height); if (k >= 1 || document.hidden) break; await Promise.race([nextFrame(), sleep(60)]); } };
+    await fade(0, 1); if (mid) await mid(); await fade(1, 0); return;
+  }
   const W = c.width, H = c.height, shards = [];
   for (let i = 0; i < 46; i++) { const cx = Math.random() * W, cy = Math.random() * H, r = 60 + Math.random() * 160, pts = []; const n = 3 + (Math.random() * 2 | 0); for (let k = 0; k < n; k++) { const a = k / n * 6.283 + Math.random() * .8; pts.push([Math.cos(a) * r, Math.sin(a) * r]); } shards.push({ cx, cy, pts, col: pick(['#e60012', '#0a0a0a', '#ffffff', '#e60012']), vx: (cx - W / 2) * rand(.02, .05), vy: (cy - H / 2) * rand(.02, .05) - 4, rot: 0, vr: rand(-.2, .2), suit: Math.random() < .25 ? pick(['♠', '♥', '♣', '♦']) : '' }); }
   const draw = (k, out) => { x.clearRect(0, 0, W, H); for (const s of shards) { x.save(); const e = out ? k : 0; x.translate(s.cx + s.vx * e * 60, s.cy + s.vy * e * 60 + e * e * 900); x.rotate(s.rot + s.vr * e * 30); x.scale(out ? 1 : Math.min(1, k * 1.6), out ? 1 : Math.min(1, k * 1.6)); x.beginPath(); s.pts.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); x.closePath(); x.fillStyle = s.col; x.fill(); x.lineWidth = 6; x.strokeStyle = '#000'; x.stroke(); if (s.suit) { x.fillStyle = s.col === '#ffffff' ? '#e60012' : '#fff'; x.font = 'bold 60px serif'; x.textAlign = 'center'; x.fillText(s.suit, 0, 20); } x.restore(); } };
@@ -2624,6 +2752,249 @@ async function shatterTransition(mid) {
   await run(480, true);
   x.clearRect(0, 0, W, H);
 }
+// ---------------------------------------------------------------- menu transition: fractured crimson glass
+// One reusable component. GLASS.run({ shot, mid }) cracks the current picture, covers it, calls mid() while hidden,
+// then reassembles the new picture (when shot() can give one) or throws the glass away to show what is underneath.
+const GLASS = (() => {
+  const MS = { crack: 150, cover: 420, reveal: 470, end: 850, move: 950 };
+  const LOOK = [ // tint, how solid it gets at the peak
+    ['200,0,24', .86], ['110,0,18', .92], ['24,6,12', .95], ['232,236,255', .5], ['150,0,22', .9]];
+  const st = { busy: false, covered: false };
+  const cl = v => Math.max(0, Math.min(1, v)), span = (t, a, b) => cl((t - a) / (b - a));
+  const inOut = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, out3 = k => 1 - Math.pow(1 - k, 3);
+  // a web of cracks round an off-centre impact point; the same seed always breaks the same way
+  function layout(seed, W, H, reverse, at) {
+    const rnd = mrand(seed), ix = W * (at ? at[0] : reverse ? .69 : .31), iy = H * (at ? at[1] : .64), far = Math.hypot(Math.max(ix, W - ix), Math.max(iy, H - iy)) * 1.15;
+    const rays = 15, ang = [], rings = [0, .09, .22, .4, .66, 1.05];
+    for (let i = 0; i < rays; i++) ang.push((i + (rnd() - .5) * .8) / rays * Math.PI * 2 - .5);
+    const pt = ang.map(a => rings.map((r, j) => { const rr = r * far * (j && j < rings.length - 1 ? .75 + rnd() * .5 : 1), aa = a + (j ? (rnd() - .5) * .16 : 0); return [ix + Math.cos(aa) * rr, iy + Math.sin(aa) * rr]; }));
+    const shards = [];
+    const add = pts => {
+      const cx = pts.reduce((n, q) => n + q[0], 0) / pts.length, cy = pts.reduce((n, q) => n + q[1], 0) / pts.length;
+      const dx = cx - ix, dy = cy - iy, d = Math.hypot(dx, dy) || 1, layer = rnd() * 3 | 0;
+      const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+      shards.push({ pts, cx, cy, ux: dx / d, uy: dy / d, near: cl(d / far), layer, tint: LOOK[rnd() * LOOK.length | 0], spin: (rnd() - .5) * (reverse ? -1 : 1), push: .4 + rnd() * .6,
+        box: [Math.max(0, Math.min(...xs)), Math.max(0, Math.min(...ys)), Math.min(W, Math.max(...xs)), Math.min(H, Math.max(...ys))] });
+    };
+    for (let i = 0; i < rays; i++) {
+      const a = pt[i], b = pt[(i + 1) % rays];
+      for (let j = 0; j < rings.length - 1; j++) {
+        if (!j) add([a[0], a[1], b[1]]);
+        else if (rnd() < .6) { add([a[j], a[j + 1], b[j + 1]]); add([a[j], b[j + 1], b[j]]); }
+        else add([a[j], a[j + 1], b[j + 1], b[j]]);
+      }
+    }
+    shards.sort((a, b) => a.layer - b.layer);
+    return { W, H, ix, iy, far, shards, pt };
+  }
+  const path = (x, s) => { x.beginPath(); s.pts.forEach(([px, py], i) => i ? x.lineTo(px - s.cx, py - s.cy) : x.moveTo(px - s.cx, py - s.cy)); x.closePath(); };
+  function draw(x, L, t, from, to, reform) {
+    const { W, H } = L; x.clearRect(0, 0, W, H);
+    if (t >= MS.end) return;
+    const crack = out3(span(t, 0, MS.crack)), broke = out3(span(t, MS.crack, MS.cover)), back = inOut(span(t, MS.reveal, MS.end - 110));
+    const after = t >= MS.reveal, img = after ? to : from, fade = reform ? 1 - span(t, MS.end - 110, MS.end) : 1;
+    if (t >= MS.crack && (!after || reform)) {
+      x.globalAlpha = fade; x.fillStyle = '#12040a'; x.fillRect(0, 0, W, H);
+      for (const s of L.shards) {
+        // each ring of shards lets go a moment after the one inside it
+        const k = after ? 1 - inOut(cl((back * 1.35 - s.near * .35))) : cl(broke * 1.5 - s.near * .5), tint = after ? 1 - cl(back * 1.2 - s.layer * .08) : broke;
+        const float = 1 + .35 * span(t, 300, 640); // the pieces keep drifting at the peak instead of freezing
+        const depth = 1 + s.layer * .55, shift = k * float * s.push * depth * Math.min(W, H) * .05;
+        x.save(); x.translate(s.cx + s.ux * shift, s.cy + s.uy * shift + k * k * s.layer * 7); x.rotate(s.spin * k * float * .22 * depth);
+        const g = 1 + k * s.layer * .035; x.scale(g, g);
+        path(x, s); x.save(); x.clip();
+        if (img) { // the picture seen through the shard is bent: shifted and slightly magnified
+          const [bx, by, bx2, by2] = s.box, bw = bx2 - bx, bh = by2 - by, rx = s.ux * k * 22 * depth, ry = s.uy * k * 22 * depth, z = 1 + k * .09;
+          if (bw > 0 && bh > 0) x.drawImage(img, bx, by, bw, bh, (bx - s.cx) * z + rx, (by - s.cy) * z + ry, bw * z, bh * z);
+        }
+        x.fillStyle = `rgba(${s.tint[0]},${s.tint[1] * tint})`; x.fill();
+        x.restore();
+        const lit = Math.max(k, tint);
+        x.lineWidth = 1 + s.layer * .6; x.strokeStyle = `rgba(255,236,240,${.75 * lit})`; path(x, s); x.stroke();
+        // one bright reflection along a single edge
+        const [p0, p1] = s.pts; x.lineWidth = 2.5 + s.layer; x.strokeStyle = `rgba(255,255,255,${.85 * lit * (s.layer === 2 ? 1 : .45)})`; x.beginPath(); x.moveTo(p0[0] - s.cx, p0[1] - s.cy); x.lineTo(p1[0] - s.cx, p1[1] - s.cy); x.stroke();
+        x.restore();
+      }
+      x.globalAlpha = 1;
+    } else if (after) { // nothing to reassemble: the glass flies off and the screen underneath shows through
+      const k = span(t, MS.reveal, MS.end);
+      if (k < .2) { x.globalAlpha = 1 - k * 5; x.fillStyle = '#12040a'; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
+      for (const s of L.shards) {
+        const e = cl(k * 1.4 - (1 - s.near) * .1), fall = e * e;
+        if (e >= 1) continue;
+        const depth = 1 + s.layer * .55, held = s.push * depth * Math.min(W, H) * .068, out = held + e * s.push * L.far * .55;
+        x.save(); x.globalAlpha = 1 - cl(e * 1.15 - .15); x.translate(s.cx + s.ux * out, s.cy + s.uy * out + fall * H * .5); x.rotate(s.spin * (.3 * depth + e * 2.6));
+        path(x, s); x.fillStyle = `rgba(${s.tint[0]},${s.tint[1]})`; x.fill(); x.lineWidth = 1.5; x.strokeStyle = 'rgba(255,236,240,.7)'; x.stroke(); x.restore();
+      }
+    }
+    if (t < MS.cover) { // cracks race out from the impact: a red ghost under a white line
+      const a = 1 - span(t, MS.crack, MS.cover);
+      for (const [col, off, wd] of [[`rgba(230,0,18,${.9 * a})`, 4, 5], [`rgba(255,255,255,${.95 * a})`, 0, 1.6]]) {
+        x.strokeStyle = col; x.lineWidth = wd; x.beginPath();
+        for (const ray of L.pt) { x.moveTo(ray[0][0] + off, ray[0][1]); const n = crack * (ray.length - 1); for (let j = 1; j < ray.length && j - 1 < n; j++) { const f = cl(n - (j - 1)); x.lineTo(ray[j - 1][0] + (ray[j][0] - ray[j - 1][0]) * f + off, ray[j - 1][1] + (ray[j][1] - ray[j - 1][1]) * f); } }
+        x.stroke();
+      }
+      // short cross-cracks join the rays up close to the impact
+      x.strokeStyle = `rgba(255,255,255,${.6 * a})`; x.lineWidth = 1.2; x.beginPath();
+      for (let j = 1; j < 4; j++) { if (crack * 4 < j) continue; L.pt.forEach((ray, i) => { if ((i + j) % 3 === 0) return; const next = L.pt[(i + 1) % L.pt.length]; x.moveTo(ray[j][0], ray[j][1]); x.lineTo(next[j][0], next[j][1]); }); }
+      x.stroke();
+    }
+  }
+  // a copy of the picture at screen size (taken straight after it is drawn, while the WebGL buffer is still there)
+  function grab(shot) {
+    if (!shot) return null;
+    const src = shot(); if (!src) return null;
+    const c = document.createElement('canvas'); c.width = innerWidth; c.height = innerHeight; c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c;
+  }
+  // with a camera move the glass shows the scene live: pose, draw and copy once per frame, into one buffer
+  let buf = null;
+  function liveShot(pose) {
+    MENUSET.pose = pose; renderMenuSet(0);
+    if (!buf) buf = document.createElement('canvas');
+    if (buf.width !== innerWidth || buf.height !== innerHeight) { buf.width = innerWidth; buf.height = innerHeight; }
+    buf.getContext('2d').drawImage($('gl'), 0, 0, buf.width, buf.height); return buf;
+  }
+  const canvas = () => { const c = $('trans'); if (c.width !== innerWidth || c.height !== innerHeight) { c.width = innerWidth; c.height = innerHeight; } return c; };
+  function lock(on) {
+    st.busy = on; $('trans').style.pointerEvents = on ? 'auto' : ''; // swallows clicks and hover while the glass is moving
+    if (!on) { st.covered = false; INPUT.hits.clear(); INPUT.queue.length = 0; INPUT.padHits.clear(); }
+  }
+  async function run({ shot, move, out, inn, lead = 0, button, at, home = false, keep = false, speed = 1, vol = 1, mid, seed = 41, reverse = false, root = $('menu'), full = motionFull() } = {}) {
+    if (st.busy) return false; // one at a time
+    lock(true);
+    const x = canvas().getContext('2d');
+    try {
+      if (!full) { // a plain quick fade instead
+        const fade = async (a, b) => { const t0 = performance.now(); for (;;) { const k = cl((performance.now() - t0) / 160); x.clearRect(0, 0, innerWidth, innerHeight); x.fillStyle = `rgba(18,4,10,${a + (b - a) * k})`; x.fillRect(0, 0, innerWidth, innerHeight); if (k >= 1 || document.hidden) break; await Promise.race([nextFrame(), sleep(60)]); } };
+        await fade(0, 1); if (mid) await mid(); if (move) { MENUSET.pose = move(1); renderMenuSet(0); } await fade(1, 0); return true;
+      }
+      const L = layout(seed, innerWidth, innerHeight, reverse, at), end = move ? MS.move : MS.end;
+      let from = move ? null : grab(shot), to = null, reform = !!move, sounded = false;
+      if (button) button.classList.add('picked');
+      if (!inn || out) setTimeout(() => { if (st.busy && !st.covered) root.classList.add('fx-out'); }, lead ? 150 : 0); // let the press read first
+      const play = async (a, b) => {
+        const t0 = performance.now();
+        for (;;) {
+          const t = Math.min(b, a + (performance.now() - t0) * speed);
+          if (move) from = to = liveShot(move(t / MS.move));
+          else if (out && t < MS.reveal) { const pose = out((t + lead) / (lead + MS.cover)); if (t < 0) { MENUSET.pose = pose; renderMenuSet(0); } else from = liveShot(pose); }
+          else if (inn && t >= MS.reveal) { MENUSET.pose = inn((t - MS.reveal) / (MS.end - MS.reveal)); renderMenuSet(0); }
+          st.covered = !move && t >= MS.crack && (t < MS.reveal || reform) && t < MS.end - 110; // a still picture can rest while hidden
+          if (!sounded && t >= MS.crack && b > 0) { sounded = true; AUDIO.sx('shatter', vol); }
+          if (reform && t >= MS.end - 110) root.classList.remove('fx-out', ...(home ? ['away'] : [])); // the menu slides back as the glass fades
+          if (!document.hidden && t >= 0) draw(x, L, t, from, to, reform);
+          if (t >= b || document.hidden) break;
+          await Promise.race([nextFrame(), sleep(60)]);
+        }
+      };
+      await play(-lead, MS.cover);
+      if (mid) await mid();
+      if (!move) { to = grab(shot); reform = !!to; } // a destination without a 3D picture (a menu screen) gets the fly-away reveal
+      if (!reform) root.classList.remove('fx-out');
+      await play(move ? MS.cover : MS.reveal, end); // a camera move follows the clock, so no jump
+      if (move) { MENUSET.pose = move(1); renderMenuSet(0); } // settle exactly on the destination
+      return true;
+    } finally { root.classList.remove('fx-out'); if (button) button.classList.remove('picked'); if (inn) { $('menu').classList.remove('fx-out'); if (!keep) MENUSET.pose = null; } x.clearRect(0, 0, $('trans').width, $('trans').height); lock(false); }
+  }
+  // test hook: hold the effect at one moment so it can be looked at or filmed frame by frame
+  let held = null;
+  function hold(t, opts) {
+    if (t === null) { held = null; const c = canvas(); c.getContext('2d').clearRect(0, 0, c.width, c.height); $('menu').classList.remove('fx-out'); return; }
+    const c = canvas();
+    if (opts.move) { const img = liveShot(opts.move(t / MS.move)); draw(c.getContext('2d'), held ? held.L : (held = { L: layout(opts.seed || 41, c.width, c.height, opts.reverse) }).L, t, img, img, true); $('menu').classList.toggle('fx-out', t > 0 && !opts.noMenu); return; }
+    if (!held) { const from = grab(opts.shot); if (opts.mid) opts.mid(); const to = grab(opts.shot); if (opts.undo) opts.undo(); held = { L: layout(opts.seed || 41, c.width, c.height, opts.reverse), from, to }; }
+    draw(c.getContext('2d'), held.L, t, held.from, held.to, !!held.to);
+    $('menu').classList.toggle('fx-out', t > 0 && t < (held.to ? MS.end - 110 : MS.reveal));
+  }
+  return { run, hold, MS, get busy() { return st.busy; }, get covered() { return st.covered; } };
+})();
+const motionFull = () => !reducedMotion();
+// the menu picture as it stands this instant
+const menuShot = () => { if (!MENUSET.scene) return null; renderMenuSet(0); return $('gl'); };
+// ---------------------------------------------------------------- menu camera moves
+const menuPose = (pos, to, fov) => { const p = V(...pos), m = new THREE.Matrix4().lookAt(p, V(...to), V(0, 1, 0)); return { pos: p, quat: new THREE.Quaternion().setFromRotationMatrix(m), fov }; };
+// where the idle drift has the camera right now
+const menuHome = () => { const t = reducedMotion() ? 0 : MENUSET.t; return { pos: V(Math.sin(t * .13) * .05, MSHOT.eye + Math.sin(t * .19) * .025, 0), quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-MSHOT.pitch, 0, 0)), fov: MSHOT.fov }; };
+// a crane arc from one pose to another: via is the bend in the flight path, roll a slight bank that levels out
+function camMove(from, to, via, roll, ease) {
+  const mid = V(...via), tilt = new THREE.Quaternion(), pose = { pos: V(), quat: new THREE.Quaternion(), fov: from.fov };
+  return u => {
+    // short ease in, steady cruise, longer ease out: the travel stays visible either side of the glass
+    const x = Math.max(0, Math.min(1, u)), a = .1, d = .3, v = 1 / (1 - a / 2 - d / 2), z = x - (1 - d);
+    const k = ease ? ease(x) : x < a ? v * x * x / (2 * a) : z < 0 ? v * (x - a / 2) : v * (1 - d - a / 2 + z - z * z / (2 * d)), j = 1 - k;
+    pose.pos.copy(from.pos).multiplyScalar(j * j).addScaledVector(mid, 2 * j * k).addScaledVector(to.pos, k * k);
+    pose.quat.slerpQuaternions(from.quat, to.quat, k).multiply(tilt.setFromAxisAngle(V(0, 0, 1), roll * Math.sin(Math.PI * k)));
+    pose.fov = from.fov + (to.fov - from.fov) * k;
+    return pose;
+  };
+}
+// CONTINUE dives off the ledge toward the streets; NEW GAME lifts off the roof into the crimson sky
+const diveMove = from => camMove(from, menuPose([-3.2, .5, -8.5], [-7, -15, -45], 60), [-1.3, 2.9, -2.6], .07, u => Math.pow(u, 1.35));
+const RISE_END = () => menuPose([.5, 5.6, .9], [-3, 13, -32], 36);
+const riseMove = from => camMove(from, RISE_END(), [.15, 3.2, 1.2], -.03, u => u * u * (3 - 2 * u));
+// MULTIPLAYER: the camera walks the crew one by one, left to right, then steps back to take in all four
+const CREW = ['QUEEN', 'ACE', 'JACK', 'DEUCE'];
+function crewTags(n) {
+  const box = $('crewTags');
+  if (!box.children.length) box.innerHTML = CREW.map(k => `<div>${THIEVES[k].suit} ${k}<small>${THIEVES[k].role}</small></div>`).join('');
+  MENUSET.tags = n; [...box.children].forEach((e, i) => e.classList.toggle('on', i < n));
+}
+const TAG_LIFT = { QUEEN: .24, ACE: .3, JACK: .24, DEUCE: .24 }, _tag = new THREE.Vector3();
+function placeCrewTags(c) {
+  c.updateMatrixWorld();
+  const placed = [];
+  [...$('crewTags').children].forEach((e, i) => {
+    const h = MENUSET.heads[CREW[i]]; if (!h) return;
+    _tag.copy(h); _tag.y += TAG_LIFT[CREW[i]]; _tag.project(c);
+    const w = e.offsetWidth, tall = e.offsetHeight, x = (_tag.x + 1) / 2 * innerWidth;
+    let y = Math.max(tall + 10, (1 - _tag.y) / 2 * innerHeight); // never cut off by the top edge
+    for (const p of placed) if (Math.abs(p.x - x) < (p.w + w) / 2 + 6 && Math.abs(p.y - y) < tall + 6) y = p.y + tall + 8; // never on top of another name
+    placed.push({ x, y, w });
+    e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.visibility = _tag.z < 1 && Math.abs(_tag.x) < .98 && _tag.y > -.9 ? '' : 'hidden';
+  });
+}
+const TOUR_END = () => menuPose([.15, 1.72, -.75], [.45, 1.3, -4], 40);
+const HUB_SHOT = () => menuPose([-.2, 1.85, -.15], [.25, 1.28, -4], 40);
+const hubDrift = () => { const p = HUB_SHOT(); if (!reducedMotion()) { const t = MENUSET.t; p.pos.x += Math.sin(t * .13) * .04; p.pos.y += Math.sin(t * .19) * .02; } return p; };
+function crewTour(from) {
+  const H = MENUSET.heads, ahead = V(0, 0, -1).applyQuaternion(from.quat).multiplyScalar(3.6).add(from.pos);
+  const near = (k, x, y, z, dy = -.2) => ({ p: V(H[k].x + x, H[k].y + y, H[k].z + z), at: V(H[k].x, H[k].y + dy, H[k].z), fov: 36 });
+  const end = TOUR_END();
+  const keys = [{ p: from.pos.clone(), at: ahead, fov: from.fov }, near('QUEEN', -.35, .12, 1.9), near('ACE', -.7, .18, 1.55, -.06), near('JACK', .05, .08, 1.9), near('DEUCE', -.35, -.05, 2.2), { p: end.pos, at: V(.45, 1.3, -4), fov: end.fov }];
+  const times = [0, .2, .36, .52, .67, .84], path = new THREE.CatmullRomCurve3(keys.map(k => k.p), false, 'centripetal'), aim = new THREE.CatmullRomCurve3(keys.map(k => k.at), false, 'centripetal');
+  const pose = { pos: V(0, 0, 0), quat: new THREE.Quaternion(), fov: from.fov }, m = new THREE.Matrix4(), up = V(0, 1, 0), look = V(0, 0, 0);
+  return u => {
+    let i = 0; while (i < times.length - 2 && u >= times[i + 1]) i++;
+    let s = Math.min(1, Math.max(0, (u - times[i]) / (times[i + 1] - times[i])));
+    s += (s * s * (3 - 2 * s) - s) * .6; // slows on each face without stopping dead
+    const t = (i + s) / (keys.length - 1);
+    path.getPoint(t, pose.pos); aim.getPoint(t, look); pose.quat.setFromRotationMatrix(m.lookAt(pose.pos, look, up));
+    pose.fov = keys[i].fov + (keys[i + 1].fov - keys[i].fov) * s;
+    const n = [.14, .3, .46, .62].filter(v => u >= v).length; if (n !== MENUSET.tags) crewTags(n);
+    return pose;
+  };
+}
+function showHub() { showMenu(); $('menu').classList.add('hub'); MENUSET.pose = HUB_SHOT(); crewTags(4); setFocus($('hubHost')); renderMenuSet(0); }
+const goHub = () => GLASS.run({ button: $('mMulti'), out: crewTour(menuHome()), inn: camMove(TOUR_END(), HUB_SHOT(), [0, 1.8, -.4], 0), keep: true, lead: 1200, seed: 23, at: [.62, .5], mid: () => showHub() });
+const goHubBack = () => GLASS.run({ button: $('hubBack'), inn: camMove(HUB_SHOT(), menuHome(), [-.1, 1.95, 0], 0), seed: 23, at: [.62, .5], mid: () => { $('menu').classList.add('fx-out'); showMenu(); } });
+// the three ways in; all of them drive the same name field, code field and buttons as before
+function openOnline(view) {
+  if (GLASS.busy) return;
+  GLASS.run({ ...SUB, button: $({ host: 'hubHost', join: 'hubJoin', room: 'hubRoom' }[view]), mid: async () => {
+    G.lobbyView = view;
+    if (view !== 'room') G.lobbyMode = 'coop';
+    $('modeSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.m === G.lobbyMode));
+    openLobby('multi');
+    if (view === 'host') $('bHost').click();
+    await settled();
+  } });
+}
+const settled = async () => { await nextFrame(); await nextFrame(); }; // let the new screen draw once before the glass leaves it
+const goContinue = () => GLASS.run({ button: $('mContinue'), out: diveMove(menuHome()), lead: 430, seed: 41, mid: async () => { $('menu').classList.add('hid'); MENUSET.pose = null; startHeist(); await settled(); } });
+const goNewPick = () => GLASS.run({ button: $('mNew'), out: riseMove(menuHome()), lead: 430, seed: 77, at: [.52, .72], mid: () => openLobby('new') });
+const goNewStart = () => GLASS.run({ button: $('bSolo'), root: $('lobby'), seed: 77, at: [.52, .72], mid: async () => { await startNewGame(); await settled(); } });
+const goMenuBack = () => GLASS.run({ root: $('lobby'), inn: camMove(RISE_END(), menuHome(), [.15, 3.2, 1.2], 0), seed: 77, at: [.52, .72], mid: () => { $('menu').classList.add('fx-out'); showMenu(); } });
+
 // ---------------------------------------------------------------- entering / leaving battle
 function myUnitIds(B) { return B.units.filter(u => u.pid === NET.myId && u.owner === NET.myId).map(u => u.id); }
 function isMine(B, id) { const u = U(B, id); return !!u && u.owner === NET.myId; }
@@ -3338,6 +3709,9 @@ function buildTown(D) {
     if (D.hangs[ch]) (W.hangCells[ch] = W.hangCells[ch] || []).push(p);
   }
   placeCrew();
+  if (G.mode === 'explore') townHint(); // nothing is saved before the player starts
+}
+function townHint() {
   if (!SAVE.flags.includes('hint:town')) { SAVE.flags.push('hint:town'); writeSave(); setTimeout(() => toast('Glowing markers are things to do in town. Each one uses up a time slot, and so does a trip out. Your crew hangs around town on their own schedules.', 'good'), 4200); }
 }
 function crewHere(t = calNow()) {
@@ -3385,7 +3759,7 @@ function voteRows(V, reveal) {
 }
 function renderVote(V, phase) {
   const left = Math.max(0, Math.ceil((V.until - Date.now()) / 1000));
-  const head = `<h2>TEAM VOTE</h2><p>Hit <b style="color:#ffe600">${esc(V.n)}</b> now? <small>(${esc(calText())})</small><br><small>Majority decides. A tie goes to the leader of the raid.</small></p>`;
+  const head = `<h2>TEAM VOTE</h2><p>Hit <b style="color:#ffe600">${esc(V.n)}</b> now? <small>(${esc(calText())})</small><br><small>Majority decides. A tie goes to the party leader.</small></p>`;
   let body = `<div class="votes">${voteRows(V, phase !== 'ask')}</div>`;
   if (phase === 'ask') body += `<div class="opts"><button class="slant red" id="vYes">${glyph('ok')} YES, LET'S GO</button><button class="slant" id="vNo">${glyph('back')} NO, NOT NOW</button></div>${V.timed ? `<p id="vTime" style="opacity:.7">${left}s to decide (no answer counts as yes)</p>` : ''}`;
   else if (phase === 'wait') body += `<p id="vTime" style="opacity:.7">Waiting for the crew... ${left}s</p>`;
@@ -3479,24 +3853,43 @@ function safeCard(c, name) {
     extra: (Array.isArray(c.extra) ? c.extra : []).filter(s => typeof s === 'string' && SKILLS[s] && SKILLS[s].cost > 0).slice(0, 3), perks: (Array.isArray(c.perks) ? c.perks : []).filter(p => BOND_PERKS.some(q => q.id === p)), tactic: 'direct' };
 }
 const NET = {
-  mode: 'solo', peer: null, conns: new Map(), hostConn: null, code: null, myId: 'me', started: false, duel: false, tick: 0,
+  mode: 'solo', peer: null, pending: null, gen: 0, lastJoined: null, conns: new Map(), hostConn: null, code: null, myId: 'me', started: false, duel: false, tick: 0,
   isHost() { return this.mode !== 'client'; },
   send(m) { if (this.mode === 'client' && this.hostConn && this.hostConn.open) try { csend(this.hostConn, m); } catch (e) { } },
   broadcast(m, except) { if (this.mode !== 'host') return; for (const [id, c] of this.conns) if (id !== except && c.open) try { csend(c, m); } catch (e) { } },
   to(id, m) { if (id === this.myId) { this.handle(JSON.parse(JSON.stringify(m)), 'host'); return; } const c = this.conns.get(id); if (c && c.open) try { csend(c, m); } catch (e) { } },
   async host(onReady, onErr) {
     try {
-      const Peer = await loadPeerJS();
-      const attempt = n => { const code = genCode(); const p = new Peer(PEER_PREFIX + code, { debug: 1 });
-        p.on('open', id => { this.peer = p; this.code = code; this.myId = id; this.mode = 'host'; onReady(code); });
-        p.on('error', err => { if (err.type === 'unavailable-id' && n < 4) { p.destroy(); attempt(n + 1); } else if (!this.peer) onErr(err); else toast('Network: ' + err.type, 'bad'); });
+      const gen = this.gen, Peer = await loadPeerJS(); if (gen !== this.gen) return; // the player backed out while we were connecting
+      const attempt = n => { const code = genCode(); const p = new Peer(PEER_PREFIX + code, { debug: 1 }); this.pending = p;
+        p.on('open', id => { if (gen !== this.gen) { p.destroy(); return; } this.peer = p; this.code = code; this.myId = id; this.mode = 'host'; onReady(code); });
+        p.on('error', err => { if (gen !== this.gen) return; if (err.type === 'unavailable-id' && n < 4) { p.destroy(); attempt(n + 1); } else if (!this.peer) onErr(err); else netNotice('CONNECTION LOST', 'The room service dropped. Friends may not be able to join until it is back.'); });
         p.on('connection', c => this.onConn(c)); p.on('disconnected', () => { try { p.reconnect(); } catch (e) { } }); };
       attempt(0);
     } catch (e) { onErr(e); }
   },
+  // walk away from any room, open or half-open, and forget the people in it
+  leave() {
+    this.gen++; const dead = [this.peer, this.pending];
+    this.peer = this.pending = this.hostConn = this.code = null; this.mode = 'solo'; this.myId = 'me'; this.started = this.duel = false; this.conns.clear();
+    for (const p of dead) if (p && !p.destroyed) try { p.destroy(); } catch (e) { }
+    for (const id of [...REMOTES.keys()]) removeRemote(id);
+    for (const B of HB.values()) clearTimeout(B._t); HB.clear();
+    clearInterval(VOTE.guestT); VOTE.guest = null; if (VOTE.cur) VOTE.cur.end(false);
+    G.duel = false; G.hostTime = null;
+    $('bHost').disabled = $('bJoin').disabled = false; $('plist').innerHTML = ''; lobbyInfo('');
+  },
+  // a browser that vanishes (crash, lost network) never says goodbye, so watch the link itself
+  watch() {
+    for (const c of this.mode === 'host' ? this.conns.values() : this.hostConn && this.mode === 'client' ? [this.hostConn] : []) {
+      const pc = c.peerConnection, state = pc ? pc.connectionState || pc.iceConnectionState : 'closed';
+      c.silent = state === 'disconnected' ? (c.silent || 0) + 1 : 0;
+      if (state === 'failed' || state === 'closed' || c.silent >= 6) c.close();
+    }
+  },
   onConn(c) {
     c.on('data', raw => unchunk(c, raw, m => { if (this.mode !== 'host') return; try { this.hostHandle(m, c); } catch (e) { console.warn(e); } }));
-    c.on('close', () => { const id = c.peer; this.conns.delete(id); const r = REMOTES.get(id); if (r) toast(r.name + ' left the raid', ''); removeRemote(id); this.broadcast({ t: 'leave', id }); renderLobbyPlayers(); for (const B of HB.values()) if (B.players.includes(id)) scheduleAI(B, []); });
+    c.on('close', () => { const id = c.peer; if (!this.conns.has(id)) return; this.conns.delete(id); const r = REMOTES.get(id); if (r) toast(r.name + ' left the party', ''); removeRemote(id); this.broadcast({ t: 'leave', id }); renderLobbyPlayers(); for (const B of HB.values()) if (B.players.includes(id)) scheduleAI(B, []); });
   },
   hostHandle(m, c) {
     const id = c.peer; if (!m || typeof m.t !== 'string') return;
@@ -3506,7 +3899,7 @@ const NET = {
         this.conns.set(id, c); const name = safeName(m.name), card = safeCard(m.card, name);
         upsertRemote(id, name, card.key, card);
         csend(c, { t: 'welcome', id, code: this.code, started: this.started, duel: this.duel, world: worldState(), players: lobbyRoster() });
-        this.broadcast({ t: 'roster', players: lobbyRoster() }); renderLobbyPlayers(); toast(name + ' joined the raid', 'good');
+        this.broadcast({ t: 'roster', players: lobbyRoster() }); renderLobbyPlayers(); toast(name + ' joined the party', 'good');
         if (this.started && !this.duel) this.broadcast({ t: 'join', id, name, key: card.key }, id);
         break;
       }
@@ -3520,18 +3913,21 @@ const NET = {
   },
   async join(code, onWelcome, onErr) {
     try {
-      const Peer = await loadPeerJS(); const p = new Peer({ debug: 1 }); this.peer = p; let done = false;
-      const to = setTimeout(() => { if (!done) { onErr(new Error('Timed out. Check the room code and that the host is online.')); try { p.destroy(); } catch (e) { } } }, 15000);
-      p.on('error', err => { if (!done) { clearTimeout(to); done = true; onErr(err); } else toast('Network: ' + err.type, 'bad'); });
+      const gen = this.gen, Peer = await loadPeerJS(); if (gen !== this.gen) return;
+      const p = new Peer({ debug: 1 }); this.peer = p; let done = false;
+      const fail = err => { clearTimeout(to); done = true; if (gen !== this.gen) return; this.peer = this.hostConn = null; try { p.destroy(); } catch (e) { } onErr(err); };
+      const to = setTimeout(() => { if (!done) fail(new Error('timed out')); }, 15000);
+      p.on('error', err => { if (!done) fail(err); else if (gen === this.gen) netNotice('CONNECTION LOST', 'The room service dropped.'); });
       p.on('open', id => {
         this.myId = id; const c = p.connect(PEER_PREFIX + code.toUpperCase(), { reliable: true, serialization: 'json' }); this.hostConn = c;
         c.on('open', () => csend(c, { t: 'hello', name: SAVE.name, card: unitCard(SAVE.leader) }));
         c.on('data', raw => unchunk(c, raw, m => {
-          if (m && m.t === 'full') { clearTimeout(to); done = true; onErr(new Error('That raid is full (4 players max).')); return; }
-          if (m && m.t === 'welcome' && !done) { done = true; clearTimeout(to); this.mode = 'client'; this.code = code.toUpperCase(); onWelcome(m); }
+          if (m && m.t === 'full') { fail({ type: 'full' }); return; }
+          if (gen !== this.gen) return;
+          if (m && m.t === 'welcome' && !done) { done = true; clearTimeout(to); this.mode = 'client'; this.code = this.lastJoined = code.toUpperCase(); G.foreignMap = true; onWelcome(m); }
           else if (this.mode === 'client') { try { this.handle(m, 'host'); } catch (e) { console.warn(e); } }
         }));
-        c.on('close', () => { if (this.mode === 'client') { toast('Lost connection to the host. You are on your own now.', 'bad'); this.mode = 'solo'; this.code = null; this.myId = 'me'; for (const id of [...REMOTES.keys()]) removeRemote(id); if (BV.B && !BV.B.over) { BV.queue.length = 0; BV.B.over = 'fled'; leaveBattle(); } } });
+        c.on('close', () => { if (gen === this.gen && this.mode === 'client') hostGone(); });
       });
     } catch (e) { onErr(e); }
   },
@@ -3541,7 +3937,7 @@ const NET = {
     if (G.mapLoading && ['chest', 'lever', 'mid', 'boss', 'g'].includes(m.t)) { if (m.t !== 'g') G.mapQueue.push(m); return; }
     switch (m.t) {
       case 'roster': { for (const p of m.players || []) if (p.id !== this.myId) { const r = REMOTES.get(p.id); if (!r) upsertRemote(p.id, safeName(p.name), safeKey(p.key)); else if (r.key !== safeKey(p.key)) { r.key = safeKey(p.key); rebuildRemote(r); } } for (const id of [...REMOTES.keys()]) if (!(m.players || []).some(p => p.id === id)) removeRemote(id); renderLobbyPlayers(); break; }
-      case 'join': if (m.id !== this.myId && !REMOTES.has(m.id)) { upsertRemote(m.id, safeName(m.name), safeKey(m.key)); toast(safeName(m.name) + ' joined the raid', 'good'); } break;
+      case 'join': if (m.id !== this.myId && !REMOTES.has(m.id)) { upsertRemote(m.id, safeName(m.name), safeKey(m.key)); toast(safeName(m.name) + ' joined the party', 'good'); } break;
       case 'leave': { const r = REMOTES.get(m.id); if (r) toast(r.name + ' left', ''); removeRemote(m.id); renderLobbyPlayers(); break; }
       case 'go': if (!G.duel) startHeist(); break;
       case 'ps': for (const [id, x, z, ry, a, h, b] of m.list || []) { if (id === this.myId) continue; const r = REMOTES.get(id); if (r) applyRemotePos(r, { x, z, ry, a, h, b }); } break;
@@ -3562,6 +3958,38 @@ const NET = {
     }
   },
 };
+// ---------- online notices
+let noteT = 0;
+function netNotice(title, sub) {
+  const n = $('netNote'); n.innerHTML = `<b>${esc(title)}</b><span>${esc(sub)}</span>`; n.classList.remove('on'); void n.offsetWidth; n.classList.add('on');
+  AUDIO.sx('back'); clearTimeout(noteT); noteT = setTimeout(() => n.classList.remove('on'), 5200);
+}
+function joinFailed(err, code) {
+  if (err && err.type === 'full') return netNotice('ROOM FULL', 'That party already has four players.');
+  // a code that came from an invite, or that worked before, was real once
+  const was = code === NET.lastJoined || code === (new URLSearchParams(location.search).get('join') || '').toUpperCase();
+  // a room closed moments ago gets no answer at all, so a time-out counts as gone too, as long as we are online
+  const gone = err && (err.type === 'peer-unavailable' || was && err.message === 'timed out' && navigator.onLine);
+  if (gone) return was ? netNotice('ROOM NO LONGER AVAILABLE', "The host closed it, went offline or can't be reached.") : netNotice('INVALID ROOM CODE', 'No party answers to that code. Check it with your host.');
+  netNotice('CONNECTION LOST', "Couldn't reach the party. Check your connection and try again.");
+}
+async function hostGone() {
+  const duel = G.duel; NET.leave(); $('netNote').classList.remove('on'); BV.queue.length = 0;
+  if (G.mode === 'battle' || BV.B) { if (BV.B && !BV.B.over) { BV.B.over = 'fled'; G.duel = duel; await leaveBattle(); G.duel = false; } } // a duel ends back on the character screen
+  const playing = G.mode === 'explore';
+  openModal(`<div class="netcard"><h2>HOST DISCONNECTED</h2><p>The party has closed. Your own save is safe.</p><div class="opts"><button class="slant red" id="hgOnline">RETURN TO ONLINE</button><button class="slant" id="hgMenu">MAIN MENU</button>${playing ? '<button class="slant" id="hgStay">KEEP PLAYING SOLO</button>' : ''}</div></div>`);
+  $('hgOnline').onclick = () => backTo(showHub); $('hgMenu').onclick = () => backTo(showMenu);
+  if (playing) $('hgStay').onclick = closeModal; else modalBack = $('hgOnline').onclick;
+  refreshHUD();
+}
+// a guest was standing in the host's world: put their own back before showing a menu
+async function ownWorld() { if (!G.foreignMap) return; G.foreignMap = false; G.heat = 0; await loadMap(SAVE.lastMap || 'town'); WORLD.group.visible = false; }
+const SUB = { speed: 2.2, vol: .35, seed: 31 }; // the quick glass between online screens
+function backTo(where) {
+  if (GLASS.busy) return;
+  closeModal();
+  GLASS.run({ ...SUB, root: $(G.mode === 'menu' ? 'menu' : 'lobby'), mid: async () => { NET.leave(); await ownWorld(); where(); await settled(); } });
+}
 function lobbyRoster() { return [{ id: NET.myId, name: SAVE.name, key: SAVE.leader }, ...[...REMOTES.values()].map(r => ({ id: r.id, name: r.name, key: r.key }))]; }
 function upsertRemote(id, name, key, card) { let r = REMOTES.get(id); if (!r) { r = { id, name, key, pos: new THREE.Vector3(), tpos: new THREE.Vector3(), ry: 0, try: 0, a: 'idle', hidden: false, battle: false, seen: false, card: card || null }; REMOTES.set(id, r); } r.name = name; r.key = key; if (card) r.card = card; if (G.mode === 'explore' || G.mode === 'battle') rebuildRemote(r); return r; }
 function rebuildRemote(r) {
@@ -3686,9 +4114,9 @@ function hostStartDuel() {
 // =====================================================================
 const G = { mode: 'load', heat: 0, zone: null, bossDone: false, bossBattle: false, bossPending: false, heistDone: false, duel: false, lobbyMode: 'coop', last: performance.now(), t: 0 };
 function toast(msg, cls = '') { const d = document.createElement('div'); d.className = cls; d.textContent = msg; $('toast').appendChild(d); setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 180); }, 2450); while ($('toast').children.length > 4) $('toast').firstChild.remove(); }
-let modalOk = null;
-function openModal(html, onOk, okOnEnter, battle) { if (document.pointerLockElement) document.exitPointerLock(); $('mpanel').innerHTML = html; $('modal').classList.remove('hid'); modalOk = okOnEnter ? onOk : null; BV.modalBattle = !!battle; const f = $('mpanel').querySelector('button'); if (f && !battle) f.classList.add('focus'); }
-function closeModal() { $('modal').classList.add('hid'); $('mpanel').innerHTML = ''; modalOk = null; BV.modalBattle = false; }
+let modalOk = null, modalBack = null;
+function openModal(html, onOk, okOnEnter, battle) { modalBack = null; $('modal').classList.remove('setover'); if (document.pointerLockElement) document.exitPointerLock(); $('mpanel').innerHTML = html; $('modal').classList.remove('hid'); modalOk = okOnEnter ? onOk : null; BV.modalBattle = !!battle; const f = $('mpanel').querySelector('button'); if (f && !battle) f.classList.add('focus'); }
+function closeModal() { modalBack = null; $('modal').classList.remove('setover'); $('menu').classList.remove('setting'); MENUSET.setting = false; $('modal').classList.add('hid'); $('mpanel').innerHTML = ''; modalOk = null; BV.modalBattle = false; }
 function refreshHUD() {
   $('cal').innerHTML = calHTML(); $('hud').classList.toggle('town', !!MAPDEF && MAPDEF.kind === 'hub');
   $('heatB').style.width = G.heat + '%'; $('heatV').textContent = Math.round(G.heat) + '%'; tickNum($('gilt'), SAVE.yen, n => '¥ ' + n.toLocaleString());
@@ -3699,20 +4127,577 @@ function refreshHUD() {
   $('others').innerHTML = [...REMOTES.values()].map(r => `<div>${THIEVES[r.key].suit} ${esc(r.name)} · ${r.key}${r.battle ? ' ⚔' : ''}</div>`).join('') + (NET.code ? `<div style="border-color:#ffe600">ROOM ${NET.code}</div>` : '');
 }
 function sendMyCard() { if (NET.mode === 'client') NET.send({ t: 'card', card: unitCard(SAVE.leader) }); }
-// ---------- title & lobby
-function showTitle() { G.mode = 'title'; $('title').classList.remove('hid'); $('lobby').classList.add('hid'); $('hud').classList.add('hid'); $('bui').classList.add('hid'); AUDIO.play('calm'); }
+// ---------- main menu backdrop: its own scene, camera and lights; the game world is never touched
+const MENUSET = { setting: false, slide: 0, scene: null, cam: null, crew: {}, heads: {}, tags: 0, t: 0, failed: false, look: null };
+// the set is composed for a 16:9 screen: eye at 1.9m, tilted 12 degrees down over the city
+const MSHOT = { eye: 1.9, pitch: 12 * Math.PI / 180, fov: 40, city: -22 };
+
+// ---- menu-only static poses. Applied to cloned skeletons with their mixer stopped: no clips are made or changed.
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+function poser(C) {
+  const map = boneMap(C.model), root = C.root;
+  // ACE's rig and the other three name their bones differently
+  const side = /^(Left|Right)(Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase)$/, OTHER = { Arm: ['upperarm'], ForeArm: ['forearm'], Hand: ['hand'], UpLeg: ['thigh'], Leg: ['shin'], Foot: ['foot'], ToeBase: ['toes', 'toe'] };
+  const SPINE = { low: map.spine02 || map.spine, mid: map.spine01 || map.chest, top: map.spine02 ? map.spine : undefined, Hips: map.hips || map.pelvis };
+  const B = n => {
+    if (n in SPINE) return SPINE[n];
+    const m = side.exec(n); if (!m || map[n.toLowerCase()]) return map[n.toLowerCase()];
+    return OTHER[m[2]].map(k => map[k + m[1][0].toLowerCase()]).find(Boolean);
+  };
+  const pos = n => B(n).getWorldPosition(new THREE.Vector3());
+  // character space (+z is where the character faces, +x its left) to world
+  const dir = (x, y, z) => V(x, y, z).applyQuaternion(root.quaternion).normalize();
+  const at = (x, y, z) => root.localToWorld(V(x, y, z));
+  const spin = (b, q) => { // rotate a bone by a world-space rotation
+    b.getWorldQuaternion(_q2); b.parent.getWorldQuaternion(_q);
+    b.quaternion.copy(_q.invert().multiply(q.clone().multiply(_q2))); b.updateMatrixWorld(true);
+  };
+  const aim = (n, child, d) => { const cur = pos(child).sub(pos(n)).normalize(); spin(B(n), new THREE.Quaternion().setFromUnitVectors(cur, d.clone().normalize())); };
+  const turn = (n, axis, ang) => B(n) && spin(B(n), new THREE.Quaternion().setFromAxisAngle(axis, ang));
+  // two-bone reach: put the end bone on target, with the middle joint bent towards pole
+  const reach = (up, mid, end, target, pole) => {
+    const s = pos(up), l1 = s.distanceTo(pos(mid)), l2 = pos(mid).distanceTo(pos(end));
+    const to = target.clone().sub(s), d = clamp(to.length(), Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3); to.normalize();
+    const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+    const side = pole.clone().addScaledVector(to, -pole.dot(to)).normalize();
+    aim(up, mid, to.clone().multiplyScalar(x).addScaledVector(side, h));
+    aim(mid, end, s.clone().addScaledVector(to, d).sub(pos(mid)));
+  };
+  const arm = (S, target, pole) => reach(S + 'Arm', S + 'ForeArm', S + 'Hand', target, pole);
+  const leg = (S, target, pole) => reach(S + 'UpLeg', S + 'Leg', S + 'Foot', target, pole);
+  const s2 = S => S === 'Left' ? 'L' : 'R';
+  // point the fingers along d and turn the palm towards palm
+  const hand = (S, d, palm) => {
+    const H = S + 'Hand', mid = 'Middle01' + s2(S); if (!B(mid)) return;
+    aim(H, mid, d);
+    const f = pos(mid).sub(pos(H)).normalize(), across = pos('Index01' + s2(S)).sub(pos('Pinky01' + s2(S)));
+    const n = f.clone().cross(across).multiplyScalar(S === 'Left' ? 1 : -1);
+    n.addScaledVector(f, -n.dot(f)).normalize();
+    const w = palm.clone().addScaledVector(f, -palm.dot(f)).normalize();
+    turn(H, f, Math.atan2(_a.copy(n).cross(w).dot(f), n.dot(w)));
+  };
+  const curl = (S, amount) => {
+    for (const finger of ['Index', 'Middle', 'Ring', 'Pinky']) for (const j of [1, 2, 3]) {
+      const n = finger + '0' + j + s2(S), next = finger + '0' + (j + 1) + s2(S); if (!B(n)) continue;
+      const H = S + 'Hand', f = pos('Middle01' + s2(S)).sub(pos(H)).normalize(), across = pos('Index01' + s2(S)).sub(pos('Pinky01' + s2(S))).normalize();
+      turn(n, across, amount * (S === 'Left' ? 1 : -1) * (j === 1 ? .8 : 1));
+    }
+  };
+  const hips = p => { const h = B('Hips'); h.position.copy(h.parent.worldToLocal(p.clone())); h.updateMatrixWorld(true); };
+  const foot = (S, d) => { if (B(S + 'ToeBase')) aim(S + 'Foot', S + 'ToeBase', d); };
+  return { B, pos, dir, at, aim, turn, arm, leg, hand, curl, hips, foot };
+}
+
+// QUEEN's mesh ties almost all of her thighs and skirt to the hips, which tears them apart when she sits.
+// The menu copy gets its own geometry with the legs re-weighted by height; the model used in play keeps its weights.
+function reweightLegs(C) {
+  const map = boneMap(C.model), at = n => map[n].getWorldPosition(new THREE.Vector3());
+  const hipL = at('thighl'), kneeL = at('shinl'), hipR = at('thighr'), v = new THREE.Vector3();
+  const mid = (hipL.x + hipR.x) / 2, toL = Math.sign(hipL.x - hipR.x), smooth = (a, b, t) => THREE.MathUtils.smoothstep(t, a, b);
+  C.model.traverse(o => {
+    if (!o.isSkinnedMesh) return;
+    const g = o.geometry = o.geometry.clone(), p = g.attributes.position, bones = o.skeleton.bones;
+    const si = g.attributes.skinIndex = g.attributes.skinIndex.clone(), sw = g.attributes.skinWeight = g.attributes.skinWeight.clone();
+    // read the texture to tell dark cloth (skirt, socks) from bare skin
+    const img = o.material.map.image, cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+    const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0); const px = cx.getImageData(0, 0, cv.width, cv.height).data, uv = g.attributes.uv;
+    const dark = i => { const u = uv.getX(i), w = uv.getY(i), x = Math.min(cv.width - 1, (u - Math.floor(u)) * cv.width | 0), y = Math.min(cv.height - 1, (w - Math.floor(w)) * cv.height | 0), k = (y * cv.width + x) * 4; return px[k] + px[k + 1] + px[k + 2] < 270; };
+    const idx = n => bones.indexOf(map[n]), I = { hips: idx('hips'), l: idx('thighl'), r: idx('thighr'), sl: idx('shinl'), sr: idx('shinr') };
+    for (let i = 0; i < p.count; i++) {
+      let best = 0, bw = -1; for (let j = 0; j < 4; j++) { const w = sw.getComponent(i, j); if (w > bw) { bw = w; best = si.getComponent(i, j); } }
+      if (!Object.values(I).includes(best)) continue; // arms, hands and torso stay as they were
+      v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+      // the skirt follows both legs together as one drape, a little ahead of the skin so it stays on top
+      const skirt = v.y > kneeL.y + .12 && dark(i), wide = skirt ? .12 : .035;
+      const leg = 1 - smooth(hipL.y - (skirt ? .07 : .13), hipL.y + .05, v.y), shin = 1 - smooth(kneeL.y - .05, kneeL.y + .05, v.y), left = smooth(-wide, wide, (v.x - mid) * toL);
+      si.setXYZW(i, I.hips, I.l, I.r, left > .5 ? I.sl : I.sr);
+      sw.setXYZW(i, (1 - leg) * (1 - shin), leg * left * (1 - shin), leg * (1 - left) * (1 - shin), shin);
+    }
+  });
+}
+
+// DEUCE's and JACK's faces have pale speckle painted into the texture. The menu copy smooths and warms the
+// skin on its own duplicate of the texture; the texture used in play is never written to.
+function cleanSkin(C) {
+  C.model.traverse(o => {
+    if (!o.isMesh || !o.material.map || !o.isSkinnedMesh) return;
+    const tex = o.material.map, img = tex.image, w = img.width, h = img.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0);
+    const id = cx.getImageData(0, 0, w, h), p = id.data, is = new Uint8Array(w * h), skin = [];
+    for (let i = 0, k = 0; i < w * h; i++, k += 4) { const r = p[k], g = p[k + 1], b = p[k + 2]; if (r > 185 && g > 135 && b > 120 && r >= g && g - b < 30 && g - b > -14) { is[i] = 1; skin.push(i); } }
+    // running totals let each skin texel average its skin neighbours in one lookup per colour
+    const W = w + 1, sum = [0, 1, 2, 3].map(() => new Int32Array(W * (h + 1))), R = 3;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let y = 0; y < h; y++) { const row = [0, 0, 0, 0]; for (let x = 0; x < w; x++) { const i = y * w + x, at = (y + 1) * W + x + 1; if (is[i]) { row[0] += p[i * 4]; row[1] += p[i * 4 + 1]; row[2] += p[i * 4 + 2]; row[3]++; } for (let c = 0; c < 4; c++) sum[c][at] = sum[c][at - W] + row[c]; } }
+      for (const i of skin) {
+        const x = i % w, y = (i / w) | 0, x0 = Math.max(0, x - R), x1 = Math.min(w, x + R + 1), y0 = Math.max(0, y - R) * W, y1 = Math.min(h, y + R + 1) * W;
+        const box = c => sum[c][y1 + x1] - sum[c][y1 + x0] - sum[c][y0 + x1] + sum[c][y0 + x0], n = box(3);
+        for (let c = 0; c < 3; c++) p[i * 4 + c] = box(c) / n;
+      }
+    }
+    for (const i of skin) { p[i * 4 + 1] *= .95; p[i * 4 + 2] *= .92; }
+    cx.putImageData(id, 0, 0);
+    const clean = tex.clone(); clean.source = new THREE.Source(cv); clean.needsUpdate = true; o.material.map = clean;
+  });
+}
+
+function menuCrew(sc, key, x, y, z, yaw) {
+  const C = makeChar('thief', key); C.showWeapon(null); if (C.drone) C.drone.visible = false;
+  C.mixer.stopAllAction(); // bind pose; this clone is never updated again
+  C.root.position.set(x, y, z); C.root.rotation.y = yaw; sc.add(C.root); C.root.updateMatrixWorld(true);
+  MENUSET.crew[key] = C;
+  if (key === 'QUEEN') reweightLegs(C);
+  if (key === 'DEUCE' || key === 'JACK') cleanSkin(C);
+  return poser(C);
+}
+
+// The poses never change, so freeze each posed copy into a plain mesh: no skinning cost every frame.
+function bakePose(C) {
+  C.root.updateMatrixWorld(true);
+  const skinned = []; C.model.traverse(o => { if (o.isSkinnedMesh) skinned.push(o); });
+  for (const o of skinned) {
+    o.skeleton.update();
+    const g = o.geometry.clone(), p = g.attributes.position, nrm = g.attributes.normal, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+    const pos = new Float32Array(p.count * 3), nor = new Float32Array(p.count * 3), m = new THREE.Matrix4();
+    // one matrix per bone, worked out once; each vertex then just blends them (far quicker than going bone by bone per vertex)
+    const bone = o.skeleton.bones.map((b, k) => m.fromArray(o.skeleton.boneMatrices, k * 16).premultiply(o.bindMatrixInverse).multiply(o.bindMatrix).elements.slice()), e = new Float64Array(16);
+    for (let i = 0; i < p.count; i++) {
+      e.fill(0);
+      for (let j = 0; j < 4; j++) { const w = sw.getComponent(i, j); if (w) { const b = bone[si.getComponent(i, j)]; for (let k = 0; k < 16; k++) e[k] += b[k] * w; } }
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = nrm.getX(i), c = nrm.getY(i), d = nrm.getZ(i);
+      pos[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      const nx = e[0] * a + e[4] * c + e[8] * d, ny = e[1] * a + e[5] * c + e[9] * d, nz = e[2] * a + e[6] * c + e[10] * d, l = Math.hypot(nx, ny, nz) || 1;
+      nor[i * 3] = nx / l; nor[i * 3 + 1] = ny / l; nor[i * 3 + 2] = nz / l;
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight');
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.computeBoundingSphere(); g.computeBoundingBox();
+    const still = new THREE.Mesh(g, o.material); still.name = o.name;
+    still.position.copy(o.position); still.quaternion.copy(o.quaternion); still.scale.copy(o.scale);
+    o.parent.add(still); o.parent.remove(o);
+  }
+}
+
+// one pose each; spots are in metres. P.at / P.dir are relative to the character, V is the set itself
+function poseCrew(sc, S) {
+  const X = V(1, 0, 0);
+  { // QUEEN sits on the front-left ledge, legs over the side
+    const P = menuCrew(sc, 'QUEEN', S.queen.x, 0, S.queen.z, S.queen.yaw), top = S.ledgeTop, right = P.dir(1, 0, 0);
+    P.hips(P.at(0, top + .1, -.05));
+    P.turn('low', right, .06); P.turn('mid', right, .04);
+    P.leg('Left', P.at(.015, top - .38, .4), P.dir(-.22, .5, 1)); P.leg('Right', P.at(-.07, top - .42, .34), P.dir(-.3, .5, 1));
+    P.foot('Left', P.dir(.1, -.55, .8)); P.foot('Right', P.dir(-.05, -.7, .7));
+    P.arm('Left', P.at(.3, top + .035, -.12), P.dir(.6, .2, -1)); P.hand('Left', P.dir(.55, -.15, .8), V(0, -1, 0)); P.curl('Left', .12);
+    P.arm('Right', P.at(-.05, top + .19, .2), P.dir(-1, -.2, -.4)); P.hand('Right', P.dir(.7, -.4, .6), P.dir(0, -1, -.3)); P.curl('Right', .22);
+    P.turn('neck', V(0, 1, 0), .1); P.turn('Head', P.dir(0, 0, 1), .09);
+  }
+  { // ACE leans on the railing from behind, forearms along the top bar
+    const r = S.rail(S.ace.on), P = menuCrew(sc, 'ACE', r.x + S.ace.dx, 0, r.z + S.ace.dz, S.ace.yaw), right = P.dir(1, 0, 0);
+    P.hips(P.at(0, .9, -.14));
+    P.turn('Hips', right, .18); P.turn('low', right, .24); P.turn('mid', right, .2); P.turn('top', right, .1);
+    P.leg('Left', P.at(.13, .09, -.06), P.dir(.1, 0, 1)); P.leg('Right', P.at(-.02, .12, -.36), P.dir(-.5, 0, 1));
+    P.foot('Left', P.dir(.15, -.45, .9)); P.foot('Right', P.dir(-.1, -.9, .45));
+    const a = S.rail(S.ace.on - .07), b = S.rail(S.ace.on + .07), top = S.railTop + .075; // two spots on the bar, one per arm
+    // whichever end of the bar is on the character's left takes the left arm
+    const aLeft = a.clone().sub(P.at(0, 0, 0)).dot(right) > b.clone().sub(P.at(0, 0, 0)).dot(right), l = aLeft ? a : b, rr = aLeft ? b : a;
+    for (const [side, k, end, lift] of [['Left', 1, l, 0], ['Right', -1, rr, .035]]) {
+      const elbow = V(end.x, top, end.z).addScaledVector(right, k * .12);
+      P.aim(side + 'Arm', side + 'ForeArm', elbow.clone().sub(P.pos(side + 'Arm')));
+      const wrist = V(end.x, top + .01 + lift, end.z).addScaledVector(right, k * .035).addScaledVector(P.dir(0, 0, 1), .04);
+      P.aim(side + 'ForeArm', side + 'Hand', wrist.sub(P.pos(side + 'ForeArm')));
+      P.hand(side, P.dir(-k * .32, -.45, .83), V(0, -1, 0)); P.curl(side, .3);
+    }
+    P.turn('neck', right, -.2); P.turn('Head', right, -.12); P.turn('Head', V(0, 1, 0), .18);
+  }
+  { // JACK stands in the middle, hands in pockets, weight on one leg
+    const P = menuCrew(sc, 'JACK', S.jack.x, 0, S.jack.z, S.jack.yaw), right = P.dir(1, 0, 0), fwd = P.dir(0, 0, 1);
+    const h0 = P.pos('Hips').y;
+    P.hips(P.at(.045, h0 - .025, 0)); P.turn('Hips', fwd, -.04);
+    P.turn('low', fwd, .05); P.turn('mid', right, -.04);
+    P.leg('Left', P.at(.13, .09, -.01), P.dir(.15, 0, 1)); P.leg('Right', P.at(-.2, .09, .13), P.dir(-.3, 0, 1));
+    P.foot('Left', P.dir(.18, -.5, .85)); P.foot('Right', P.dir(-.45, -.5, .75));
+    const hy = P.pos('Hips').y - P.at(0, 0, 0).y;
+    for (const [side, k] of [['Left', 1], ['Right', -1]]) {
+      P.arm(side, P.at(k * .165 + .045, hy + .01, .055), P.dir(k, 0, -.9));
+      P.hand(side, P.dir(-k * .55, -1, -.12), P.dir(-k, 0, -.1)); P.curl(side, .75);
+    }
+    P.turn('neck', V(0, 1, 0), .14); P.turn('Head', fwd, -.07); P.turn('Head', right, .04);
+  }
+  { // DEUCE crouches on top of the AC unit
+    const P = menuCrew(sc, 'DEUCE', S.deuce.x, S.acTop, S.deuce.z, S.deuce.yaw), right = P.dir(1, 0, 0);
+    P.hips(P.at(-.02, .39, -.1));
+    P.turn('Hips', right, .05); P.turn('low', right, .09); P.turn('mid', right, .04); P.turn('mid', P.dir(0, 0, 1), .05);
+    // left foot planted with the knee up, right foot tucked back on its toe with the knee dropped
+    P.leg('Left', P.at(.2, .09, .18), P.dir(.35, .9, .55)); P.leg('Right', P.at(-.2, .13, -.08), P.dir(-.8, -.25, .9));
+    P.foot('Left', P.dir(.3, -.45, .85)); P.foot('Right', P.dir(-.25, -.85, .45));
+    // left forearm draped over the raised knee, right hand resting on the thigh with the elbow out
+    P.aim('LeftArm', 'LeftForeArm', P.pos('LeftLeg').add(V(0, .085, 0)).sub(P.pos('LeftArm')));
+    P.aim('LeftForeArm', 'LeftHand', P.dir(-.45, -.2, .85)); P.hand('Left', P.dir(-.3, -.9, .35), P.dir(-.3, 0, -1)); P.curl('Left', .28);
+    const thigh = P.pos('RightUpLeg').lerp(P.pos('RightLeg'), .55).add(V(0, .085, 0));
+    P.arm('Right', thigh, P.dir(-1, .15, -.35)); P.hand('Right', P.dir(.35, -.5, .8), V(0, -1, 0)); P.curl('Right', .25);
+    P.turn('neck', right, -.1); P.turn('Head', right, -.08); P.turn('Head', P.dir(0, 0, 1), .1); P.turn('Head', V(0, 1, 0), .08);
+  }
+}
+
+// ---- painted textures (all drawn here, so every sign and name is original)
+const mrand = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+// The sky is a dome that travels with the camera, so it turns with every camera move but never gets closer.
+// The painting made for the opening shot is mapped onto it, so that view looks the same; more sky continues around and above.
+function skyDome() {
+  const W = 4096, H = 1024, TOP = 50, BOTTOM = -40, DEG = 180 / Math.PI, t = Math.tan(MSHOT.fov / 2 / DEG), c = Math.cos(MSHOT.pitch), s = Math.sin(MSHOT.pitch);
+  // a spot on the 1344x756 opening frame -> compass angle and height above the horizon, in degrees
+  const sky = (px, py) => { const x = (px / 672 - 1) * t * 16 / 9, y = (1 - py / 378) * t, up = y * c - s, fwd = c + y * s; return [Math.atan2(x, fwd) * DEG, Math.atan2(up, Math.hypot(x, fwd)) * DEG]; };
+  const dpp = 2 * t / 756 * DEG; // degrees per frame pixel
+  const X = az => ((.75 - az / 360) % 1 + 1) % 1 * W, Y = el => (TOP - el) / (TOP - BOTTOM) * H, KX = W / 360, KY = H / (TOP - BOTTOM);
+  const map = canvasTex(W, H, () => {}), cv = map.image, x = cv.getContext('2d');
+  const row = v => Y(Math.atan((1 - 2 * v) * t) * DEG - MSHOT.pitch * DEG); // height of a line across the opening frame
+  const g = x.createLinearGradient(0, row(0), 0, row(.34));
+  g.addColorStop(0, '#07060f'); g.addColorStop((row(.136) - row(0)) / (row(.34) - row(0)), '#1c0a1e'); g.addColorStop((row(.245) - row(0)) / (row(.34) - row(0)), '#4a1230'); g.addColorStop(1, '#34406e');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const back = x.getImageData(0, 0, 1, H).data; // the bare gradient, for the stars
+  // cloud banks: many soft flat puffs, dark below and crimson on top
+  const puff = (az, el, rx, ry, col, a) => { for (const wrap of [-W, 0, W]) { x.save(); x.translate(X(az) + wrap, Y(el)); x.scale(rx * KX / Math.cos(el / DEG), ry * KY); const p = x.createRadialGradient(0, 0, 0, 0, 0, 1); p.addColorStop(0, `rgba(${col},${a})`); p.addColorStop(.7, `rgba(${col},${a * .75})`); p.addColorStop(1, `rgba(${col},0)`); x.fillStyle = p; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore(); } };
+  const bank = (rnd, len, size, at, dim = 1) => {
+    for (let i = 0; i < 26; i++) {
+      const u = rnd() - .5, dx = u * len, r = size * (1.25 - Math.abs(u)) * (.6 + rnd() * .7), dy = (rnd() - .5) * size * .7, lit = rnd() < .35 ? '232,40,54' : '158,16,40';
+      const [a1, e1] = at(dx, dy + r * .35), [a2, e2] = at(dx - r * .2, dy - r * .15);
+      puff(a1, e1, r * 1.9 * dpp, r * .75 * dpp, '70,6,22', .85 * dim); puff(a2, e2, r * 1.4 * dpp, r * .5 * dpp, lit, .8 * dim);
+    }
+  };
+  const stars = [], rnd = mrand(31);
+  for (let i = 0; i < 170; i++) { const a = .25 + rnd() * .6, size = rnd() < .06 ? 2 : 1; stars.push([...sky(rnd() * 1344, rnd() * 756 * .2), a, size]); }
+  for (const [cx, cy, len, size] of [[180, 52, 260, 26], [560, 28, 300, 22], [880, 62, 360, 34], [1180, 22, 280, 30], [1230, 112, 240, 24], [700, 118, 220, 14], [380, 104, 200, 13]]) bank(rnd, len, size, (dx, dy) => sky(cx + dx, cy + dy));
+  // the sky the opening shot can't see: banks to the sides and behind, then smaller, fainter ones overhead for the climb
+  const more = mrand(57), free = (az, el) => (dx, dy) => [az + dx * dpp, el - dy * dpp];
+  for (const [az, el, len, size, dim] of [[-58, 4, 300, 28, 1], [63, 6, 280, 30, 1], [-95, 2, 320, 24, 1], [104, 3, 300, 22, 1], [-140, 7, 340, 30, 1], [150, 5, 300, 28, 1], [180, 3, 260, 20, 1],
+    [-17, 15, 300, 20, .9], [13, 20, 340, 24, .85], [-4, 27, 260, 17, .7], [30, 14, 220, 16, .85], [-36, 23, 300, 22, .7], [38, 31, 240, 18, .6], [-62, 17, 280, 20, .7], [66, 25, 300, 22, .6], [4, 40, 280, 18, .45], [-110, 24, 300, 24, .6], [125, 20, 320, 24, .6]]) bank(more, len, size, free(az, el), dim);
+  for (let i = 0; i < 1500; i++) { const front = i < 500, az = front ? (more() - .5) * 110 : (more() - .5) * 360, el = front ? 10 + more() * 38 : 9 + Math.asin(more()) * DEG * .9; stars.push([az, el, .18 + more() * .55, more() < .05 ? 2 : 1]); }
+  const group = new THREE.Group(), flat = o => noOutline(new o.type({ ...o.set, fog: false, depthWrite: false }));
+  map.generateMipmaps = false; map.minFilter = THREE.LinearFilter; map.wrapS = THREE.RepeatWrapping; map.needsUpdate = true;
+  group.add(new THREE.Mesh(new THREE.SphereGeometry(400, 96, 48, 0, Math.PI * 2, (90 - TOP) / DEG, (TOP - BOTTOM) / DEG), flat({ type: THREE.MeshBasicMaterial, set: { map, side: THREE.BackSide } })));
+  // stars are points, so they stay sharp; clouds hide them like they did in the painting
+  const pix = x.getImageData(0, 0, W, H).data, col = new THREE.Color();
+  for (const size of [1, 2]) {
+    const pos = [], tint = [];
+    for (const [az, el, a, sz] of stars) {
+      if (sz !== size) continue;
+      const cos = Math.cos(el / DEG); pos.push(Math.sin(az / DEG) * cos * 395, Math.sin(el / DEG) * 395, -Math.cos(az / DEG) * cos * 395);
+      let under = [7, 6, 15], bare = under;
+      if (el < TOP) { const yy = Math.max(0, Math.round(Y(el))), i = (yy * W + Math.min(W - 1, Math.round(X(az)))) * 4; under = [pix[i], pix[i + 1], pix[i + 2]]; bare = [back[yy * 4], back[yy * 4 + 1], back[yy * 4 + 2]]; }
+      const hidden = Math.min(1, (Math.abs(under[0] - bare[0]) + Math.abs(under[2] - bare[2])) / 40), k = a * (1 - hidden);
+      col.setRGB(...[255, 236, 236].map((v, n) => (under[n] + (v - under[n]) * k) / 255), THREE.SRGBColorSpace); tint.push(col.r, col.g, col.b);
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
+    const pts = new THREE.Points(geo, flat({ type: THREE.PointsMaterial, set: { vertexColors: true, sizeAttenuation: false } })); pts.userData.px = size; group.add(pts);
+  }
+  group.children.forEach((o, i) => { o.renderOrder = -10 + i; o.frustumCulled = false; });
+  return group;
+}
+function windowTex(seed, wall, litChance) {
+  const t = canvasTex(256, 512, (x, w, h) => {
+    const rnd = mrand(seed); x.fillStyle = wall; x.fillRect(0, 0, w, h);
+    const cols = ['#ffd58a', '#a8dcff', '#fff3d8', '#7fb8ff', '#ff8aa0'];
+    for (let y = 6; y < h; y += 16) for (let px = 5; px < w; px += 18) {
+      x.fillStyle = rnd() < litChance ? cols[rnd() * rnd() * cols.length | 0] : 'rgba(120,130,190,.16)'; x.fillRect(px, y, 11, 8);
+    }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+}
+const SIGNS = [['NOVA', '#0b6fe0', '#fff'], ['KIRA★', '#e0124a', '#fff'], ['MOONBEAN', '#fff4dc', '#5a1020'], ['ARCADE 9', '#2a0a55', '#ff7ad0'], ['HOSHI', '#ffffff', '#d0102a'], ['夜市', '#c01030', '#ffe9a0'], ['VOLT', '#ffd400', '#14080a'], ['ラーメン', '#14224a', '#7fe0ff'], ['LUMEN', '#101018', '#fff'], ['珈琲', '#6a2410', '#ffe2b0'], ['ORBIT FM', '#ff5a1f', '#fff'], ['SORA', '#3ab0e8', '#fff']];
+function signTex(i) {
+  const [word, bg, fg] = SIGNS[i % SIGNS.length];
+  return canvasTex(256, 128, (x, w, h) => {
+    x.fillStyle = bg; x.fillRect(0, 0, w, h); x.strokeStyle = fg; x.lineWidth = 5; x.strokeRect(8, 8, w - 16, h - 16);
+    x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 italic 54px Arial, sans-serif';
+    x.fillText(word, w / 2, h / 2 + 2, w - 34);
+  });
+}
+// the street far below: roads, a scramble crossing, traffic and people
+function streetTex(cx, cz, span) {
+  return canvasTex(2048, 2048, (x, w) => {
+    const rnd = mrand(91), k = w / span, X = wx => (wx - cx) * k + w / 2, Y = wz => (wz - cz) * k + w / 2;
+    x.fillStyle = '#171528'; x.fillRect(0, 0, w, w);
+    for (let i = 0; i < 2600; i++) { x.fillStyle = `rgba(${rnd() < .5 ? '255,200,130' : '130,170,255'},${.1 + rnd() * .3})`; x.fillRect(rnd() * w, rnd() * w, 3 + rnd() * 7, 3 + rnd() * 7); }
+    const O = { x: -7, z: -45 }, road = 13;
+    const strip = (ang, len, wid, col) => { x.save(); x.translate(X(O.x), Y(O.z)); x.rotate(ang); x.fillStyle = col; x.fillRect(-len * k / 2, -wid * k / 2, len * k, wid * k); x.restore(); };
+    for (const a of [.38, -1.2]) { strip(a, 200, road + 3.4, '#4b465e'); strip(a, 200, road, '#272437'); }
+    for (const a of [.38, -1.2]) { x.save(); x.translate(X(O.x), Y(O.z)); x.rotate(a); x.fillStyle = '#e8c45a'; for (let d = -95; d < 95; d += 5) if (Math.abs(d) > 13) x.fillRect(d * k, -.12 * k, 2.4 * k, .24 * k); x.restore(); }
+    const zebra = (ang, dist, width) => { x.save(); x.translate(X(O.x), Y(O.z)); x.rotate(ang); x.fillStyle = 'rgba(232,230,245,.9)'; for (let s = -width / 2; s < width / 2; s += 1.35) x.fillRect((dist - 2) * k, s * k, 4 * k, .68 * k); x.restore(); };
+    strip(.38, road, road, '#2b2840'); strip(-1.2, road, road, '#2b2840');
+    for (const [dx, dz, r, c] of [[0, 0, 24, '170,200,255'], [-14, 10, 16, '255,120,150'], [14, -9, 17, '255,205,130'], [11, 13, 12, '130,190,255']]) { const g = x.createRadialGradient(X(O.x + dx), Y(O.z + dz), 0, X(O.x + dx), Y(O.z + dz), r * k); g.addColorStop(0, `rgba(${c},.3)`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.beginPath(); x.arc(X(O.x + dx), Y(O.z + dz), r * k, 0, 7); x.fill(); }
+    for (const a of [.38, -1.2]) for (const d of [-10, 10]) zebra(a, d, road);
+    for (const a of [-.4, 1.15]) { x.save(); x.translate(X(O.x), Y(O.z)); x.rotate(a); x.fillStyle = 'rgba(232,230,245,.85)'; for (let d = -8.5; d < 8.5; d += 1.35) x.fillRect(d * k, -1.9 * k, .68 * k, 3.8 * k); x.restore(); }
+    for (const a of [.38, -1.2]) for (let i = 0; i < 34; i++) {
+      const d = (rnd() < .5 ? -1 : 1) * (15 + rnd() * 60), lane = (rnd() * 4 | 0) - 1.5;
+      x.save(); x.translate(X(O.x), Y(O.z)); x.rotate(a);
+      x.fillStyle = ['#e8e8f4', '#c8283c', '#2a6ad8', '#e8b830', '#8a8aa0'][rnd() * 5 | 0]; x.fillRect(d * k, (lane * 2.8 - .8) * k, 3.4 * k, 1.6 * k);
+      x.fillStyle = d * lane > 0 ? '#fff6c0' : '#ff4050'; x.fillRect((d + (lane > 0 ? 3.2 : 0)) * k, (lane * 2.8 - .6) * k, .35 * k, 1.2 * k); x.restore();
+    }
+    for (let i = 0; i < 420; i++) { x.fillStyle = ['#f4e8e0', '#ff9aa8', '#9fd0ff', '#ffe08a', '#0e0c18'][rnd() * 5 | 0]; x.beginPath(); x.arc(X(O.x + (rnd() - .5) * 26), Y(O.z + (rnd() - .5) * 24), .24 * k, 0, 7); x.fill(); }
+  });
+}
+function concreteTex(seed, base, slab) {
+  const t = canvasTex(512, 512, (x, w) => {
+    const rnd = mrand(seed); x.fillStyle = base; x.fillRect(0, 0, w, w);
+    for (let i = 0; i < 5000; i++) { x.fillStyle = `rgba(${rnd() < .5 ? '0,0,0' : '255,255,255'},${rnd() * .1})`; const s = 1 + rnd() * 3; x.fillRect(rnd() * w, rnd() * w, s, s); }
+    for (let i = 0; i < 40; i++) { const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(10,6,14,.22)'); g.addColorStop(1, 'rgba(10,6,14,0)'); x.save(); x.translate(rnd() * w, rnd() * w); x.scale(20 + rnd() * 60, 10 + rnd() * 40); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore(); }
+    if (slab) { x.strokeStyle = 'rgba(8,6,10,.6)'; x.lineWidth = 4; x.strokeRect(0, 0, w, w); }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+
+function buildCity(sc) {
+  const rnd = mrand(7), G0 = MSHOT.city, flat = o => noOutline(new THREE.MeshBasicMaterial(o));
+  const street = new THREE.Mesh(new THREE.PlaneGeometry(170, 170), flat({ map: streetTex(-10, -62, 170) }));
+  street.rotation.x = -Math.PI / 2; street.position.set(-10, G0, -62); sc.add(street);
+  // buildings are merged into one mesh per window style to keep draw calls low
+  const styles = [windowTex(3, '#1a1630', .34), windowTex(11, '#232038', .22), windowTex(23, '#131028', .16), windowTex(41, '#2a2440', .5)];
+  const bins = styles.map(() => []);
+  const roofs = [], roofM = flat({ color: 0x211c34 });
+  const block = (x, z, w, d, top, st) => {
+    const h = top - G0, g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, p = g.attributes.position, n = g.attributes.normal;
+    for (let i = 0; i < uv.count; i++) { const side = Math.abs(n.getX(i)) > .5 ? d : w; uv.setXY(i, uv.getX(i) * side / 7, uv.getY(i) * h / 14); }
+    g.translate(x, G0 + h / 2, z); bins[st].push(g);
+    const lid = new THREE.BoxGeometry(w * 1.02, .3, d * 1.02); lid.translate(x, top + .1, z); roofs.push(lid);
+  };
+  // keep the crossing and the two roads clear
+  const onRoad = (x, z, r) => [.38, -1.2].some(a => Math.abs(-(x + 7) * Math.sin(a) + (z + 45) * Math.cos(a)) < 8.2 + r) || (Math.hypot(x + 7, z + 45) < 15 + r);
+  // mid-ground: low blocks around the crossing
+  for (let z = -18; z > -96; z -= 8.5) for (let x = -62; x < 46; x += 8) {
+    const bx = x + (rnd() - .5) * 3, bz = z + (rnd() - .5) * 3, w = 4 + rnd() * 3.4, d = 4 + rnd() * 3;
+    if (onRoad(bx, bz, Math.max(w, d) / 2)) continue;
+    const near = bz > -42; let top = G0 + (near ? 4 + rnd() * 9 : 5 + rnd() * 13);
+    if (bz > -62 && Math.abs(bx - .16 * bz) < 12) top = Math.min(top, 1.9 + bz / 45 * 23.9 - 3 - rnd() * 3);
+    if (top < G0 + 1) continue;
+    block(bx, bz, w, d, top, rnd() * 4 | 0);
+  }
+  // far skyline: tall towers breaking the horizon
+  for (const [z, lo, hi, n] of [[-110, -12, 4, 34], [-150, -8, 16, 34], [-195, -4, 26, 30]]) for (let i = 0; i < n; i++) {
+    const x = (i / n - .5) * -z * 2.3 + (rnd() - .5) * 6, w = 4 + rnd() * 6;
+    block(x, z - rnd() * 14, w, w, lo + Math.pow(rnd(), 1.8) * (hi - lo), 1 + (rnd() * 3 | 0));
+  }
+  // landmark tower by the crossing with a big screen
+  block(-1.4, -50, 7, 6, -.6, 3);
+  bins.forEach((list, i) => { if (list.length) sc.add(new THREE.Mesh(mergeGeometries(list), flat({ map: styles[i] }))); });
+  sc.add(new THREE.Mesh(mergeGeometries(roofs), roofM));
+  // billboards, all invented
+  const board = (i, x, y, z, w, h, ry = 0) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), flat({ map: signTex(i), fog: false, color: 0xe8e4f0 })); m.position.set(x, y, z); m.rotation.y = ry; sc.add(m);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.12, h * 1.2), flat({ color: 0x100c1c })); back.position.set(x, y, z - .08); back.rotation.y = ry; sc.add(back);
+  };
+  board(0, -1.4, -3.3, -46.9, 6, 4.2); board(8, -1.4, -9, -46.9, 6, 2.6);
+  const spots = [[-25, -12, -44, 4.6, 2.4, .45], [-31, -9, -60, 6, 3, .4], [-22, -6, -68, 5, 2.5, .25], [-9, -13, -62, 4.4, 2.2, -.2], [4, -10, -58, 5, 2.5, -.3], [-12, -4, -84, 7, 3.5, 0], [9, -7, -70, 6, 3, -.4], [-19, -17, -29, 3, 1.5, .3]];
+  spots.forEach((s, i) => board(i + 1, ...s));
+}
+
+function buildRoof(sc, S) {
+  const mat = c => toonMat({ color: c }), conc = concreteTex(5, '#77707c', true), conc2 = concreteTex(9, '#8a8490', false);
+  const tm = (tex, rx, ry, color = 0xffffff) => { const t = tex.clone(); t.needsUpdate = true; t.repeat.set(rx, ry); return toonMat({ map: t, color }); };
+  const add = (geo, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; sc.add(o); return o; };
+  const box = (w, h, d, m, x, y, z, ry) => add(new THREE.BoxGeometry(w, h, d), m, x, y, z, ry);
+  const cyl = (r, h, m, x, y, z, seg = 12) => add(new THREE.CylinderGeometry(r, r, h, seg), m, x, y, z);
+  // a box running along the floor from one point to another
+  const beam = (a, b, w, h, m, y) => { const d = b.clone().sub(a), l = Math.hypot(d.x, d.z); return box(w, h, l, m, (a.x + b.x) / 2, y, (a.z + b.z) / 2, Math.atan2(d.x, d.z)); };
+  const [far, near] = S.ledge, edge = far.clone().sub(near).normalize(), inward = V(-edge.z, 0, edge.x);
+  if (inward.x < 0) inward.negate();
+  const ledgeEnd = near.clone().addScaledVector(edge, -2.4);
+  // roof deck: everything to the right of the ledge
+  const shape = new THREE.Shape();
+  const pts = [ledgeEnd, far, V(5.2, 0, far.z - .9), V(9, 0, far.z - .9), V(9, 0, 2)];
+  shape.moveTo(pts[0].x, -pts[0].z); for (const p of pts.slice(1)) shape.lineTo(p.x, -p.z);
+  const deckTex = conc.clone(); deckTex.needsUpdate = true; deckTex.repeat.set(.55, .55);
+  const deck = add(new THREE.ShapeGeometry(shape), toonMat({ map: deckTex, color: 0x9a94a4 }), 0, 0, 0); deck.rotation.x = -Math.PI / 2;
+  // the front-left ledge, block by block so the joints read
+  const len = ledgeEnd.distanceTo(far), n = Math.round(len / .9);
+  for (let i = 0; i < n; i++) {
+    const a = ledgeEnd.clone().lerp(far, i / n).addScaledVector(inward, .2), b = ledgeEnd.clone().lerp(far, (i + .965) / n).addScaledVector(inward, .2);
+    beam(a, b, .4, S.ledgeTop - .07, tm(conc2, 1, .5, 0xb8b2c0), (S.ledgeTop - .07) / 2);
+    beam(a, b, .46, .07, tm(conc2, .3, 1, 0xdcd6e2), S.ledgeTop - .035);
+  }
+  // back parapet, and the building face under both edges
+  beam(far.clone().addScaledVector(inward, .1), V(5.2, 0, far.z - .9), .36, .42, tm(conc2, 3, .5, 0xa8a2b0), .21);
+  const wallM = tm(conc, 3, 3, 0x6a6478);
+  beam(ledgeEnd, far, .12, 8, wallM, -4.02); beam(far, V(5.2, 0, far.z - .9), .12, 8, wallM, -4.02);
+  // railing
+  const steel = toonMat({ color: 0x6e6b78 }), steelDark = toonMat({ color: 0x3c3946 });
+  const [r0, r1] = S.railEnds, rl = r0.distanceTo(r1), posts = Math.round(rl / .34);
+  for (let i = 0; i <= posts; i++) { const p = r0.clone().lerp(r1, i / posts), main = i % 4 === 0; cyl(main ? .032 : .017, S.railTop, main ? steel : steelDark, p.x, S.railTop / 2, p.z, 8); }
+  for (const [y, r] of [[S.railTop, .038], [S.railTop - .17, .02], [.16, .02]]) { const bar = cyl(r, rl, steel, (r0.x + r1.x) / 2, y, (r0.z + r1.z) / 2, 10); bar.quaternion.setFromUnitVectors(V(0, 1, 0), r1.clone().sub(r0).normalize()); }
+  // AC unit Deuce sits on: casing, lid, grille and fan
+  const ax = S.deuce.x, az = S.deuce.z - .06, casing = tm(conc2, 1, 1, 0xd2cdd6);
+  box(1.12, S.acTop - .14, .86, casing, ax, (S.acTop - .14) / 2 + .09, az);
+  box(1.2, .05, .94, tm(conc2, .5, .5, 0xe6e1ea), ax, S.acTop - .025, az);
+  for (const dx of [-.46, .46]) box(.16, .09, .8, steelDark, ax + dx, .045, az);
+  for (let i = 0; i < 9; i++) box(.52, .022, .02, steelDark, ax - .22, .24 + i * .075, az + .44);
+  add(new THREE.TorusGeometry(.17, .022, 6, 24), steel, ax + .31, S.acTop * .55, az + .44);
+  for (let i = 0; i < 3; i++) box(.3, .025, .02, steel, ax + .31, S.acTop * .55, az + .44).rotation.z = i * Math.PI / 3;
+  // stair head on the far right, pipes and a vent
+  box(1.5, 3.4, 2.2, tm(conc, 1.5, 2.5, 0x8d8698), 4.05, 1.7, -5.2);
+  box(1.62, .14, 2.32, tm(conc2, 1, 1, 0xb4aebc), 4.05, 3.45, -5.2);
+  for (const [x, h] of [[3.18, 3.1], [3.02, 2.2]]) { cyl(.05, h, steel, x, h / 2, -4.15); box(.22, .06, .06, steelDark, x + .08, h, -4.15); }
+  cyl(.2, .55, steel, 2.8, .28, -5.2); cyl(.3, .08, steelDark, 2.8, .6, -5.2);
+  box(.9, .45, .7, casing, 2.95, .23, -2.9, -.3);
+  // soft contact shadows
+  const blob = (x, y, z, r, o = .42) => { const m = add(new THREE.CircleGeometry(r, 24), noOutline(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: o, depthWrite: false })), x, y, z); m.rotation.x = -Math.PI / 2; };
+  blob(S.jack.x, .006, S.jack.z, .4); blob(ax, .006, az, .85, .35); blob(ax, S.acTop + .004, S.deuce.z - .02, .33);
+  const ar = S.rail(S.ace.on); blob(ar.x + S.ace.dx, .006, ar.z + S.ace.dz, .38);
+}
+
+function buildMenuSet() {
+  const sc = new THREE.Scene(), dome = skyDome(); sc.background = new THREE.Color(0x07060f); sc.add(dome); sc.fog = new THREE.Fog(0x2c2250, 45, 300);
+  // neutral light on the crew; crimson only as a back edge
+  sc.add(new THREE.HemisphereLight(0xe8ecff, 0x4a424a, 1.75));
+  const key = new THREE.DirectionalLight(0xfff6ee, 1.5); key.position.set(-3, 4, 5); sc.add(key);
+  const edge = new THREE.DirectionalLight(0x8fb4ff, 1.1); edge.position.set(-6, 2, -3); sc.add(edge); // cool city light separating the dark suits
+  const fill = new THREE.DirectionalLight(0xffffff, .55); fill.position.set(0, 1.5, 6); sc.add(fill);
+  const rim = new THREE.DirectionalLight(0xff2a45, 1.1); rim.position.set(5, 1.5, -4); sc.add(rim);
+  const rail0 = V(.12, 0, -5.12), rail1 = V(2.05, 0, -2.15);
+  const S = {
+    ledgeTop: .47, ledge: [V(-.56, 0, -4.85), V(.5, 0, -2.35)],
+    railTop: 1.02, railEnds: [rail0, rail1], rail: t => rail0.clone().lerp(rail1, t),
+    queen: { x: -.01, z: -3.7, yaw: -.62 }, ace: { on: .2, dx: .3, dz: -.12, yaw: -.78 },
+    jack: { x: 1.0, z: -3.5, yaw: -.3 }, acTop: 1.12, deuce: { x: 1.86, z: -4.25, yaw: -.38 },
+  };
+  buildRoof(sc, S); buildCity(sc); poseCrew(sc, S);
+  sc.updateMatrixWorld(true); for (const [k, C] of Object.entries(MENUSET.crew)) MENUSET.heads[k] = boneMap(C.model).head.getWorldPosition(V(0, 0, 0));
+  Object.values(MENUSET.crew).forEach(bakePose);
+  Object.assign(MENUSET, { scene: sc, sky: dome, cam: new THREE.PerspectiveCamera(MSHOT.fov, 1, .1, 500), layout: S });
+}
+function renderMenuSet(dt) {
+  const { scene: sc, cam: c, sky, look, pose } = MENUSET; if (!sc) return;
+  MENUSET.t += dt;
+  const still = reducedMotion(), t = still ? 0 : MENUSET.t;
+  const aspect = innerWidth / innerHeight;
+  // narrower than 16:9 widens the vertical view instead of cutting the crew off
+  const wide = f => aspect >= 16 / 9 ? f : 2 * Math.atan(Math.tan(f * Math.PI / 360) * (16 / 9) / aspect) * 180 / Math.PI;
+  const fov = look ? look.fov : wide(pose ? pose.fov : MSHOT.fov);
+  if (c.aspect !== aspect || c.fov !== fov) { c.aspect = aspect; c.fov = fov; c.updateProjectionMatrix(); }
+  if (look) { c.position.set(...look.from); c.lookAt(...look.to); }
+  else if (pose) { c.position.copy(pose.pos); c.quaternion.copy(pose.quat); } // a camera move, or the shot it ended on
+  else { // a very slow handheld drift
+    c.position.set(Math.sin(t * .13) * .05, MSHOT.eye + Math.sin(t * .19) * .025, 0);
+    c.rotation.set(-MSHOT.pitch, 0, 0);
+  }
+  sky.position.copy(c.position);
+  for (const o of sky.children) if (o.userData.px) o.material.size = o.userData.px * 1.25 * innerHeight / 756 * R.getPixelRatio();
+  OUTLINE.render(sc, c);
+  if (MENUSET.tags) placeCrewTags(c);
+}
+function showMenuSet() {
+  if (!MENUSET.scene && !MENUSET.failed) try { buildMenuSet(); } catch (e) { MENUSET.failed = true; console.error('menu backdrop', e); }
+  $('menu').classList.toggle('scene', !!MENUSET.scene); // without it the plain red backdrop stays
+}
+
+// ---------- title, main menu & lobby
+// a save only counts once the player has played (settings alone don't); saves from before this flag existed count
+const hasSave = () => { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s ? s.started !== false : !!localStorage.getItem(OLD_SAVE_KEY); } catch (e) { return false; } };
+// ---------- save backup: one previous save is kept in its own slot
+const BACKUP_KEY = SAVE_KEY + '.backup';
+// null = nothing stored, false = stored but unusable, otherwise the parsed save
+function readSave(raw) {
+  if (!raw) return null;
+  try {
+    const s = JSON.parse(raw), num = v => v === undefined || Number.isFinite(v);
+    const ok = s && s.party && THIEF_KEYS.every(k => s.party[k] && Number.isFinite(s.party[k].lv) && s.party[k].lv >= 1) && (s.leader === undefined || THIEF_KEYS.includes(s.leader)) && num(s.yen) && num(s.day);
+    return ok ? s : false;
+  } catch (e) { return false; }
+}
+// keep the current save safe before replacing it; a damaged one goes aside so it can't overwrite a good backup
+function stashCurrent() {
+  const raw = localStorage.getItem(SAVE_KEY); if (!raw) return;
+  const s = readSave(raw); if (s && s.started === false) return; // settings only, no progress to keep
+  localStorage.setItem(s ? BACKUP_KEY : SAVE_KEY + '.broken', raw);
+}
+const saveLine = s => `${s.leader || 'ACE'}, day ${s.day || 1}, ¥ ${(s.yen || 0).toLocaleString()}, Lv ${s.party[s.leader || 'ACE'].lv}`;
+function restoreButton() {
+  const b = readSave(localStorage.getItem(BACKUP_KEY));
+  return b === null ? '<button class="slant" disabled>NO BACKUP SAVE YET</button>' : `<button class="slant" id="sRestore">${b ? 'RESTORE BACKUP SAVE' : 'BACKUP SAVE IS DAMAGED'}</button>`;
+}
+function askRestore() {
+  const b = readSave(localStorage.getItem(BACKUP_KEY));
+  if (!b) {
+    openModal(`<h2>CAN'T RESTORE</h2><p>The backup is ${b === null ? 'missing' : 'damaged and cannot be read'}. Your current save has not been changed.</p><div class="opts"><button class="slant red" id="rsNo">BACK</button></div>`);
+    $('rsNo').onclick = () => openPause('set'); return;
+  }
+  const cur = hasSave() && readSave(localStorage.getItem(SAVE_KEY));
+  openModal(`<h2>RESTORE BACKUP?</h2><p><b>Backup:</b> ${saveLine(b)}</p><p><b>Current:</b> ${cur ? saveLine(cur) : 'no progress'}</p><p>Your game will go back to the backup. ${cur ? 'The current save becomes the new backup, so you can switch back.' : ''}</p><div class="opts"><button class="slant" id="rsNo">KEEP CURRENT SAVE</button><button class="slant red" id="rsYes">RESTORE BACKUP</button></div>`);
+  $('rsNo').onclick = () => openPause('set'); $('rsYes').onclick = restoreBackup;
+}
+async function restoreBackup() {
+  const back = localStorage.getItem(BACKUP_KEY);
+  if (!readSave(back)) { askRestore(); return; }
+  const settings = SAVE.settings;
+  try { stashCurrent(); localStorage.setItem(SAVE_KEY, back); }
+  catch (e) { try { localStorage.setItem(BACKUP_KEY, back); } catch (e2) { } closeModal(); toast('Restore failed. Your save was not changed.', 'bad'); return; }
+  closeModal(); SAVE = newSave(); loadSave(); SAVE.settings = settings; writeSave();
+  await loadMap(SAVE.lastMap || 'town'); showMenu(); toast('Backup restored: ' + saveLine(SAVE), 'good');
+}
+function setFocus(el) { if (!el) return; const root = el.closest('#menu, #lobby, #mpanel'); if (root) root.querySelectorAll('.focus').forEach(x => x.classList.remove('focus')); el.classList.add('focus'); }
+document.addEventListener('mouseover', e => { const el = e.target.closest && e.target.closest('#menu button, #lobby button, #lobby .card, #mpanel button'); if (el && !el.disabled) setFocus(el); });
+function showMenu() {
+  $('menu').classList.remove('setting'); MENUSET.setting = false; MENUSET.slide = 0;
+  MENUSET.pose = null; $('menu').classList.remove('hub'); $('netNote').classList.remove('on'); crewTags(0); G.mode = 'menu'; for (const id of ['title', 'lobby', 'hud', 'bui']) $(id).classList.add('hid'); $('menu').classList.remove('hid');
+  WORLD.group.visible = false; if (BV.arena) BV.arena.visible = false;
+  const has = hasSave(); $('mContinue').disabled = !has;
+  $('mContinueSub').textContent = has ? `${SAVE.leader} · Day ${SAVE.day} · ¥ ${SAVE.yen.toLocaleString()}` : 'No save yet';
+  setFocus($(has ? 'mContinue' : 'mNew')); showMenuSet(); AUDIO.play('calm');
+}
+function leaveTitle() { AUDIO.unlock(); if (new URLSearchParams(location.search).get('join')) { G.lobbyKind = 'multi'; G.lobbyView = 'join'; showLobby(); } else showMenu(); }
+function openLobby(kind) {
+  G.lobbyKind = kind; G.newLeader = 'ACE';
+  if (kind === 'new') { G.lobbyMode = 'coop'; $('modeSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.m === 'coop')); }
+  lobbyInfo(''); showLobby();
+}
+function leaveLobby() {
+  if (GLASS.busy) return;
+  if (G.lobbyKind === 'new' && NET.mode === 'solo') goMenuBack(); else backTo(showHub);
+}
+async function startNewGame() {
+  const old = SAVE;
+  try { stashCurrent(); }
+  catch (e) { toast('Could not back up your save, so nothing was changed', 'bad'); return; }
+  $('bSolo').disabled = true;
+  SAVE = newSave(); SAVE.settings = old.settings; SAVE.name = old.name; SAVE.leader = G.newLeader; writeSave();
+  NET.mode = 'solo'; NET.myId = 'me';
+  await loadMap('town'); $('bSolo').disabled = false; startHeist();
+}
+$('mContinue').onclick = () => { if (!hasSave() || GLASS.busy) return; NET.mode = 'solo'; NET.myId = 'me'; goContinue(); };
+$('mNew').onclick = () => {
+  if (GLASS.busy) return;
+  if (!hasSave()) { goNewPick(); return; }
+  openModal(`<h2>NEW GAME?</h2><p>You have a save: ${SAVE.leader}, day ${SAVE.day}, ¥ ${SAVE.yen.toLocaleString()}. It is only replaced once you press START, and a backup is kept.</p><div class="opts"><button class="slant" id="ngNo">KEEP MY SAVE</button><button class="slant red" id="ngYes">NEW GAME</button></div>`);
+  $('ngNo').onclick = closeModal; $('ngYes').onclick = () => { closeModal(); goNewPick(); };
+};
+$('mMulti').onclick = () => { if (!GLASS.busy) goHub(); };
+$('hubHost').onclick = () => openOnline('host');
+$('hubJoin').onclick = () => openOnline('join');
+$('hubRoom').onclick = () => openOnline('room');
+$('hubBack').onclick = () => { if (!GLASS.busy) goHubBack(); };
+$('mSettings').onclick = () => openPause('set');
+$('bBack').onclick = leaveLobby;
+function showTitle() { G.mode = 'title'; $('menu').classList.add('hid'); $('title').classList.remove('hid'); $('lobby').classList.add('hid'); $('hud').classList.add('hid'); $('bui').classList.add('hid'); AUDIO.play('calm'); }
 function showLobby() {
-  G.mode = 'lobby'; G.duel = false; $('title').classList.add('hid'); $('lobby').classList.remove('hid'); $('hud').classList.add('hid'); $('bui').classList.add('hid');
+  G.mode = 'lobby'; G.duel = false; $('menu').classList.add('hid'); $('title').classList.add('hid'); $('lobby').classList.remove('hid'); $('hud').classList.add('hid'); $('bui').classList.add('hid');
   WORLD.group.visible = false; if (BV.arena) BV.arena.visible = false;
   $('pname').value = SAVE.name || ''; renderDeck(); renderLobbyPlayers(); AUDIO.play('calm');
   const h = NET.mode !== 'solo';
-  $('bSolo').classList.toggle('hid', h); $('bHost').classList.toggle('hid', h); $('bJoin').classList.toggle('hid', h); $('jcode').classList.toggle('hid', h);
+  const fresh = !h && G.lobbyKind === 'new';
+  $('bSolo').classList.toggle('hid', !fresh); $('bSolo').textContent = 'START NEW GAME';
+  const view = G.lobbyKind === 'multi' ? G.lobbyView : null;
+  $('lobby').querySelector('h1').textContent = { host: 'HOST PARTY', join: 'JOIN PARTY', room: 'PRIVATE ROOM' }[view] || 'PICK YOUR CHARACTER';
+  $('bHost').classList.toggle('hid', h || fresh || view === 'join'); $('bHost').textContent = view === 'room' ? 'OPEN ROOM' : 'HOST PARTY';
+  for (const id of ['bJoin', 'jcode']) $(id).classList.toggle('hid', h || fresh || view === 'host' || view === 'room');
+  $('pname').classList.toggle('hid', fresh); $('modeSeg').classList.toggle('hid', fresh || view === 'host' || view === 'join');
   $('bStart').classList.toggle('hid', NET.mode !== 'host'); $('bCopy').classList.toggle('hid', NET.mode !== 'host');
+  setFocus(fresh ? $('deck').querySelector('.card') : h ? $(NET.mode === 'host' ? 'bStart' : 'bBack') : $(view === 'join' ? 'jcode' : 'bHost'));
   $('lobbyHelp').innerHTML = `<b>FIELD</b> <kbd>WASD</kbd> move · <kbd>Mouse</kbd> camera · <kbd>Shift</kbd> dash · <kbd>C</kbd> take cover · <kbd>F</kbd> ambush / open · <kbd>Space</kbd> jump · <kbd>M</kbd> music · <kbd>Esc</kbd> menu · <kbd>F11</kbd> fullscreen<br><b>BATTLE</b> <kbd>W</kbd> Spirit skills · <kbd>D</kbd> Melee · <kbd>A</kbd> Gun · <kbd>S</kbd> Guard · <kbd>Q</kbd> Item · <kbd>E</kbd> Tactics / Pass · targets: <kbd>←→</kbd> or <kbd>Q</kbd>/<kbd>E</kbd>, <kbd>F</kbd>/<kbd>Enter</kbd> confirm, <kbd>Esc</kbd> back<br>Controllers: Y/△ Spirit · B/○ Melee · X/□ Gun · A/✕ Guard · LB/L1 Item · RB/R1 Tactics · in the field B/○ cover, X/□ ambush, A/✕ interact, RT dash`;
 }
 function renderDeck() {
-  $('deck').innerHTML = THIEF_KEYS.map(k => { const T = THIEVES[k], p = SAVE.party[k]; const taken = [...REMOTES.values()].some(r => r.key === k); return `<div class="card ${T.red ? 'r' : ''} ${SAVE.leader === k ? 'sel' : ''} ${taken ? 'tk' : ''}" data-k="${k}"><span class="suit tl">${T.suit}</span><span class="suit br">${T.suit}</span><div class="nm">${k}</div><div class="role">${T.role} · Lv ${p.lv}</div><div class="big">${T.suit}</div><div class="echo">SPIRIT <b>${T.spirit}</b></div><div class="spec">${T.spec}<br>${T.melee} + ${T.gunName}</div><div class="taken">TAKEN</div></div>`; }).join('');
-  $('deck').querySelectorAll('.card').forEach(c => c.onclick = () => { SAVE.leader = c.dataset.k; writeSave(); AUDIO.sx('card'); renderDeck(); sendMyCard(); if (NET.mode === 'host') { NET.broadcast({ t: 'roster', players: lobbyRoster() }); renderLobbyPlayers(); } });
+  const fresh = G.lobbyKind === 'new' && NET.mode === 'solo', lead = fresh ? G.newLeader : SAVE.leader;
+  const had = $('deck').querySelector('.card.focus'), hadK = had && had.dataset.k;
+  $('deck').innerHTML = THIEF_KEYS.map(k => { const T = THIEVES[k], p = fresh ? { lv: 1 } : SAVE.party[k]; const taken = [...REMOTES.values()].some(r => r.key === k); return `<div class="card ${T.red ? 'r' : ''} ${lead === k ? 'sel' : ''} ${taken ? 'tk' : ''}" data-k="${k}"><span class="suit tl">${T.suit}</span><span class="suit br">${T.suit}</span><div class="nm">${k}</div><div class="role">${T.role} · Lv ${p.lv}</div><div class="big">${T.suit}</div><div class="echo">SPIRIT <b>${T.spirit}</b></div><div class="spec">${T.spec}<br>${T.melee} + ${T.gunName}</div><div class="taken">TAKEN</div></div>`; }).join('');
+  $('deck').querySelectorAll('.card').forEach(c => c.onclick = () => { if (fresh) { G.newLeader = c.dataset.k; AUDIO.sx('card'); renderDeck(); return; } SAVE.leader = c.dataset.k; writeSave(); AUDIO.sx('card'); renderDeck(); sendMyCard(); if (NET.mode === 'host') { NET.broadcast({ t: 'roster', players: lobbyRoster() }); renderLobbyPlayers(); } });
+  if (hadK) setFocus($('deck').querySelector(`.card[data-k="${hadK}"]`));
 }
 function renderLobbyPlayers() {
   if (G.mode !== 'lobby') { refreshHUD(); return; }
@@ -3723,37 +4708,38 @@ function renderLobbyPlayers() {
 function lobbyInfo(html) { $('lobbyInfo').innerHTML = html; }
 $('modeSeg').querySelectorAll('button').forEach(b => b.onclick = () => { if (NET.mode !== 'solo') return; G.lobbyMode = b.dataset.m; $('modeSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); AUDIO.sx('move'); });
 $('pname').addEventListener('input', () => { SAVE.name = safeName($('pname').value); writeSave(); });
-$('bSolo').onclick = () => { if (G.lobbyMode === 'duel') { toast('Duels need a friend: host one or join one', 'bad'); return; } NET.mode = 'solo'; NET.myId = 'me'; startHeist(); };
+$('bSolo').onclick = goNewStart;
 $('bMyMusic').onclick = () => { AUDIO.unlock(); MYMUSIC.pick(null, true); };
 $('bHost').onclick = () => {
   SAVE.name = safeName($('pname').value || SAVE.name || 'Rook'); writeSave(); lobbyInfo('Opening the back door...'); $('bHost').disabled = true;
   NET.duel = G.lobbyMode === 'duel';
-  NET.host(code => { lobbyInfo(`ROOM CODE <b>${code}</b><br>Friends: open this page, type the code and press JOIN RAID.${NET.duel ? ' First challenger to join is your opponent.' : ' START when your crew is in (you can also start alone; others can join mid-heist).'}`); showLobby(); }, err => { $('bHost').disabled = false; lobbyInfo('Could not host: ' + esc(err.message || err.type || err)); });
+  NET.host(code => { lobbyInfo(`ROOM CODE <b>${code}</b><br>Friends: open this page, type the code and press JOIN PARTY.${NET.duel ? ' First challenger to join is your opponent.' : ' START when your crew is in (you can also start alone; others can join mid-heist).'}`); showLobby(); }, err => { $('bHost').disabled = false; lobbyInfo(''); netNotice('CONNECTION LOST', "Couldn't open a room. Check your connection and try again."); });
 };
 $('bJoin').onclick = () => {
-  const code = ($('jcode').value || '').trim().toUpperCase(); if (code.length !== 6) { lobbyInfo('Enter the 6-character room code.'); return; }
+  const code = ($('jcode').value || '').trim().toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(code)) { netNotice('INVALID ROOM CODE', 'A room code is six letters and numbers.'); return; }
   SAVE.name = safeName($('pname').value || SAVE.name || 'Thief'); writeSave(); lobbyInfo('Knocking on the back door...'); $('bJoin').disabled = true;
   NET.join(code, m => {
     NET.duel = !!m.duel; G.duel = NET.duel;
     for (const p of m.players || []) if (p.id !== NET.myId) upsertRemote(p.id, safeName(p.name), safeKey(p.key));
     lobbyInfo(`Joined room <b>${NET.code}</b>. Loading the host's map...`); showLobby();
     applyWorldState(m.world || {}).then(() => {
+      if (NET.mode !== 'client') return; // the host left while their map was loading
       lobbyInfo(`Joined room <b>${NET.code}</b>. ${NET.duel ? 'Waiting for the host to start the duel...' : 'Waiting for the host to start the heist...'}`);
       if (m.started && !NET.duel) startHeist();
     });
-  }, err => { $('bJoin').disabled = false; lobbyInfo('Could not join: ' + esc(err.message || err.type || err)); });
+  }, err => { $('bJoin').disabled = false; lobbyInfo(''); joinFailed(err, code); });
 };
 $('bStart').onclick = () => { if (NET.mode !== 'host') return; if (NET.duel) { hostStartDuel(); return; } NET.started = true; NET.broadcast({ t: 'go' }); startHeist(); };
 $('bCopy').onclick = () => { const url = location.origin + location.pathname + '?join=' + NET.code; (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Invite link copied', 'good'), () => toast('Code: ' + NET.code, '')); };
 $('bFull').onclick = toggleFullscreen; $('bPause').onclick = () => openPause(); $('bMusic').onclick = () => { SAVE.settings.music = !SAVE.settings.music; AUDIO.setMusic(SAVE.settings.music); writeSave(); };
-$('title').addEventListener('click', () => { AUDIO.unlock(); showLobby(); });
+$('title').addEventListener('click', leaveTitle);
 $('gl').addEventListener('click', () => { if (G.mode === 'explore' && $('modal').classList.contains('hid') && !INPUT.locked) { const p = $('gl').requestPointerLock && $('gl').requestPointerLock(); if (p && p.catch) p.catch(() => { }); } });
 // ---------- entering the hotel
 function startHeist() {
-  $('lobby').classList.add('hid'); $('title').classList.add('hid'); $('hud').classList.remove('hid');
+  $('menu').classList.add('hid'); $('lobby').classList.add('hid'); $('title').classList.add('hid'); $('hud').classList.remove('hid');
   WORLD.group.visible = true; G.mode = 'explore'; G.zone = null; spawnPlayer();
   for (const r of REMOTES.values()) rebuildRemote(r);
-  refreshHUD(); banner(MAPDEF.n, '', 1700); setTimeout(() => toast(MAPDEF.sub || '', ''), 300);
+  refreshHUD(); banner(MAPDEF.n, '', 1700); SAVE.started = true; writeSave(); if (MAPDEF.kind === 'hub') townHint(); setTimeout(() => toast(MAPDEF.sub || '', ''), 300);
   setTimeout(() => toast('Click the game to steer the camera with your mouse', ''), 1800);
 }
 // ---------- maps: state, travel, progress
@@ -3830,58 +4816,125 @@ function deckHtml() {
   return `<h2>SPIRITS</h2><p>Spirits won through Negotiation. Each character can carry one extra Spirit for two more skills, once their level reaches the Spirit's.</p>${SAVE.spirits.length ? '' : '<p><i>No Spirits yet. Knock every Shadow Down, then choose NEGOTIATE.</i></p>'}${keys.map(k => `<p style="margin-top:10px"><b style="font-family:var(--f);color:#fff">${THIEVES[k].suit} ${k} · ${THIEVES[k].spirit}</b></p>` + ['', ...SAVE.spirits].map(c => { const S = SPIRITS[c], lock = S && S.lv > SAVE.party[k].lv; return `<div class="ecard ${(SAVE.party[k].spirit || '') === c ? 'on' : ''}" data-th="${k}" data-c="${c}" ${lock ? 'data-lock="1" style="opacity:.45"' : ''}><span>${S ? esc(S.n) + ' · Lv ' + S.lv : 'NONE'}</span><small>${S ? esc(S.d) + ' · ' + S.skills.map(s => SKILLS[s].n).join(', ') : ''}</small></div>`; }).join('')).join('')}`;
 }
 function bindDeck(again) { $('mpanel').querySelectorAll('.ecard[data-th]').forEach(e => e.onclick = () => { if (e.dataset.lock) { toast('Level too low for that Spirit', 'bad'); return; } SAVE.party[e.dataset.th].spirit = e.dataset.c || null; writeSave(); sendMyCard(); AUDIO.sx('card'); again(); }); }
+// ---------- settings: a side panel over the live rooftop (or the paused game)
+let setTab = 'display';
+const SET_TABS = { display: 'DISPLAY', audio: 'AUDIO', controls: 'CONTROLS', save: 'SAVE' };
+const setTabs = () => Object.keys(SET_TABS).filter(t => t !== 'save' || G.mode === 'menu');
+function settingsHtml() {
+  const S = SAVE.settings; if (!setTabs().includes(setTab)) setTab = 'display';
+  const row = (label, control, note = '') => `<div class="srow"><div><b>${label}</b>${note ? `<small>${note}</small>` : ''}</div>${control}</div>`;
+  const seg = (key, now, opts) => `<span class="seg">${opts.map(([v, t]) => `<button data-set="${key}" data-v="${v}" data-k="${key}:${v}" class="${String(now) === v ? 'on' : ''}">${t}</button>`).join('')}</span>`;
+  const onOff = (key, now) => seg(key, now, [['true', 'ON'], ['false', 'OFF']]);
+  const slide = (key, min, max, step, show) => `<span class="srange"><input type="range" data-range="${key}" data-k="${key}" min="${min}" max="${max}" step="${step}" value="${S[key]}"><output>${show(S[key])}</output></span>`;
+  const pct = v => Math.round(v * 100) + '%', times = v => (+v).toFixed(1) + '×';
+  const pages = {
+    display: () => row('Motion', seg('motion', reducedMotion() ? 'reduced' : 'full', [['full', 'FULL'], ['reduced', 'REDUCED']]), 'Reduced swaps camera moves, glass and shake for quick fades')
+      + row('Resolution', seg('res', S.res, [['low', 'LOW'], ['medium', 'MEDIUM'], ['high', 'HIGH']]), 'Lower runs faster and looks softer')
+      + row('Ink outlines', onOff('outlines', S.outlines !== false), 'Off runs faster')
+      + row('Frame rate counter', onOff('fps', !!S.fps))
+      + row('Fullscreen', onOff('fullscreen', !!document.fullscreenElement), 'F11 works too'),
+    audio: () => row('Master volume', slide('vol', 0, 1, .05, pct)) + row('Music volume', slide('musicVol', 0, 1, .05, pct)) + row('Effects volume', slide('sfxVol', 0, 1, .05, pct))
+      + row('Music', onOff('music', !!S.music), 'M in the field') + row('Your own sounds', '<button class="sbtn" id="sMine" data-k="mine">MY SOUNDS</button>'),
+    controls: () => row('Button prompts', seg('glyphs', S.glyphs || 'auto', [['auto', 'AUTO'], ['ps', 'PLAYSTATION'], ['xbox', 'XBOX'], ['kb', 'KEYBOARD']]))
+      + row('Mouse sensitivity', slide('sens', .3, 2.5, .1, times)) + row('Stick sensitivity', slide('padSens', .3, 2.5, .1, times))
+      + row('Invert camera X', onOff('invX', !!S.invX)) + row('Invert camera Y', onOff('invY', !!S.invY))
+      + `<p class="skeys"><b>KEYBOARD</b> WASD move · Shift dash · C cover · F ambush / open · Space jump · Esc menu<br><b>CONTROLLER</b> B/○ cover · X/□ ambush · A/✕ interact · RT dash</p>`,
+    save: () => row('Backup save', restoreButton().replace('class="slant"', 'class="sbtn" data-k="restore"'), 'The save you had before your last new game'),
+  };
+  return `<h2>SETTINGS</h2><div class="stabs seg">${setTabs().map(t => `<button data-tab="${t}" data-k="tab:${t}" class="${t === setTab ? 'on' : ''}">${SET_TABS[t]}</button>`).join('')}</div><div class="spage">${pages[setTab]()}</div><div class="sfoot"><button class="slant red" id="pmBack" data-k="back">${glyph('back')} BACK</button></div>`;
+}
+function redrawSettings(key) {
+  const top = $('mpanel').scrollTop; openPause('set');
+  const el = $('mpanel').querySelector(`[data-k="${key}"]`); if (el) { setFocus(el); } $('mpanel').scrollTop = top;
+}
+function settingsOverlay(view) {
+  $('modal').classList.add('setover'); if (G.mode === 'menu') { $('menu').classList.add('setting'); MENUSET.setting = true; } else modalBack = () => openPause('main');
+  if (view !== 'set') return;
+  const S = SAVE.settings;
+  $('mpanel').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { setTab = b.dataset.tab; AUDIO.sx('move'); redrawSettings(b.dataset.k); });
+  $('mpanel').querySelectorAll('[data-set]').forEach(b => b.onclick = () => {
+    const key = b.dataset.set, v = b.dataset.v, val = v === 'true' ? true : v === 'false' ? false : v;
+    AUDIO.sx('move');
+    if (key === 'fullscreen') { if (!!document.fullscreenElement !== val) toggleFullscreen(); return; }
+    S[key] = val; writeSave(); applySettings(); if (key === 'glyphs') applyGlyphSetting();
+    redrawSettings(b.dataset.k);
+  });
+  $('mpanel').querySelectorAll('[data-range]').forEach(r => r.oninput = () => {
+    const key = r.dataset.range; S[key] = +r.value; writeSave(); applySettings(); setFocus(r);
+    r.nextElementSibling.textContent = /sens/i.test(key) ? (+r.value).toFixed(1) + '×' : Math.round(r.value * 100) + '%';
+    if (key === 'sfxVol' || key === 'vol') AUDIO.sx('move');
+  });
+  const mine = $('sMine'); if (mine) mine.onclick = () => openPause('mus');
+}
+document.addEventListener('fullscreenchange', () => { if ($('modal').classList.contains('setover') && $('mpanel').querySelector('[data-set="fullscreen"]')) redrawSettings('fullscreen:' + !!document.fullscreenElement); });
 // ---------- pause menu
 function openPause(tab = 'main') {
-  if (G.mode !== 'explore') return;
+  if (G.mode !== 'explore' && !(G.mode === 'menu' && (tab === 'set' || tab === 'mus'))) return;
   let body = '';
   if (tab === 'main') body = `<h2>PAUSED</h2><div class="opts"><button class="slant red" id="pmResume">RESUME</button><button class="slant" id="pmParty">PARTY &amp; ITEMS</button><button class="slant" id="pmDeck">SPIRITS</button><button class="slant" id="pmSet">SETTINGS</button><button class="slant" id="pmFull">TOGGLE FULLSCREEN</button><button class="slant" id="pmQuit">QUIT TO TITLE</button></div>${NET.code ? `<p>Room code: <b style="color:#ffe600">${NET.code}</b></p>` : ''}`;
   if (tab === 'party') body = `<h2>THE PARTY</h2>${THIEF_KEYS.map(k => { const p = SAVE.party[k], s = thiefStats(k, p.lv, p.bonus), T = THIEVES[k]; return `<div class="ecard"${k !== SAVE.leader && NET.mode === 'solo' ? ` data-tac="${k}"` : ''}><span>${T.suit} ${k} (${esc(T.real)}) · Lv ${p.lv}${k !== SAVE.leader && NET.mode === 'solo' ? ' · ' + TACTIC_NAME[p.tactic === 'direct' ? 'free' : p.tactic || 'free'] : ''}</span><small>HP ${p.hp}/${s.hp} · SP ${p.sp}/${s.sp} · ATK ${s.atk} MAG ${s.mag} DEF ${s.def} AGI ${s.agi} LUK ${s.luk} · EXP ${p.xp}/${xpNeed(p.lv)} · Bond Rank ${(SAVE.bonds[k] || { rank: 1 }).rank}<br>${thiefSkills(k, p.lv, p.spirit, p.extra).map(x => SKILLS[x].n).join(', ')}</small></div>`; }).join('')}<p>Click a teammate to cycle their battle orders. Use an item on your field leader:</p><div class="opts">${['tonic', 'focus'].map(k => `<button class="slant" data-use="${k}">${esc(ITEMS[k].n)} ×${SAVE.items[k] || 0}</button>`).join('')}</div><div class="opts"><button class="slant red" id="pmBack">${glyph('back')} BACK</button></div>`;
   if (tab === 'deck') body = deckHtml() + `<div class="opts"><button class="slant red" id="pmBack">${glyph('back')} BACK</button></div>`;
-  if (tab === 'set') { const S = SAVE.settings; body = `<h2>SETTINGS</h2><div class="slider">Button prompts<span class="seg" id="sGlyph">${['auto', 'ps', 'xbox', 'kb'].map(g => `<button data-gs="${g}" class="${(S.glyphs || 'auto') === g ? 'on' : ''}">${{ auto: 'AUTO', ps: 'PLAYSTATION', xbox: 'XBOX', kb: 'KEYBOARD' }[g]}</button>`).join('')}</span></div><div class="slider">Volume<input type="range" id="sVol" min="0" max="1" step=".05" value="${S.vol}"></div><div class="slider">Mouse / stick sensitivity<input type="range" id="sSens" min=".3" max="2.5" step=".1" value="${S.sens}"></div><div class="opts"><button class="slant" id="sMusic">MUSIC: ${S.music ? 'ON' : 'OFF'}</button><button class="slant" id="sMine">MY SOUNDS</button><button class="slant" id="sInv">INVERT Y: ${S.invY ? 'ON' : 'OFF'}</button><button class="slant red" id="pmBack">${glyph('back')} BACK</button></div>`; }
+  if (tab === 'set') body = settingsHtml();
   if (tab === 'mus') body = myMusicHtml();
   openModal(body);
+  if (tab === 'set' || tab === 'mus') settingsOverlay(tab);
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
-  on('pmResume', closeModal); on('pmParty', () => openPause('party')); on('pmDeck', () => openPause('deck')); on('pmSet', () => openPause('set')); on('pmFull', toggleFullscreen); on('pmBack', () => openPause('main'));
+  on('pmResume', closeModal); on('pmParty', () => openPause('party')); on('pmDeck', () => openPause('deck')); on('pmSet', () => openPause('set')); on('pmFull', toggleFullscreen); on('pmBack', () => G.mode === 'menu' ? closeModal() : openPause('main')); on('sRestore', askRestore);
   on('pmQuit', () => { closeModal(); location.href = location.pathname; });
-  on('sMusic', () => { SAVE.settings.music = !SAVE.settings.music; AUDIO.setMusic(SAVE.settings.music); writeSave(); openPause('set'); });
   on('sMine', () => openPause('mus')); on('mmAdd', () => MYMUSIC.pick(() => openPause('mus'))); on('mmFolder', () => MYMUSIC.pick(() => openPause('mus'), true)); on('mmClear', () => { MYMUSIC.clear(); openPause('mus'); }); on('mmBack', () => openPause('set'));
   $('mpanel').querySelectorAll('[data-song]').forEach(b => b.onclick = () => { MYMUSIC.cycle(MYMUSIC.songs[+b.dataset.song].id); openPause('mus'); });
-  on('sInv', () => { SAVE.settings.invY = !SAVE.settings.invY; writeSave(); openPause('set'); });
-  $('mpanel').querySelectorAll('[data-gs]').forEach(b => b.onclick = () => { SAVE.settings.glyphs = b.dataset.gs; writeSave(); applyGlyphSetting(); openPause('set'); });
   $('mpanel').querySelectorAll('[data-tac]').forEach(b => b.onclick = () => { const p = SAVE.party[b.dataset.tac], L = ['free', 'assault', 'support', 'conserve', 'direct']; p.tactic = L[(L.indexOf(p.tactic || 'free') + 1) % L.length]; writeSave(); AUDIO.sx('move'); openPause('party'); });
-  const vol = $('sVol'); if (vol) vol.oninput = () => { SAVE.settings.vol = +vol.value; AUDIO.setVol(+vol.value); writeSave(); };
-  const sn = $('sSens'); if (sn) sn.oninput = () => { SAVE.settings.sens = +sn.value; writeSave(); };
   $('mpanel').querySelectorAll('[data-use]').forEach(b => b.onclick = () => { const k = b.dataset.use, it = ITEMS[k], p = SAVE.party[SAVE.leader], s = thiefStats(SAVE.leader, p.lv, p.bonus); if (!(SAVE.items[k] > 0)) return; SAVE.items[k]--; if (it.heal) p.hp = Math.min(s.hp, p.hp + it.heal); if (it.sp) p.sp = Math.min(s.sp, p.sp + it.sp); writeSave(); sendMyCard(); refreshHUD(); AUDIO.sx('heal'); openPause('party'); });
   if (tab === 'deck') bindDeck(() => openPause('deck'));
 }
 // generic controller navigation for DOM menus (lobby, modals)
 function uiNav(root, dt) {
   const nav = navStick(dt); const els = [...root.querySelectorAll('button:not(.hid):not(:disabled), .card, .ecard[data-th], .ecard[data-tac], input')].filter(e => e.offsetParent !== null);
-  if (!els.length) return; let f = els.findIndex(e => e.classList.contains('focus')); if (f < 0) f = 0;
-  let d = 0; if (inp.hit('up') && INPUT.device !== 'kb' || nav === 'up' || nav === 'left' || INPUT.padHits.has(12) || INPUT.padHits.has(14)) d = -1; if (nav === 'down' || nav === 'right' || INPUT.padHits.has(13) || INPUT.padHits.has(15)) d = 1;
-  if (d) { els.forEach(e => e.classList.remove('focus')); f = (f + d + els.length) % els.length; els[f].classList.add('focus'); els[f].scrollIntoView({ block: 'nearest' }); AUDIO.sx('move'); }
-  if (INPUT.padHits.has(0)) { const e = els[f]; if (e) { e.tagName === 'INPUT' ? e.focus() : e.click(); } }
+  if (!els.length) return false; let f = els.findIndex(e => e.classList.contains('focus')); const had = f >= 0; if (!had) f = 0;
+  const dir = a => nav === a || inp.hit(a);
+  let d = dir('up') ? -1 : dir('down') ? 1 : 0; const side = dir('left') ? -1 : dir('right') ? 1 : 0;
+  if (side) { const r = els[f]; if (had && r.type === 'range') { r.stepUp(side); r.dispatchEvent(new Event('input')); } else d = side; }
+  if (d) { const row = !side && had && els[f].closest('.seg'); let n = (f + d + els.length) % els.length; while (row && n !== f && els[n].closest('.seg') === row) n = (n + d + els.length) % els.length; f = had ? n : 0; if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur(); setFocus(els[f]); els[f].scrollIntoView({ block: 'nearest' }); AUDIO.sx('move'); }
+  if (!inp.hit('ok')) return false;
+  const e = els[f]; setFocus(e); if (e.tagName === 'INPUT') { if (e.type !== 'range') e.focus(); } else e.click();
+  return true;
 }
 // =====================================================================
 //  MAIN LOOP & BOOT
 // =====================================================================
 function onGlyphsChanged() { if (PL.prompt) { $('prompt').dataset.h = ''; } }
 function frame() {
-  const now = performance.now(), dt = Math.min(.05, (now - G.last) / 1000); G.last = now; G.t += dt;
+  const now = performance.now(), dt = Math.min(.05, (now - G.last) / 1000); G.last = now; G.t += dt; countFps(now);
   HS.on = G.mode === 'battle' && HS.t > 0; const sdt = HS.on ? 0 : dt; if (HS.t > 0) HS.t = Math.max(0, HS.t - dt); updateTweens();
   pollPad();
+  if (GLASS.busy) { INPUT.hits.clear(); INPUT.queue.length = 0; INPUT.padHits.clear(); }
   const modalOpen = !$('modal').classList.contains('hid');
-  if (G.mode === 'title') { if (INPUT.hits.size || INPUT.padHits.size) showLobby(); }
-  else if (G.mode === 'lobby') uiNav($('lobby'), dt);
+  if (G.mode === 'title') { if (INPUT.hits.size || INPUT.padHits.size) leaveTitle(); }
+  else if (G.mode === 'menu' || G.mode === 'lobby') {
+    const hub = G.mode === 'menu' && $('menu').classList.contains('hub'); // read first: BACK on a sub-screen must stop at the hub
+    if (GLASS.busy) { if (G.mode === 'menu' && !GLASS.covered && !MENUSET.pose) renderMenuSet(dt); }
+    else if (modalOpen) {
+      const tabs = $('modal').classList.contains('setover') && $('mpanel').querySelector('.stabs');
+      if (tabs && (inp.hit('prevT') || inp.hit('nextT'))) { const L = setTabs(); setTab = L[(L.indexOf(setTab) + (inp.hit('nextT') ? 1 : L.length - 1)) % L.length]; AUDIO.sx('move'); redrawSettings('tab:' + setTab); }
+      else uiNav($('mpanel'), dt);
+      if (inp.hit('back')) (modalBack || closeModal)(); }
+    else { if (!(G.mode === 'menu' && $('menu').classList.contains('away'))) uiNav($(G.mode), dt); if (G.mode === 'lobby' && inp.hit('back')) leaveLobby(); }
+    if (G.mode === 'menu' && !hub && !GLASS.busy) {
+      const want = MENUSET.setting ? 1 : 0, was = MENUSET.slide || 0;
+      if (want || was) { MENUSET.slide = reducedMotion() ? want : Math.abs(want - was) < .002 ? want : was + (want - was) * Math.min(1, dt * 7); const p = menuHome(); p.quat.premultiply(_aside.setFromAxisAngle(V(0, 1, 0), MENUSET.slide * 5 * Math.PI / 180)); MENUSET.pose = MENUSET.slide ? p : null; }
+    }
+    if (hub && !GLASS.busy && !modalOpen) { if (inp.hit('back')) goHubBack(); else MENUSET.pose = hubDrift(); }
+    if (!GLASS.busy && G.mode === 'menu') { renderMenuSet(dt); }
+  }
   if (G.mode === 'explore') {
-    if (modalOpen) { uiNav($('mpanel'), dt); if (inp.hit('back') || inp.hit('pause')) { if (VOTE.cur) VOTE.cur.end(false); else closeModal(); } else if (modalOk && inp.hit('ok')) modalOk(); }
+    if (modalOpen) { const used = uiNav($('mpanel'), dt); if (inp.hit('back') || inp.hit('pause')) { if (VOTE.cur) VOTE.cur.end(false); else (modalBack || closeModal)(); } else if (!used && modalOk && inp.hit('ok')) modalOk(); }
     else { if (inp.hit('pause')) openPause(); else if (inp.hit('music')) { SAVE.settings.music = !SAVE.settings.music; AUDIO.setMusic(SAVE.settings.music); writeSave(); } else updateExplore(dt); }
     if (NET.isHost()) updateGuardsHost(dt);
     drawGuards(dt); updateRemotes(dt); updateWorldFx(dt, Date.now() / 1000); drawMinimap(); netTick(dt);
     if (modalOpen && PL.C) { PL.C.update(dt); updateCamExplore(dt); }
   } else if (G.mode === 'battle') {
     if (NET.isHost()) updateGuardsHost(dt); netTick(dt); updateRemotes(dt);
-    if (modalOpen && !BV.modalBattle) { uiNav($('mpanel'), dt); if (modalOk && inp.hit('ok')) modalOk(); }
+    if (modalOpen && !BV.modalBattle) { const used = uiNav($('mpanel'), dt); if (!used && modalOk && inp.hit('ok')) modalOk(); }
     else updateBattleInput(dt);
     updateBattleViews(sdt, G.t); updateCamBattle(dt);
   }
@@ -3899,8 +4952,25 @@ setInterval(() => {
   if (NET.isHost()) updateGuardsHost(dt);
   NET.tick = 0; netTick(dt);
 }, 250);
+// Do the slow first-time work while the loading screen is still up, instead of in the middle of a transition.
+function warmUp() {
+  // the character screen: its symbols make the browser search the system for fonts the first time they are laid out
+  G.lobbyKind = 'new'; G.newLeader = 'ACE'; showLobby(); void $('lobby').offsetHeight; $('lobby').classList.add('hid');
+  $('menu').classList.add('hub'); $('menu').classList.remove('hid'); crewTags(4); void $('menu').offsetHeight; crewTags(0); $('menu').classList.remove('hub'); $('menu').classList.add('hid');
+  // the game world: draw all of it once, so shaders are built and textures are on the graphics card
+  WORLD.group.visible = true; spawnPlayer();
+  cam.position.copy(CAMS.pos); cam.lookAt(CAMS.look); drawAll(scene, cam); WORLD.group.visible = false;
+  // and the rooftop, including what only the camera moves bring into view
+  if (MENUSET.scene) drawAll(MENUSET.scene, MENUSET.cam);
+}
+function drawAll(sc, c) {
+  const culled = []; sc.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+  OUTLINE.render(sc, c); culled.forEach(o => o.frustumCulled = true);
+}
+setInterval(() => NET.watch(), 1000);
+addEventListener('pagehide', () => { if (NET.peer) NET.leave(); });
 async function boot() {
-  loadSave(); AUDIO.setVol(SAVE.settings.vol); AUDIO.musicOn = SAVE.settings.music; MYMUSIC.load(); MYSFX.load();
+  loadSave(); applySettings(); MYMUSIC.load(); MYSFX.load();
   onResize(); applyGlyphSetting();
   for (const id of ['hud', 'bui', 'lobby']) { const el = $(id); let hid = el.classList.contains('hid'); new MutationObserver(() => { const h = el.classList.contains('hid'); if (hid && !h) { el.classList.add('enter'); setTimeout(() => el.classList.remove('enter'), 1100); } hid = h; }).observe(el, { attributes: true, attributeFilter: ['class'] }); } // entrance cascades play when a screen opens
   try { await loadModels(); }
@@ -3908,15 +4978,16 @@ async function boot() {
   $('loadMsg').textContent = 'DRESSING THE SET...'; await nextFrame();
   scene.add(WORLD.group); buildArena(); await loadMap(SAVE.lastMap || 'town');
   WORLD.group.visible = false;
-  // warm up shaders once so the first battle doesn't stutter
-  cam.position.set(20, 3, 20); cam.lookAt(24, 1, 24); OUTLINE.render(scene, cam);
+  // build the menu backdrop and draw it once while the loading screen is still up, so opening the menu doesn't freeze
+  showMenuSet(); renderMenuSet(0);
+  warmUp();
   $('loading').classList.add('hid');
   const jc = new URLSearchParams(location.search).get('join'); if (jc) $('jcode').value = jc.toUpperCase().slice(0, 6);
   showTitle(); requestAnimationFrame(frame);
 }
 // debug / test hook (used for automated checks; harmless in play)
 window.PP = {
-  MYMUSIC, MYSFX, AUDIO,
+  MYMUSIC, MYSFX, AUDIO, MENUSET, GLASS, diveMove, riseMove, menuHome, crewTour,
   G, SAVE: () => SAVE, NET, BV, HB, GUARDS, WORLD, PL, THREE, MODELS, MAPS, DUNGEONS,
   travel(id, floor = 1) { return hostTravel(id, floor); }, travelMenu() { openTravel(); }, vote(v) { const b = $(v ? 'vYes' : 'vNo') || $(v ? 'vGo' : 'vStay'); if (b) { b.click(); return 'ok'; } return 'no vote'; }, daily() { return { cal: calText(), social: SAVE.social, bonds: SAVE.bonds, mood: SAVE.mood, fatigue: SAVE.fatigue, requests: SAVE.requests, spirits: SAVE.spirits, crew: (WORLD.npcs || []).map(n => n.k), spots: (WORLD.spots || []).map(s => s.id) }; }, town(type, id) { if (type === 'spot') townInteract({ type: 'spot', id }); else hangOut(id); return 'ok'; }, nextSlot() { advanceSlot(); return calText(); }, map() { return MAPDEF && { id: MAPDEF.id, floor: MAPDEF.floor, key: WORLD.mapKey, built: WORLD.built, covers: WORLD.covers.length, check: WORLD.check, gateOpen: WORLD.gateOpen, levers: WORLD.levers.length, guards: GUARDS.size, mid: [...GUARDS.values()].filter(g => g.mid).length }; }, checkWalls() { return checkWalls(); }, kick() { requestAnimationFrame(frame); return 'ok'; }, // test harness: restart the loop after swapping requestAnimationFrame in a background tab
   clips() { return { check: CLIP_CHECK, thief: MODELS.thief.clips.map(c => c.name) }; },
