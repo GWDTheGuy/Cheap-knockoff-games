@@ -43,6 +43,44 @@ export function createTownLife({ THREE, SkeletonUtils, toon, cell, merge, noOutl
     }));
   }
 
+  // generated shop fronts for the district maps: loaded only when such a map opens
+  const SHOPS = ['ramen', 'konbini', 'tower', 'arcade', 'boutique', 'metro'], shops = {};
+  async function loadShops(loader, url) {
+    await Promise.all(SHOPS.filter(k => !shops[k]).map(async k => {
+      try {
+        const g = await Promise.race([loader.loadAsync(url('shop_' + k)), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 30000))]);
+        g.scene.updateMatrixWorld(true); shops[k] = { scene: g.scene, box: new THREE.Box3().setFromObject(g.scene, true) };
+      } catch (e) { console.warn('shop model ' + k + ' unavailable', e && e.message); }
+    }));
+  }
+  // [model, centre x (m), front z (m), turn in degrees, width (m), how far the front sticks out of the wall (m)]
+  // Buildings face +z before turning, so 0 faces south and 180 faces north. Their backs sink into the solid block behind them.
+  function buildings(W, list) {
+    const mats = [];
+    for (const [name, x, z, turn = 0, width = 8, out = 2.4] of list || []) {
+      const M = shops[name]; if (!M) continue;
+      const model = M.scene.clone(), sz = M.box.getSize(new THREE.Vector3()), s = width / sz.x;
+      model.traverse(o => {
+        if (!o.isMesh) return; const m = o.material;
+        o.material = toon({ map: m.map, color: 0xffffff, emissiveMap: m.map, emissive: new THREE.Color(0x000000) });
+        o.material.side = THREE.DoubleSide; o.material.userData.outlineParameters = { thickness: .002 }; mats.push(o.material);
+      });
+      const root = new THREE.Group(), inner = new THREE.Group(); inner.add(model); root.add(inner); inner.scale.setScalar(s);
+      inner.position.set(-(M.box.min.x + M.box.max.x) / 2 * s, -M.box.min.y * s, -M.box.max.z * s); // front face at the origin
+      const a = turn * Math.PI / 180, fx = Math.sin(a), fz = Math.cos(a), depth = sz.z * s;
+      root.rotation.y = a; root.position.set(x + fx * (out - 0), 0, z + fz * out); // out metres in front of the wall line
+      if (name === 'metro') root.position.set(x, 0, z);
+      W.map.add(root);
+      // solid along the front so nobody walks through the part that sticks out of the wall
+      const n = Math.max(1, Math.round(width / 1.6)), r = .9, back = name === 'metro' ? 0 : .8; // awnings and signs stick out of the front plane, so the solid line sits a little behind them
+      for (let i = 0; i < n; i++) { const t = (i - (n - 1) / 2) * (width / n), px = root.position.x + (-fz) * t - fx * back, pz = root.position.z + fx * t - fz * back; W.obstacles.push({ x: px, z: pz, r, kind: 'prop' }); }
+      if (name === 'metro') { /* freestanding: obstacles above already cover its footprint */ }
+    }
+    return mats;
+  }
+  // night (slot 1) lifts the shop colours a little so windows and signs still read; day leaves them as painted
+  function setShopLight(mats, night) { for (const m of mats) m.emissive.setRGB(night ? .8 : .06, night ? .8 : .06, night ? .8 : .06); }
+
   function copy(name, tint) {
     const M = models[name], model = PEOPLE[name] ? SkeletonUtils.clone(M.scene) : M.scene.clone();
     model.traverse(o => {
@@ -155,5 +193,5 @@ export function createTownLife({ THREE, SkeletonUtils, toon, cell, merge, noOutl
 
   const near = me => people.find(p => Math.hypot(me.x - p.x, me.z - p.z) < 1.9) || null;
   const clear = () => { people = []; };
-  return { load, person, buildTown, furnish, update, near, clear, line: i => LINES[i % LINES.length], get count() { return people.length; } };
+  return { load, loadShops, buildings, setShopLight, person, buildTown, furnish, update, near, clear, line: i => LINES[i % LINES.length], get count() { return people.length; } };
 }

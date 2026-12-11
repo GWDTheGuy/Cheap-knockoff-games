@@ -1872,6 +1872,8 @@ async function loadMap(id, floor = 1, seed = 1) {
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(MW * CELL, MH * CELL), noOutline(new THREE.MeshBasicMaterial({ color: T.fog }))); ceil.name = 'ceil'; ceil.rotation.x = Math.PI / 2; ceil.position.set(MW * CELL / 2, WALL_H * (D.wallH || 1), MH * CELL / 2); ceil.visible = !D.sky; grp.add(ceil);
   if (D.sky) { scene.background.set(D.sky); scene.fog.color.set(D.sky); }
   buildProps(D); if (D.kind === 'hub') buildTown(D); if (D.assets) TOWNLIFE.furnish(WORLD, D.assets, D);
+  WORLD.shopMats = []; if (D.buildings) { await TOWNLIFE.loadShops(new GLTFLoader(), k => 'assets/models/' + k + '.glb?v=' + ASSET_V); if (WORLD.loading !== job) return false; WORLD.shopMats = TOWNLIFE.buildings(WORLD, D.buildings); }
+  applyCycle(D);
   if (D.spawn) WORLD.entrance = cc(D.spawn[0], D.spawn[1]); // no way out marker on a Story map
   if (!WORLD.lights.length) for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffc98a, 14, 16, 1.6); scene.add(l); WORLD.lights.push(l); }
   const lc = new THREE.Color(T.accent).lerp(new THREE.Color(0xffffff), .45); WORLD.lights.forEach(l => l.color.copy(lc)); G.lightT = 0;
@@ -3565,7 +3567,16 @@ function newDay(rested) {
   for (const k of THIEF_KEYS) { SAVE.mood[k] = Math.round(lerp(SAVE.mood[k] ?? 60, 60, .15)); SAVE.fatigue[k] = Math.max(0, (SAVE.fatigue[k] || 0) - (rested ? 60 : 40)); const s = thiefStats(k, SAVE.party[k].lv, SAVE.party[k].bonus); SAVE.party[k].hp = s.hp; SAVE.party[k].sp = s.sp; }
   writeSave(); banner('DAY ' + SAVE.day + ' · ' + WEEKDAYS[weekday(SAVE.day)], 'gold', 1500); onTimeChanged();
 }
+// a district with a day cycle: slot 0 is daylight, slot 1 is night
+function applyCycle(D = MAPDEF) {
+  if (!D || !D.cycle) { hemi.color.set(0xffe2c0); hemi.groundColor.set(0x2a0508); hemi.intensity = 1.35; keyLight.color.set(0xfff0e0); keyLight.intensity = 1.1; return; }
+  const night = !!calNow().slot, T = night ? D.cycle.night : D.cycle.day;
+  scene.background.set(T.sky); scene.fog.color.set(T.sky); hemi.color.set(T.hemi[0]); hemi.groundColor.set(T.hemi[1]); hemi.intensity = T.hemi[2]; keyLight.color.set(T.key[0]); keyLight.intensity = T.key[1];
+  const ceil = WORLD.map.getObjectByName('ceil'); if (ceil) ceil.visible = false;
+  if (WORLD.shopMats) TOWNLIFE.setShopLight(WORLD.shopMats, night);
+}
 function onTimeChanged() {
+  if (MAPDEF && MAPDEF.cycle) applyCycle();
   if (NET.mode === 'host') NET.broadcast({ t: 'time', day: SAVE.day, slot: SAVE.slot });
   if (MAPDEF && MAPDEF.kind === 'hub') placeCrew(); refreshHUD();
 }
@@ -4043,7 +4054,7 @@ const NET = {
       case 'story': if (this.mode === 'client') STORY.coop.receive(m); break;
       case 'vote': if (this.mode === 'client') clientVote(m); break;
       case 'voteEnd': if (this.mode === 'client') clientVoteEnd(m); break;
-      case 'time': if (this.mode === 'client') { G.hostTime = { day: Math.max(1, Math.floor(num(m.day, 1))), slot: m.slot ? 1 : 0 }; if (MAPDEF && MAPDEF.kind === 'hub') placeCrew(); refreshHUD(); } break;
+      case 'time': if (this.mode === 'client') { G.hostTime = { day: Math.max(1, Math.floor(num(m.day, 1))), slot: m.slot ? 1 : 0 }; if (MAPDEF && MAPDEF.cycle) applyCycle(); if (MAPDEF && MAPDEF.kind === 'hub') placeCrew(); refreshHUD(); } break;
     }
   },
 };
@@ -5278,7 +5289,7 @@ function initStory() {
   if (DEMO !== null) STORY.autoStart(DEMO === 'faces' ? 'faces' : 'demo');
 }
 // debug / test hook (used for automated checks; harmless in play)
-window.PP = { REMOTES,
+window.PP = { REMOTES, applyCycle,
   get STORY() { return STORY; },
   MYMUSIC, MYSFX, AUDIO, MENUSET, GLASS, diveMove, riseMove, menuHome, crewTour,
   G, SAVE: () => SAVE, NET, BV, HB, GUARDS, WORLD, PL, THREE, MODELS, MAPS, DUNGEONS,
