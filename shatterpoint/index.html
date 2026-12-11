@@ -617,6 +617,7 @@ function toggleFullscreen() {
 const AUDIO = {
   ctx: null, master: null, music: null, sfx: null, vol: 0.8, musicVol: 1, sfxVol: 1, musicOn: true, track: null, step: 0, nextT: 0, timer: null, noiseBuf: null,
   unlock() {
+    for (const [k, d] of [['vol', .8], ['musicVol', 1], ['sfxVol', 1]]) if (!Number.isFinite(this[k])) this[k] = d;
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const c = this.ctx = new AC();
@@ -632,9 +633,9 @@ const AUDIO = {
     this.timer = setInterval(() => this.sched(), 25);
     if (this.want) this.play(this.want);
   },
-  setVol(v) { this.vol = v; if (this.master) this.master.gain.value = v; },
-  setMusicVol(v) { this.musicVol = v; this.setMusic(this.musicOn); },
-  setSfxVol(v) { this.sfxVol = v; if (this.sfx) this.sfx.gain.value = .9 * v; },
+  setVol(v) { v = Number.isFinite(+v) ? +v : .8; this.vol = v; if (this.master) this.master.gain.value = v; },
+  setMusicVol(v) { v = Number.isFinite(+v) ? +v : 1; this.musicVol = v; this.setMusic(this.musicOn); },
+  setSfxVol(v) { v = Number.isFinite(+v) ? +v : 1; this.sfxVol = v; if (this.sfx) this.sfx.gain.value = .9 * v; },
   setMusic(on) { this.musicOn = on; if (this.music) this.music.gain.setTargetAtTime(on ? .55 * this.musicVol : 0, this.ctx.currentTime, .1); $('bMusic') && ($('bMusic').style.opacity = on ? 1 : .4); },
   play(name) { this.want = name; if (!this.ctx || this.track === name) return; this.track = name; this.step = 0; this.nextT = this.ctx.currentTime + .08; },
   stop() { this.track = null; this.want = null; MYMUSIC.sync(); },
@@ -678,7 +679,7 @@ const AUDIO = {
   },
   // --- sfx
   sx(name, v = 1) {
-    if (!this.ctx || MYSFX.play(name, v)) return; const c = this.ctx, t = c.currentTime, d = this.sfx;
+    if (!this.ctx || !this.sfx || !this.music || MYSFX.play(name, v)) return; const c = this.ctx, t = c.currentTime, d = this.sfx;
     switch (name) {
       case 'move': this.osc('square', 1320, t, .03, .06 * v, d); break;
       case 'ok': this.osc('square', 880, t, .05, .08 * v, d); this.osc('square', 1760, t + .05, .08, .07 * v, d); break;
@@ -1095,7 +1096,7 @@ function loadSave() {
     if (!s) { const o = JSON.parse(localStorage.getItem(OLD_SAVE_KEY) || 'null'); if (o && o.party) s = migrateV1(o); }
     if (s && s.party && s.party.ACE) {
       const n = newSave(); if (s.started === undefined) n.started = true; SAVE = Object.assign(n, s);
-      SAVE.settings = Object.assign(n.settings, s.settings || {}); if (s.settings && s.settings.padSens === undefined && s.settings.sens) SAVE.settings.padSens = s.settings.sens; SAVE.items = Object.assign({}, s.items || {});
+      SAVE.settings = Object.assign(n.settings, s.settings || {}); for (const [k, d] of [['vol', .8], ['musicVol', 1], ['sfxVol', 1], ['sens', 1], ['padSens', 1]]) { const v = Number(SAVE.settings[k]); SAVE.settings[k] = Number.isFinite(v) && SAVE.settings[k] !== null && SAVE.settings[k] !== '' ? Math.min(k.includes('ens') ? 5 : 1, Math.max(0, v)) : d; } if (s.settings && s.settings.padSens === undefined && s.settings.sens) SAVE.settings.padSens = s.settings.sens; SAVE.items = Object.assign({}, s.items || {});
       for (const k of ['social', 'bonds', 'gear', 'mood', 'fatigue', 'depth', 'cleared']) SAVE[k] = Object.assign(n[k], s[k] || {});
       for (const k of THIEF_KEYS) SAVE.party[k] = Object.assign(n.party[k], (s.party || {})[k] || {});
       if (!Array.isArray(SAVE.spirits)) SAVE.spirits = [];
@@ -1197,7 +1198,7 @@ const keyLight = new THREE.DirectionalLight(0xfff0e0, 1.1); keyLight.position.se
 const RES = { low: .6, medium: .8, high: 1 };
 function applySettings() {
   const S = SAVE.settings;
-  AUDIO.setVol(S.vol); AUDIO.musicVol = S.musicVol; AUDIO.setSfxVol(S.sfxVol); if (AUDIO.ctx) AUDIO.setMusic(S.music); else AUDIO.musicOn = S.music;
+  AUDIO.setVol(S.vol); AUDIO.musicVol = Number.isFinite(+S.musicVol) ? +S.musicVol : 1; AUDIO.setSfxVol(S.sfxVol); if (AUDIO.ctx) AUDIO.setMusic(S.music); else AUDIO.musicOn = S.music;
   const ratio = Math.min(devicePixelRatio || 1, 1.75) * (RES[S.res] || 1);
   if (R.getPixelRatio() !== ratio) { R.setPixelRatio(ratio); onResize(); }
   OUTLINE.enabled = S.outlines !== false;
