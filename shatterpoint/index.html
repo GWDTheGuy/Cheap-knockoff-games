@@ -371,6 +371,7 @@ body.reduced .ifx.flash,body.reduced .ifx.lines{display:none}
 body.reduced .logo,body.reduced .banner,body.reduced .panel{animation:none}
 body.reduced .banner{transform:rotate(-7deg)}
 </style>
+<link rel="stylesheet" href="story/StoryUI.css">
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -417,7 +418,8 @@ body.reduced .banner{transform:rotate(-7deg)}
   <div class="deck" id="deck"></div>
   <div class="row">
     <input id="pname" class="field" maxlength="14" placeholder="Your name">
-    <div class="seg" id="modeSeg"><button data-m="coop" class="on">CO-OP RAID</button><button data-m="duel">BACK-ROOM DUEL</button></div>
+    <div class="seg" id="modeSeg"><button data-m="coop" class="on">CO-OP RAID</button><button data-m="duel">BACK-ROOM DUEL</button><button data-m="story">STORY CO-OP</button></div>
+    <div class="seg hid" id="newSeg"><button data-n="free" class="on">FREE PLAY</button><button data-n="story">STORY</button></div>
   </div>
   <div class="row">
     <button class="slant red" id="bSolo">SOLO HEIST</button>
@@ -472,8 +474,13 @@ body.reduced .banner{transform:rotate(-7deg)}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { createTownLife } from './TownLife.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
+import { createStory } from './story/StoryManager.js';
+import { newStory, normalizeStory, INTRO, SCHOOL, introDone, schoolStarted } from './story/StoryState.js';
+import { assignCharacter } from './story/StoryCoop.js';
+import { STORY_MAPS } from './story/StoryMaps.js';
 
 // =====================================================================
 //  SHATTERPOINT  -  an original heist JRPG
@@ -836,7 +843,7 @@ const MYMUSIC = {
     if (n === 'NIGHT OWL CAFE') return 'cafe';
     if (n === 'THE MIRROR ROOM') return 'mirror';
     if (z && z.safe) return 'hideout';
-    return MAPDEF.kind === 'hub' ? 'town' : MUSIC_LABEL[MAPDEF.id] ? MAPDEF.id : 'palace';
+    return MAPDEF.kind === 'hub' || MAPDEF.kind === 'story' ? 'town' : MUSIC_LABEL[MAPDEF.id] ? MAPDEF.id : 'palace';
   },
   // which slot should be heard now; null = no song of the player's fits, so the built-in music plays
   slotFor(track) {
@@ -1060,14 +1067,24 @@ function shadowStats(type, lv) {
 }
 const xpNeed = lv => Math.round(30 * Math.pow(lv, 1.5));
 // ---------------------------------------------------------------- save (localStorage)
-const SAVE_KEY = 'phantomProtocol.v2', OLD_SAVE_KEY = 'phantomProtocol.v1';
+// ?storydemo plays the placeholder story in its own slot, so testing it can never touch the real save (?storydemo=reset starts it over)
+const DEMO = new URLSearchParams(location.search).get('storydemo');
+const MAIN_KEY = 'phantomProtocol.v2';
+// Free Play and Story each have their own save slot (and backup), so neither can overwrite the other.
+// Free Play keeps the original keys. SLOT_KEY remembers which one was played last.
+const SLOT_KEY = MAIN_KEY + '.slot';
+const slotKey = mode => DEMO !== null ? MAIN_KEY + '.storydemo' : mode === 'story' ? MAIN_KEY + '.story' : MAIN_KEY;
+const oldKey = mode => DEMO !== null ? 'phantomProtocol.v1.storydemo' : mode === 'story' ? '' : 'phantomProtocol.v1';
+let SAVE_KEY, OLD_SAVE_KEY, BACKUP_KEY;
+function setKeys(mode) { SAVE_KEY = slotKey(mode); OLD_SAVE_KEY = oldKey(mode); BACKUP_KEY = SAVE_KEY + '.backup'; }
+setKeys('free');
 const SOCIAL_STATS = ['smarts', 'courage', 'craft', 'empathy', 'charm'];
 function newSave() {
   const party = {}; for (const k of THIEF_KEYS) { const st = thiefStats(k, 1); party[k] = { lv: 1, xp: 0, hp: st.hp, sp: st.sp, spirit: null, tactic: 'direct', bonus: {}, extra: [] }; }
   return {
-    v: 2, started: false, name: '', leader: 'ACE', party, yen: 3000, items: { tonic: 3, focus: 1, cure: 1, bead: 1, flash: 1, pick: 1, goho: 1 }, spirits: [], chests: [], flags: [], cleared: {}, lastMap: 'town', requests: { taken: {}, done: [] }, lastAct: '', depth: { undertrack: 1, spire: 1 },
+    v: 2, mode: 'free', started: false, name: '', leader: 'ACE', party, yen: 3000, items: { tonic: 3, focus: 1, cure: 1, bead: 1, flash: 1, pick: 1, goho: 1 }, spirits: [], chests: [], flags: [], cleared: {}, lastMap: 'town', requests: { taken: {}, done: [] }, lastAct: '', depth: { undertrack: 1, spire: 1 },
     day: 1, slot: 0, social: { smarts: 0, courage: 0, craft: 0, empathy: 0, charm: 0 }, bonds: { ACE: { rank: 1, pts: 0 }, QUEEN: { rank: 1, pts: 0 }, JACK: { rank: 1, pts: 0 }, DEUCE: { rank: 1, pts: 0 } },
-    gear: {}, mood: { ACE: 70, QUEEN: 70, JACK: 70, DEUCE: 70 }, fatigue: { ACE: 0, QUEEN: 0, JACK: 0, DEUCE: 0 }, story: 0, heists: 0,
+    gear: {}, mood: { ACE: 70, QUEEN: 70, JACK: 70, DEUCE: 70 }, fatigue: { ACE: 0, QUEEN: 0, JACK: 0, DEUCE: 0 }, story: newStory(), heists: 0,
     settings: { vol: .8, music: true, musicVol: 1, sfxVol: 1, sens: 1, padSens: 1, invY: false, invX: false, glyphs: 'auto', res: 'high', outlines: true, fps: false },
   };
 }
@@ -1087,6 +1104,8 @@ function loadSave() {
       if (!MAPS[SAVE.lastMap]) SAVE.lastMap = 'town';
       SAVE.day = Math.max(1, SAVE.day | 0); SAVE.slot = SAVE.slot ? 1 : 0; if (!SAVE.requests || typeof SAVE.requests !== 'object') SAVE.requests = n.requests;
       SAVE.spirits = SAVE.spirits.filter(x => SPIRITS[x]);
+      SAVE.story = normalizeStory(s.story);
+      SAVE.mode = s.mode === 'story' ? 'story' : 'free';
       for (const k of THIEF_KEYS) if (SAVE.party[k].spirit && !SPIRITS[SAVE.party[k].spirit]) SAVE.party[k].spirit = null;
     }
   } catch (e) { }
@@ -1104,7 +1123,23 @@ function reducedMotion() {
   const m = SAVE.settings.motion; if (m) return m === 'reduced';
   return new URLSearchParams(location.search).get('motion') !== 'full' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
-function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { } }
+// a guest may play another character in someone's Story room; their own choice is what gets saved
+function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(NET.ownLeader ? { ...SAVE, leader: NET.ownLeader } : SAVE)); } catch (e) { } }
+// switch to the other slot, keeping settings and name. No save there yet means a fresh one.
+function useSlot(mode) {
+  if (DEMO !== null || SAVE_KEY === slotKey(mode)) return;
+  const settings = SAVE.settings, name = SAVE.name;
+  setKeys(mode); SAVE = newSave(); loadSave(); SAVE.settings = settings; SAVE.name = name || SAVE.name; SAVE.mode = mode;
+}
+const slotSave = mode => { try { const s = JSON.parse(localStorage.getItem(slotKey(mode)) || 'null'); if (s) return s.started !== false && s.party ? s : null; return localStorage.getItem(oldKey(mode)) ? {} : null; } catch (e) { return null; } };
+// offered to anyone with a Story save; an unfinished introduction is explained when they press HOST
+const canHostStory = () => DEMO === null && !!storySummary();
+// what a Story co-op host needs to know about you: which introductions you have finished
+function storySummary() {
+  const s = slotSave('story'); if (!s || !s.story) return null;
+  const st = normalizeStory(s.story);
+  return { leader: safeKey(st.lead || s.leader), done: THIEF_KEYS.filter(k => introDone(st, k)) };
+}
 // bond perks: rank thresholds unlock battle perks for that party member
 const BOND_PERKS = [
   { rank: 2, id: 'pass', n: 'Pass Boost', d: 'Pass: their damage bonus after a Pass rises (+25%).' },
@@ -1218,8 +1253,11 @@ function fillClipNames(k) {
   const M = MODELS[k], F = CLIP_FALLBACK[k] || {};
   for (const [want, src] of Object.entries(F)) if (!M.clips.some(c => c.name === want)) { const c = M.clips.find(q => q.name === src); if (c) { const cl = c.clone(); cl.name = want; M.clips.push(cl); } }
 }
+let TOWNLIFE = null;
 async function loadModels() {
   const loader = new GLTFLoader();
+  TOWNLIFE = createTownLife({ THREE, SkeletonUtils, toon: toonMat, cell: CELL, merge: mergeGeometries, noOutline });
+  await TOWNLIFE.load(loader, k => 'assets/models/' + k + '.glb?v=' + ASSET_V);
   const get = url => Promise.race([loader.loadAsync(url), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout ' + url)), 30000))]);
   await Promise.all(Object.entries(MODEL_FILES).map(async ([k, f]) => {
     const g = await get('assets/models/' + f + '?v=' + ASSET_V);
@@ -1278,9 +1316,9 @@ function atlasAt(u, v) {
   return [A.d[i], A.d[i + 1], A.d[i + 2]];
 }
 // Recolour the shared body into a thief's outfit using bone regions + the original atlas shading
-function thiefGeometry(key) {
+function thiefGeometry(key, look) {
   if (TPL.colorCache[key]) return TPL.colorCache[key];
-  const L = THIEVES[key].look, g = TPL.body.geometry.clone(), uv = g.attributes.uv, n = g.attributes.position.count;
+  const L = look || THIEVES[key].look, g = TPL.body.geometry.clone(), uv = g.attributes.uv, n = g.attributes.position.count;
   const col = new Float32Array(n * 3), c = new THREE.Color();
   const isSkin = p => p[0] > 100 && p[0] > p[1] && p[1] > p[2] && p[0] - p[2] > 35 && p[0] - p[2] < 115 && p[1] > 60 && p[1] - p[2] > 25;
   const lum = p => (p[0] * .3 + p[1] * .59 + p[2] * .11) / 255;
@@ -1382,20 +1420,20 @@ function giveWeapons(key, C) {
 }
 // ---------------------------------------------------------------- character instances
 function makeChar(kind, key, opts = {}) {
-  const modelKey = kind === 'thief' ? (MODELS[key] ? key : 'thief') : FOES[key].model; const M = MODELS[modelKey];
+  const modelKey = kind === 'thief' ? (!opts.look && MODELS[key] ? key : 'thief') : FOES[key].model; const M = MODELS[modelKey];
   const model = SkeletonUtils.clone(M.scene);
   const root = new THREE.Group(); root.add(model);
   const C = { kind, key, modelKey, root, model, bones: {}, weapons: {}, acts: {}, cur: null, base: 'idle', h: 1.75, extra: [], t: Math.random() * 10 };
   model.traverse(o => { if (o.isBone) C.bones[o.name] = o; });
   if (kind === 'thief') {
-    const L = THIEVES[key].look; C.h = 1.72 * (key === 'JACK' ? 1.05 : key === 'DEUCE' ? .95 : key === 'QUEEN' ? .98 : 1);
+    const L = opts.look || THIEVES[key].look; C.h = opts.h || 1.72 * (key === 'JACK' ? 1.05 : key === 'DEUCE' ? .95 : key === 'QUEEN' ? .98 : 1);
     model.traverse(o => {
       if (!o.isMesh) return; o.frustumCulled = false;
       if (M.hero) { o.material = toonMat({ map: o.material.map, color: 0xffffff }); return; }
-      if (o.name === 'Matt') { o.geometry = thiefGeometry(key); o.material = toonMat({ vertexColors: true }); }
+      if (o.name === 'Matt') { o.geometry = thiefGeometry(key, L); o.material = toonMat({ vertexColors: true }); }
       else { const map = o.material.map; o.material = toonMat({ map, color: 0xdddddd }); C.weapons[o.name] = o; o.visible = false; }
     });
-    if (M.hero) giveWeapons(key, C); else buildAccessories(key, C);
+    if (!opts.look) { if (M.hero) giveWeapons(key, C); else buildAccessories(key, C); }
     if (key === 'DEUCE') { // companion drone
       const d = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(.22, .07, .22), toonMat({ color: 0x2b2f3a })); d.add(body);
       for (const [x, z] of [[-.15, -.15], [.15, -.15], [-.15, .15], [.15, .15]]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .01, 10), noOutline(new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: .5 }))); r.position.set(x, .05, z); d.add(r); }
@@ -1745,6 +1783,7 @@ function genDungeon(id, floor, seed) {
 function pick2(R, a) { return a[Math.floor(R() * a.length)]; }
 // one place to ask "what is this map?"
 function mapDef(id, floor, seed) {
+  if (STORY_MAPS[id]) return Object.assign({ id, floor: 0, kind: 'story' }, STORY_MAPS[id]);
   if (MAPS[id]) return Object.assign({ id, floor: 0, kind: 'palace' }, MAPS[id]);
   const D = DUNGEONS[id]; if (!D) return null; const f = genDungeon(id, floor, seed);
   return { id, floor, seed, kind: 'dungeon', n: D.n + ' · ' + (id === 'spire' ? 'FLOOR ' + floor : 'B' + floor), sub: D.sub, theme: D.theme, grid: f.grid, zones: f.zones, lore: D.lore, boss: floor % D.bossEvery === 0 ? 'warden' : null, bossLv: dungeonLv(id, floor) + 2 };
@@ -1808,6 +1847,7 @@ function addCoverBox(box, ch, cx, cy) {
 // distance from a point to a cover's footprint (0 inside)
 function coverDist(o, x, z) { if (!o.box) return Math.max(0, Math.hypot(x - o.x, z - o.z) - o.r); const b = o.box, nx = clamp(x, b.x0, b.x1), nz = clamp(z, b.z0, b.z1); return Math.hypot(x - nx, z - nz); }
 function clearWorld() {
+  if (TOWNLIFE) TOWNLIFE.clear();
   const W = WORLD;
   if (W.map) { W.map.remove(...W.map.children.filter(o => o.userData.toon)); W.group.remove(W.map); } // cached shells are detached, not disposed
   for (const V of W.guardsVis.values()) W.group.remove(V.C.root); W.guardsVis.clear(); GUARDS.clear();
@@ -1823,14 +1863,16 @@ async function loadMap(id, floor = 1, seed = 1) {
   if (WORLD.loading !== job) return false; // a newer load won the race
   MAPDEF = D; MAP = D.grid; MW = MAP[0].length; MH = MAP.length; ZONES = D.zones;
   WORLD.mapKey = D.kind !== 'dungeon' ? id : id + ':' + floor + ':' + seed;
-  clearWorld(); const grp = WORLD.map;
+  clearWorld(); const grp = WORLD.map; WORLD.loadId = (WORLD.loadId || 0) + 1;
   scene.fog.color.set(T.fog); scene.background.set(T.fog);
   let built = false;
   if (shell && D.glb) { toonify(shell, T); grp.add(shell); built = true; shellCovers(shell); WORLD.built = 'glb'; }
-  else if (shell) { built = buildFromKit(shell, D); WORLD.built = 'kit'; }
+  else if (shell && D.kind !== 'story') { built = buildFromKit(shell, D); WORLD.built = 'kit'; }
   if (!built) { buildProcedural(D); WORLD.built = 'procedural'; }
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(MW * CELL, MH * CELL), noOutline(new THREE.MeshBasicMaterial({ color: T.fog }))); ceil.name = 'ceil'; ceil.rotation.x = Math.PI / 2; ceil.position.set(MW * CELL / 2, WALL_H, MH * CELL / 2); grp.add(ceil);
-  buildProps(D); if (D.kind === 'hub') buildTown(D);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(MW * CELL, MH * CELL), noOutline(new THREE.MeshBasicMaterial({ color: T.fog }))); ceil.name = 'ceil'; ceil.rotation.x = Math.PI / 2; ceil.position.set(MW * CELL / 2, WALL_H * (D.wallH || 1), MH * CELL / 2); ceil.visible = !D.sky; grp.add(ceil);
+  if (D.sky) { scene.background.set(D.sky); scene.fog.color.set(D.sky); }
+  buildProps(D); if (D.kind === 'hub') buildTown(D); if (D.assets) TOWNLIFE.furnish(WORLD, D.assets, D);
+  if (D.spawn) WORLD.entrance = cc(D.spawn[0], D.spawn[1]); // no way out marker on a Story map
   if (!WORLD.lights.length) for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffc98a, 14, 16, 1.6); scene.add(l); WORLD.lights.push(l); }
   const lc = new THREE.Color(T.accent).lerp(new THREE.Color(0xffffff), .45); WORLD.lights.forEach(l => l.color.copy(lc)); G.lightT = 0;
   initGuards();
@@ -1880,10 +1922,23 @@ function buildProcedural(D) {
   const wallGeo = new THREE.BoxGeometry(CELL, WALL_H, CELL); wallGeo.translate(0, WALL_H / 2, 0);
   const fl = [], wl = [];
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) (MAP[y][x] === '#' ? wl : fl).push([x, y]);
-  const inst = (geo, mat, L) => { const im = new THREE.InstancedMesh(geo, mat, L.length); L.forEach(([x, y], i) => im.setMatrixAt(i, m4.makeTranslation(x * CELL + CELL / 2, 0, y * CELL + CELL / 2))); grp.add(im); };
-  inst(floorGeo, noOutline(toonMat({ map: themeTex(T, 'floor') })), fl); inst(wallGeo, noOutline(toonMat({ map: themeTex(T, 'wall') })), wl);
+  const inst = (geo, mat, L) => { const im = new THREE.InstancedMesh(geo, mat, L.length); L.forEach(([x, y], i) => im.setMatrixAt(i, m4.makeTranslation(x * CELL + CELL / 2, 0, y * CELL + CELL / 2))); grp.add(im); return im; };
+  inst(floorGeo, noOutline(toonMat({ map: D.floorStyle ? plainFloor(D.floorStyle, T) : themeTex(T, 'floor') })), fl); inst(wallGeo, noOutline(toonMat(D.kind === 'story' ? { color: new THREE.Color(T.wall).multiplyScalar(1.6) } : { map: themeTex(T, 'wall') })), wl).scale.y = D.wallH || 1; // outdoor story places have low walls under an open sky // homes and depots are not papered like a Palace
   const cm = toonMat({ color: new THREE.Color(T.cover) });
   for (const [x, y] of fl) { const ch = MAP[y][x]; if (!COVER_KIND[ch]) continue; const p = cc(x, y), s = ch === 'o' ? [1.3, WALL_H, 1.3] : ch === 's' ? [2.6, 1.3, 1.1] : [1.5, 1.7, 1.5]; const m = new THREE.Mesh(new THREE.BoxGeometry(...s), cm); m.position.set(p.x, s[1] / 2, p.z); grp.add(m); addCoverBox(new THREE.Box3().setFromObject(m), ch, x, y); }
+}
+// quiet floors for homes and streets (one picture covers one 4 m cell)
+const floorCache = {};
+function plainFloor(style, T) {
+  const key = style + T.floor + T.floor2; if (floorCache[key]) return floorCache[key];
+  return (floorCache[key] = canvasTex(256, 256, x => {
+    x.fillStyle = T.floor; x.fillRect(0, 0, 256, 256); x.strokeStyle = T.floor2; x.lineWidth = 3;
+    const line = (a, b, c, d) => { x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); };
+    if (style === 'wood') for (let i = 0; i <= 8; i++) { line(0, i * 32, 256, i * 32); line((i * 97) % 256, i * 32, (i * 97) % 256, i * 32 + 32); }
+    else if (style === 'tile') for (let i = 0; i <= 4; i++) { line(0, i * 64, 256, i * 64); line(i * 64, 0, i * 64, 256); }
+    else if (style === 'sand') { for (let i = 0; i < 90; i++) { x.fillStyle = i % 3 ? T.floor2 : '#ffffff22'; x.fillRect((i * 83) % 250, (i * 47) % 250, 3, 2); } }
+    else for (let r = 0; r < 8; r++) { line(0, r * 32, 256, r * 32); for (let i = 0; i < 5; i++) line(i * 64 + (r % 2) * 32, r * 32, i * 64 + (r % 2) * 32, r * 32 + 32); }
+  }));
 }
 // interactive props are always built here, so they work with any shell
 function buildProps(D) {
@@ -2023,22 +2078,23 @@ function guardVisual(g) {
 }
 // host-side guard brain
 function updateGuardsHost(dt) {
+  if (STORY.locked('guards') || STORY.blocking()) return; // no guard may walk in on a story scene, whatever the sequence allows
   const players = allExplorers();
   for (const g of GUARDS.values()) {
     if (!g.alive) { if (g.mid) continue; g.respawn -= dt; if (g.respawn <= 0 && !players.some(p => Math.hypot(p.x - g.route[0].x, p.z - g.route[0].z) < 22)) { g.alive = true; g.x = g.route[0].x; g.z = g.route[0].z; g.state = 'patrol'; g.meter = 0; g.battle = false; } continue; }
     if (g.battle) { g.anim = 'idle'; continue; }
     if (g.state === 'stun') { g.lost -= dt; g.anim = 'idle'; if (g.lost <= 0) g.state = 'return'; continue; }
-    // perception: inside the cone, in range, and with a clear line (crouched thieves hide behind any cover)
+    // perception: inside the cone, in range, and with a clear line. A thief hiding in cover is never seen, even from the front
     let seen = null, best = 1e9;
     for (const p of players) {
-      if (p.battle) continue; const dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz); if (d > SIGHT) continue;
+      if (p.battle || p.hidden) continue; const dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz); if (d > SIGHT) continue;
       const fov = g.state === 'chase' ? Math.PI : FOV;
       if (Math.abs(angDiff(g.ry, Math.atan2(dx, dz))) > fov && d > 1.6) continue;
-      if (!lineOfSight(g.x, g.z, p.x, p.z, p.hidden && d > 1.4)) continue;
+      if (!lineOfSight(g.x, g.z, p.x, p.z, false)) continue;
       if (d < best) { best = d; seen = p; }
     }
     if (seen) {
-      const rate = (seen.dash ? 1.6 : 1) * (seen.hidden ? .7 : 1) * (2.6 * (1 - best / SIGHT) + .55);
+      const rate = (seen.dash ? 1.6 : 1) * (2.6 * (1 - best / SIGHT) + .55);
       g.meter = Math.min(1, g.meter + rate * dt);
       if (g.state !== 'chase') { if (g.meter >= 1) { g.state = 'chase'; g.target = seen.id; netEvent({ t: 'spotted', gid: g.id, pid: seen.id }); } else { g.state = 'sus'; g.ry += angDiff(g.ry, Math.atan2(seen.x - g.x, seen.z - g.z)) * Math.min(1, dt * 3); } }
       if (g.state === 'chase') { g.target = seen.id; g.lost = 0; }
@@ -2046,7 +2102,7 @@ function updateGuardsHost(dt) {
     // movement
     let tx = null, tz = null, sp = 1.5;
     if (g.state === 'patrol' || g.state === 'return') { const w = g.route[g.wi % g.route.length]; tx = w.x; tz = w.z; if (Math.hypot(tx - g.x, tz - g.z) < .4) { if (g.state === 'return') g.state = 'patrol'; g.wait -= dt; if (g.mid) g.ry += dt * .5; if (g.wait <= 0) { g.wi++; g.wait = rand(.6, 2.2); } tx = null; } }
-    if (g.state === 'chase') { const p = players.find(q => q.id === g.target); if (p && !p.battle) { tx = p.x; tz = p.z; sp = g.mid ? 3.6 : 4.6; if (Math.hypot(tx - g.x, tz - g.z) < 1.15) { hostEngage(g.id, p.id, 'enemy'); continue; } } else g.state = 'return'; }
+    if (g.state === 'chase') { const p = players.find(q => q.id === g.target); if (p && p.hidden) {} else if (p && !p.battle) { tx = p.x;  /* lost them: stand and look, then give up */  tz = p.z; sp = g.mid ? 3.6 : 4.6; if (Math.hypot(tx - g.x, tz - g.z) < 1.15) { hostEngage(g.id, p.id, 'enemy'); continue; } } else g.state = 'return'; }
     if (g.state === 'sus') { tx = null; }
     if (tx !== null) { const dx = tx - g.x, dz = tz - g.z, d = Math.hypot(dx, dz); if (d > .05) { const st = Math.min(d, sp * dt); g.x += dx / d * st; g.z += dz / d * st; const q = { x: g.x, z: g.z }; collide(q, .45); g.x = q.x; g.z = q.z; g.ry += angDiff(g.ry, Math.atan2(dx, dz)) * Math.min(1, dt * 6); } g.anim = sp > 3 ? 'run' : 'walk'; } else g.anim = 'idle';
   }
@@ -2057,7 +2113,7 @@ function applyGuardsSnapshot(list) {
 }
 function drawGuards(dt) {
   for (const g of GUARDS.values()) {
-    const V = guardVisual(g); V.C.root.visible = g.alive && !g.battle;
+    const V = guardVisual(g); V.C.root.visible = g.alive && !g.battle && !STORY.locked('guards');
     if (!V.C.root.visible) continue;
     if (g.remote) { g.x = lerp(g.x, g.tx, Math.min(1, dt * 10)); g.z = lerp(g.z, g.tz, Math.min(1, dt * 10)); g.ry += angDiff(g.ry, g.try) * Math.min(1, dt * 10); }
     V.C.root.position.set(g.x, 0, g.z); V.C.root.rotation.y = g.ry;
@@ -2078,7 +2134,7 @@ function spawnPoint() {
 }
 function spawnPlayer(at) {
   if (PL.C) { WORLD.group.remove(PL.C.root); }
-  PL.C = makeChar('thief', SAVE.leader); PL.C.showWeapon('melee'); WORLD.group.add(PL.C.root);
+  PL.C = makeChar('thief', SAVE.leader); PL.C.showWeapon(MAPDEF && MAPDEF.kind === 'story' ? null : 'melee'); // nobody carries a knife around at home WORLD.group.add(PL.C.root);
   const s = spawnPoint(); if (at) PL.pos.copy(at); else { PL.pos.copy(s.p); PL.ry = s.ry; PL.yaw = s.ry + Math.PI; PL.pitch = .28; }
   PL.cover = null; PL.hidden = false; PL.dashTo = null; PL.vel.set(0, 0, 0);
   CAMS.pos.copy(PL.pos).add(new THREE.Vector3(Math.sin(PL.yaw) * 4, 2, Math.cos(PL.yaw) * 4)); CAMS.look.copy(PL.pos);
@@ -2173,19 +2229,19 @@ function updateExplore(dt) {
     if (hit && PL.alarmCD <= 0) { PL.alarmCD = 2; AUDIO.sx('alarm'); toast('ALARM! Security rising', 'bad'); netEvent({ t: 'heat', v: 14 }); const back = L.ns ? Math.sign(PL.pos.z - L.z) || 1 : Math.sign(PL.pos.x - L.x) || 1; if (L.ns) PL.pos.z += back * .9; else PL.pos.x += back * .9; SHAKE = .3; PL.dashTo = null; }
   }
   // interaction prompt
-  const it = PL.dashTo ? null : interactTarget(dir, mag); PL.prompt = it; showPrompt(it);
+  const it = PL.dashTo ? null : STORY.filter(interactTarget(dir, mag)); PL.prompt = it; showPrompt(it);
   if (it && it.type !== 'cover') {
     const key = PROMPT[it.type][0], go = key === 'ambush' ? inp.hit('ambush') || (it.type !== 'dash' && inp.hit('interact')) : inp.hit('interact');
     if (go || INPUT.mclick) doInteract(it);
   }
   // boss
-  if (WORLD.boss && !G.bossDone && WORLD.bossPos && Math.hypot(PL.pos.x - WORLD.bossPos.x, PL.pos.z - WORLD.bossPos.z) < 7 && !G.bossPending) { G.bossPending = true; netEngage('boss', 'none'); setTimeout(() => { if (G.mode === 'explore') G.bossPending = false; }, 4000); }
+  if (WORLD.boss && !G.bossDone && !STORY.locked('guards') && WORLD.bossPos && Math.hypot(PL.pos.x - WORLD.bossPos.x, PL.pos.z - WORLD.bossPos.z) < 7 && !G.bossPending) { G.bossPending = true; netEngage('boss', 'none'); setTimeout(() => { if (G.mode === 'explore') G.bossPending = false; }, 4000); }
   // zone label / music
   const z = zoneAt(Math.floor(PL.pos.x / CELL), Math.floor(PL.pos.z / CELL)); const zn = z ? z.n : 'CORRIDOR';
-  if (G.zone !== zn) { G.zone = zn; $('zoneName').textContent = zn; AUDIO.play(z && z.safe || MAPDEF.kind === 'hub' ? 'calm' : 'explore'); }
+  if (G.zone !== zn) { G.zone = zn; $('zoneName').textContent = zn; AUDIO.play(MAPDEF.kind === 'story' ? MAPDEF.music : z && z.safe || MAPDEF.kind === 'hub' ? 'calm' : 'explore'); }
   updateCamExplore(dt);
 }
-const PROMPT = { spot: ['interact', it => it.label], hang: ['interact', it => 'HANG OUT WITH ' + it.k], ambush: ['ambush', 'AMBUSH!'], clash: ['ambush', 'ATTACK'], chest: ['interact', it => it.c.locked ? 'PICK THE LOCK' : 'OPEN CHEST'], save: ['interact', 'REST &amp; SAVE'], treasure: ['interact', 'STEAL THE TREASURE'], lever: ['interact', 'PULL THE LEVER'], stairs: ['interact', () => G.bossDone ? (MAPDEF.id === 'spire' ? 'CLIMB TO ' : 'GO DOWN TO ') + floorName(MAPDEF.id, MAPDEF.floor + 1) : 'SEALED: DEFEAT THE WARDEN'], exit: ['interact', () => MAPDEF.kind === 'hub' ? 'TAKE THE LAST TRAIN · WHERE TO?' : MAPDEF.kind === 'palace' ? 'LEAVE THE PALACE' : 'LEAVE ' + MAPDEF.n.split(' ·')[0]], cover: ['cover', 'TAKE COVER'], dash: ['ambush', 'DASH TO COVER'] };
+const PROMPT = { story: ['interact', it => it.label], spot: ['interact', it => it.label], hang: ['interact', it => 'HANG OUT WITH ' + it.k], ambush: ['ambush', 'AMBUSH!'], clash: ['ambush', 'ATTACK'], chest: ['interact', it => it.c.locked ? 'PICK THE LOCK' : 'OPEN CHEST'], save: ['interact', 'REST &amp; SAVE'], treasure: ['interact', 'STEAL THE TREASURE'], lever: ['interact', 'PULL THE LEVER'], stairs: ['interact', () => G.bossDone ? (MAPDEF.id === 'spire' ? 'CLIMB TO ' : 'GO DOWN TO ') + floorName(MAPDEF.id, MAPDEF.floor + 1) : 'SEALED: DEFEAT THE WARDEN'], exit: ['interact', () => MAPDEF.kind === 'hub' ? 'TAKE THE LAST TRAIN · WHERE TO?' : MAPDEF.kind === 'palace' ? 'LEAVE THE PALACE' : 'LEAVE ' + MAPDEF.n.split(' ·')[0]], cover: ['cover', 'TAKE COVER'], dash: ['ambush', 'DASH TO COVER'] };
 function showPrompt(it) {
   const el = $('prompt'); if (!it) { if (!el.classList.contains('hid')) { el.classList.add('hid'); el.innerHTML = ''; el.dataset.h = ''; } return; } el.classList.remove('hid');
   const P = PROMPT[it.type], txt = typeof P[1] === 'function' ? P[1](it) : P[1];
@@ -2198,7 +2254,8 @@ function doInteract(it) {
       const dx = g.x - PL.pos.x, dz = g.z - PL.pos.z, d = Math.hypot(dx, dz) || 1; PL.pos.x += dx / d * Math.max(0, d - 1); PL.pos.z += dz / d * Math.max(0, d - 1); PL.cover = null; PL.C.play('stab', { once: true }); AUDIO.sx('slash'); burst(new THREE.Vector3(g.x, 1.4, g.z), 0xff1020, 30, 6, .4, .5);
     }
     netEngage(g.id, it.type === 'ambush' ? 'party' : 'none');
-  } else if (it.type === 'dash') {
+  } else if (it.type === 'story') STORY.interact();
+  else if (it.type === 'dash') {
     const { o, s } = it.t; PL.dashTo = { o, fx: PL.pos.x, fz: PL.pos.z, tx: s.x, tz: s.z, t: 0, dur: clamp(Math.hypot(s.x - PL.pos.x, s.z - PL.pos.z) / 13, .18, .6), ry: Math.atan2(s.x - PL.pos.x, s.z - PL.pos.z) }; PL.cover = null; AUDIO.sx('step');
   } else if (it.type === 'chest') {
     const c = it.c; if (c.locked) { if (!(SAVE.items.pick > 0)) { toast('Locked. You need a Lockpick.', 'bad'); return; } SAVE.items.pick--; }
@@ -2241,6 +2298,7 @@ function updateCamExplore(dt) {
   const n = 14; let ok = tgt.clone(); for (let i = 1; i <= n; i++) { const p = tgt.clone().lerp(want, i / n); if (blockedCell(cellAt(p.x, p.z)) || p.y > WALL_H - .3) break; ok = p; }
   CAMS.pos.lerp(ok, 1 - Math.exp(-dt * 14)); CAMS.look.lerp(tgt, 1 - Math.exp(-dt * 18)); CAMS.roll = damp(CAMS.roll, 0, 4, dt); KICK.dash = damp(KICK.dash, PL.dash ? 6 : 0, 5, dt); applyFov(dt, 62 + KICK.dash);
   cam.position.copy(CAMS.pos); cam.up.set(Math.sin(CAMS.roll), Math.cos(CAMS.roll), 0); cam.lookAt(CAMS.look);
+  if (window.__shot) { const v = window.__shot; cam.up.set(0, 1, 0); cam.position.fromArray(v.pos); cam.lookAt(...v.look); scene.fog.near = 200; scene.fog.far = 400; const c = WORLD.map.getObjectByName('ceil'); if (c) c.visible = false; if (PL.C) PL.C.root.visible = false; } // map review screenshots
   if (SHAKE > 0) { cam.position.add(shakeOffset(SHAKE, .35)); SHAKE = Math.max(0, SHAKE - dt); }
 }
 function updateWorldFx(dt, t) {
@@ -2268,6 +2326,7 @@ function drawMinimap() {
   if (WORLD.bossPos && !G.bossDone) { x.fillStyle = '#ffb000'; x.font = 'bold 10px Arial'; x.fillText('♛', ox + WORLD.bossPos.x / CELL * s - 4, oy + WORLD.bossPos.z / CELL * s + 4); }
   for (const g of GUARDS.values()) if (g.alive && !g.battle && Math.hypot(g.x - PL.pos.x, g.z - PL.pos.z) < 26) { x.fillStyle = g.mid ? '#ffb000' : g.state === 'chase' ? '#ff2020' : '#e60012'; x.beginPath(); x.arc(ox + g.x / CELL * s, oy + g.z / CELL * s, g.mid ? 4 : 3, 0, 7); x.fill(); }
   for (const r of REMOTES.values()) { x.fillStyle = '#00e5ff'; x.beginPath(); x.arc(ox + r.pos.x / CELL * s, oy + r.pos.z / CELL * s, 3, 0, 7); x.fill(); }
+  { const m = STORY.tracker.marker; if (m) { x.save(); x.translate(ox + m.x / CELL * s, oy + m.z / CELL * s); x.rotate(Math.PI / 4); x.fillStyle = '#ff1a2e'; x.strokeStyle = '#fff'; x.fillRect(-4, -4, 8, 8); x.strokeRect(-4, -4, 8, 8); x.restore(); } }
   x.save(); x.translate(c.width / 2, c.height / 2); x.rotate(-PL.ry + Math.PI); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, -6); x.lineTo(4, 5); x.lineTo(-4, 5); x.closePath(); x.fill(); x.restore();
 }
 
@@ -2735,6 +2794,10 @@ function updateBattleViews(dt, t) {
 }
 // ---------------------------------------------------------------- transition (shattering cards)
 async function shatterTransition(mid) {
+  G.transition = (G.transition || 0) + 1;
+  try { await shards(mid); } finally { G.transition--; }
+}
+async function shards(mid) {
   const c = $('trans'), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight; AUDIO.sx('shatter');
   if (reducedMotion()) { // fade out and back instead of flying shards
     const fade = async (a, b) => { const t0 = performance.now(); for (;;) { const k = Math.min(1, (performance.now() - t0) / 160); x.clearRect(0, 0, c.width, c.height); x.fillStyle = `rgba(10,10,10,${a + (b - a) * k})`; x.fillRect(0, 0, c.width, c.height); if (k >= 1 || document.hidden) break; await Promise.race([nextFrame(), sleep(60)]); } };
@@ -2985,7 +3048,8 @@ function openOnline(view) {
     if (view !== 'room') G.lobbyMode = 'coop';
     $('modeSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.m === G.lobbyMode));
     openLobby('multi');
-    if (view === 'host') $('bHost').click();
+    // open the room straight away, unless there is a Story / Free Play choice to make first
+    if (view === 'host' && !canHostStory()) $('bHost').click();
     await settled();
   } });
 }
@@ -3258,6 +3322,7 @@ async function battleOver(st) {
   if (st.boss && st.over === 'win') G.bossDone = true;
   G.bossBattle = false; G.bossPending = false;
   await leaveBattle();
+  STORY.battleEnded(st.id, st.over);
   if (G.respawnSafe) { G.respawnSafe = false; const s = WORLD.save[0]; if (s) { PL.pos.set(s.x + 2, 0, s.z + 1.5); } else PL.pos.copy(spawnPoint().p); PL.cover = null; toast('You were dragged back to the safe room.', 'bad'); }
   if (st.boss && st.over === 'win' && typeof onBossBeaten === 'function') onBossBeaten(st);
 }
@@ -3471,7 +3536,7 @@ const weekday = day => (Math.max(1, day | 0) - 1) % 7;
 function calNow() { return NET.mode === 'client' && G.hostTime ? G.hostTime : { day: SAVE.day, slot: SAVE.slot }; }
 function slotName(t = calNow()) { return SLOT_NAMES[weekday(t.day) >= 5 ? 1 : 0][t.slot ? 1 : 0]; }
 function calText(t = calNow()) { return `DAY ${t.day} · ${WEEKDAYS[weekday(t.day)]} · ${slotName(t)}`; }
-function calHTML() { const t = calNow(); return `<b>${WEEKDAYS[weekday(t.day)]}</b><span>DAY ${t.day}</span><i>${slotName(t)}</i>`; }
+function calHTML() { const pre = STORY && STORY.calendar(); if (pre) return `<b>${pre.left}</b><span>${pre.left === 1 ? 'DAY' : 'DAYS'} TO SCHOOL</span><i>BEFORE TERM</i>`; const t = calNow(); return `<b>${WEEKDAYS[weekday(t.day)]}</b><span>DAY ${t.day}</span><i>${slotName(t)}</i>`; }
 // ---------------------------------------------------------------- social stats
 const STAT_RANKS = [0, 4, 10, 18, 28];
 const STAT_TITLES = {
@@ -3488,12 +3553,13 @@ function socialHTML() { return `<div class="kv">${SOCIAL_STATS.map(k => `<span>$
 function crewKeys() { return NET.mode === 'solo' ? THIEF_KEYS : [SAVE.leader]; }
 function moodLabel(m) { return m >= 75 ? 'Upbeat' : m >= 50 ? 'Fine' : m >= 30 ? 'Low' : 'Sulking'; }
 function advanceSlot(why) {
-  if (NET.mode === 'client') return;
+  if (NET.mode === 'client' || STORY.locked('time')) return;
   SAVE.slot++; if (SAVE.slot > 1) newDay(); else { toast(why || 'Time passes...', ''); onTimeChanged(); }
   writeSave();
 }
 function newDay(rested) {
   if (NET.mode === 'client') return;
+  if (STORY.locked('time')) { toast('Not now. Finish what you are doing first.', ''); return; }
   SAVE.day++; SAVE.slot = 0;
   for (const k of THIEF_KEYS) { SAVE.mood[k] = Math.round(lerp(SAVE.mood[k] ?? 60, 60, .15)); SAVE.fatigue[k] = Math.max(0, (SAVE.fatigue[k] || 0) - (rested ? 60 : 40)); const s = thiefStats(k, SAVE.party[k].lv, SAVE.party[k].bonus); SAVE.party[k].hp = s.hp; SAVE.party[k].sp = s.sp; }
   writeSave(); banner('DAY ' + SAVE.day + ' · ' + WEEKDAYS[weekday(SAVE.day)], 'gold', 1500); onTimeChanged();
@@ -3504,6 +3570,7 @@ function onTimeChanged() {
 }
 // coming home from a Palace or dungeon uses up the time slot and tires the crew
 function comeHome() {
+  if (STORY.locked('time')) return;
   for (const k of crewKeys()) SAVE.fatigue[k] = clamp((SAVE.fatigue[k] || 0) + 25, 0, 100);
   if (NET.mode !== 'client') advanceSlot('Home again. The run took the whole ' + slotName().toLowerCase() + '.'); else writeSave();
 }
@@ -3523,6 +3590,7 @@ const ACTIVITIES = {
 };
 function craftLoot() { const r = statRank('craft'); return r >= 5 ? ['flash', 'goho'] : r >= 3 ? ['flash'] : ['pick']; }
 function doActivity(id) {
+  if (STORY.locked('activities')) return;
   const A = ACTIVITIES[id], t = calNow(), wk = weekday(t.day) >= 5;
   if (!A.when.includes(t.slot)) { toast(A.closed, 'bad'); return; }
   if (A.need && statRank(A.stat) < A.need) { toast(`This job wants ${A.stat} rank ${A.need}. Build it up first.`, 'bad'); return; }
@@ -3601,6 +3669,7 @@ function bondsHTML() {
     }).join('') + `<h2 style="margin-top:12px">YOU</h2>${socialHTML()}`;
 }
 function hangOut(k) {
+  if (STORY.locked('activities')) return;
   if (slotUsed()) { toast('You already spent this time slot.', 'bad'); return; }
   const b = bondOf(k), T = THIEVES[k], L = HANG_TALK[k], [q, ans] = L[Math.min(b.rank - 1, L.length - 1)];
   const order = ans.map((a, i) => i).sort(() => Math.random() - .5);
@@ -3708,6 +3777,7 @@ function buildTown(D) {
     }
     if (D.hangs[ch]) (W.hangCells[ch] = W.hangCells[ch] || []).push(p);
   }
+  TOWNLIFE.buildTown(W);
   placeCrew();
   if (G.mode === 'explore') townHint(); // nothing is saved before the player starts
 }
@@ -3722,7 +3792,7 @@ function placeCrew() {
   const W = WORLD; if (!W.map || !W.hangCells) return;
   for (const n of W.npcs || []) W.map.remove(n.C.root); W.npcs = []; W.obstacles = W.obstacles.filter(o => o.kind !== 'npc');
   const used = {};
-  for (const { k, s } of crewHere()) {
+  for (const { k, s } of STORY && STORY.alone() ? [] : crewHere()) {
     const cells = W.hangCells[s]; if (!cells) continue; const i = used[s] = (used[s] || 0) + 1, p = cells[0];
     const C = makeChar('thief', k); C.root.position.set(p.x + (i - 1) * 1.6 - .8 * (i > 1), 0, p.z + (i - 1) * .9); C.play('idle'); W.map.add(C.root);
     W.npcs.push({ k, C, x: C.root.position.x, z: C.root.position.z }); W.obstacles.push({ x: C.root.position.x, z: C.root.position.z, r: .45, kind: 'npc' });
@@ -3732,13 +3802,16 @@ function townTarget() {
   const W = WORLD, near = (o, r) => Math.hypot(PL.pos.x - o.x, PL.pos.z - o.z) < r;
   for (const n of W.npcs || []) if (near(n, 2.1)) return { type: 'hang', k: n.k };
   for (const s of W.spots || []) if (near(s, 2.2)) return { type: 'spot', id: s.id, label: SPOT_LABEL[s.id] };
+  const civ = TOWNLIFE.near(PL.pos); if (civ) return { type: 'spot', id: 'civ', label: 'CHAT', line: civ.line };
   return null;
 }
 function townInteract(it) {
   if (it.type === 'hang') { hangOut(it.k); return; }
+  if (it.id === 'civ') { toast('“' + TOWNLIFE.line(it.line) + '”', ''); return; } // small talk costs no time
   if (it.id === 'gear') openGear(); else if (it.id === 'board') openBoard(); else if (it.id === 'mirror') openMirror(); else doActivity(it.id);
 }
 function updateTown(dt, t) {
+  TOWNLIFE.update(dt, PL.pos);
   for (const s of WORLD.spots || []) { s.gem.rotation.y += dt * 2; s.gem.position.y = 2.3 + Math.sin(t * 2 + s.x) * .12; }
   for (const n of WORLD.npcs || []) { const d = Math.hypot(PL.pos.x - n.x, PL.pos.z - n.z); if (d < 30) { if (d < 6) n.C.root.rotation.y = lerpAngle(n.C.root.rotation.y, Math.atan2(PL.pos.x - n.x, PL.pos.z - n.z), Math.min(1, dt * 4)); n.C.update(dt); } }
 }
@@ -3771,6 +3844,7 @@ function renderVote(V, phase) {
 }
 function teamVote(id, fl) {
   return new Promise(res => {
+    if (STORY.locked('travel')) { res(false); return; }
     if ([...HB.values()].some(B => !B.over)) { toast('Finish the fight first.', 'bad'); res(false); return; }
     const solo = NET.mode === 'solo', humans = solo ? [NET.myId] : [NET.myId, ...[...NET.conns.keys()].filter(i => REMOTES.has(i))];
     const takenKeys = new Set(solo ? [SAVE.leader] : lobbyRoster().map(p => p.key));
@@ -3853,7 +3927,7 @@ function safeCard(c, name) {
     extra: (Array.isArray(c.extra) ? c.extra : []).filter(s => typeof s === 'string' && SKILLS[s] && SKILLS[s].cost > 0).slice(0, 3), perks: (Array.isArray(c.perks) ? c.perks : []).filter(p => BOND_PERKS.some(q => q.id === p)), tactic: 'direct' };
 }
 const NET = {
-  mode: 'solo', peer: null, pending: null, gen: 0, lastJoined: null, conns: new Map(), hostConn: null, code: null, myId: 'me', started: false, duel: false, tick: 0,
+  mode: 'solo', story: false, ownLeader: null, peer: null, pending: null, gen: 0, lastJoined: null, conns: new Map(), hostConn: null, code: null, myId: 'me', started: false, duel: false, tick: 0,
   isHost() { return this.mode !== 'client'; },
   send(m) { if (this.mode === 'client' && this.hostConn && this.hostConn.open) try { csend(this.hostConn, m); } catch (e) { } },
   broadcast(m, except) { if (this.mode !== 'host') return; for (const [id, c] of this.conns) if (id !== except && c.open) try { csend(c, m); } catch (e) { } },
@@ -3871,6 +3945,8 @@ const NET = {
   // walk away from any room, open or half-open, and forget the people in it
   leave() {
     this.gen++; const dead = [this.peer, this.pending];
+    if (STORY) STORY.coop.leave();
+    if (this.ownLeader) { SAVE.leader = this.ownLeader; this.ownLeader = null; } this.story = false;
     this.peer = this.pending = this.hostConn = this.code = null; this.mode = 'solo'; this.myId = 'me'; this.started = this.duel = false; this.conns.clear();
     for (const p of dead) if (p && !p.destroyed) try { p.destroy(); } catch (e) { }
     for (const id of [...REMOTES.keys()]) removeRemote(id);
@@ -3896,18 +3972,26 @@ const NET = {
     switch (m.t) {
       case 'hello': {
         if (this.conns.size >= 3 && !this.conns.has(id)) { csend(c, { t: 'full' }); setTimeout(() => c.close(), 300); return; }
-        this.conns.set(id, c); const name = safeName(m.name), card = safeCard(m.card, name);
+        const name = safeName(m.name), card = safeCard(m.card, name);
+        if (this.story) { // Story rooms: your own finished introductions only, and nobody doubles up
+          const { key, why } = assignCharacter(m.story, new Set(lobbyRoster().filter(p => p.id !== id).map(p => p.key)));
+          if (!key) { csend(c, { t: 'refuse', why }); setTimeout(() => c.close(), 300); return; }
+          card.key = card.name = key;
+        }
+        this.conns.set(id, c);
         upsertRemote(id, name, card.key, card);
-        csend(c, { t: 'welcome', id, code: this.code, started: this.started, duel: this.duel, world: worldState(), players: lobbyRoster() });
+        csend(c, { t: 'welcome', id, story: this.story, key: card.key, code: this.code, started: this.started, duel: this.duel, world: worldState(), players: lobbyRoster() });
         this.broadcast({ t: 'roster', players: lobbyRoster() }); renderLobbyPlayers(); toast(name + ' joined the party', 'good');
         if (this.started && !this.duel) this.broadcast({ t: 'join', id, name, key: card.key }, id);
         break;
       }
-      case 'card': { const r = REMOTES.get(id); if (r) { r.card = safeCard(m.card, r.name); if (r.key !== r.card.key) { r.key = r.card.key; rebuildRemote(r); this.broadcast({ t: 'roster', players: lobbyRoster() }); renderLobbyPlayers(); } } break; }
+      case 'card': { const r = REMOTES.get(id); if (r) { r.card = safeCard(m.card, r.name); if (this.story) r.card.key = r.card.name = r.key; if (r.key !== r.card.key) { r.key = r.card.key; rebuildRemote(r); this.broadcast({ t: 'roster', players: lobbyRoster() }); renderLobbyPlayers(); } } break; }
       case 'p': { const r = REMOTES.get(id); if (r) applyRemotePos(r, m); break; }
       case 'engage': if (m.k === WORLD.mapKey) hostEngage(String(m.gid), id, m.adv === 'party' ? 'party' : 'none'); break;
       case 'bact': hostBattleAct(id, m.bid, m.uid, m.a || {}); break;
       case 'ev': hostEvent(m.e || {}, id); break;
+      case 'sack': if (this.conns.has(id)) STORY.coop.ack(id, num(m.n)); break;
+      case 'sbusy': if (this.conns.has(id)) STORY.coop.busy(id, num(m.n)); break;
       case 'ballot': if (VOTE.cur && VOTE.cur.ballot) VOTE.cur.ballot(id, !!m.v); break;
     }
   },
@@ -3920,9 +4004,10 @@ const NET = {
       p.on('error', err => { if (!done) fail(err); else if (gen === this.gen) netNotice('CONNECTION LOST', 'The room service dropped.'); });
       p.on('open', id => {
         this.myId = id; const c = p.connect(PEER_PREFIX + code.toUpperCase(), { reliable: true, serialization: 'json' }); this.hostConn = c;
-        c.on('open', () => csend(c, { t: 'hello', name: SAVE.name, card: unitCard(SAVE.leader) }));
+        c.on('open', () => csend(c, { t: 'hello', name: SAVE.name, card: unitCard(SAVE.leader), story: storySummary() }));
         c.on('data', raw => unchunk(c, raw, m => {
           if (m && m.t === 'full') { fail({ type: 'full' }); return; }
+          if (m && m.t === 'refuse') { fail({ type: ['taken', 'invalid', 'unfinished'].includes(m.why) ? m.why : 'intro' }); return; }
           if (gen !== this.gen) return;
           if (m && m.t === 'welcome' && !done) { done = true; clearTimeout(to); this.mode = 'client'; this.code = this.lastJoined = code.toUpperCase(); G.foreignMap = true; onWelcome(m); }
           else if (this.mode === 'client') { try { this.handle(m, 'host'); } catch (e) { console.warn(e); } }
@@ -3952,6 +4037,7 @@ const NET = {
       case 'boss': G.bossDone = !!m.done; if (m.done) markCleared('ruler'); break;
       case 'bstate': onBattleMsg(m); break;
       case 'duel': G.duel = true; break;
+      case 'story': if (this.mode === 'client') STORY.coop.receive(m); break;
       case 'vote': if (this.mode === 'client') clientVote(m); break;
       case 'voteEnd': if (this.mode === 'client') clientVoteEnd(m); break;
       case 'time': if (this.mode === 'client') { G.hostTime = { day: Math.max(1, Math.floor(num(m.day, 1))), slot: m.slot ? 1 : 0 }; if (MAPDEF && MAPDEF.kind === 'hub') placeCrew(); refreshHUD(); } break;
@@ -3966,6 +4052,10 @@ function netNotice(title, sub) {
 }
 function joinFailed(err, code) {
   if (err && err.type === 'full') return netNotice('ROOM FULL', 'That party already has four players.');
+  const mine = (storySummary() || {}).leader, finish = `Finish ${mine ? mine + "'s" : "your character's"} introduction in Solo Story first.`;
+  if (err && (err.type === 'intro' || err.type === 'unfinished')) return netNotice('STORY ROOM', finish);
+  if (err && err.type === 'invalid') return netNotice('STORY ROOM', 'The host could not read your Story save.');
+  if (err && err.type === 'taken') return netNotice('CHARACTER TAKEN', 'Everyone you could play is already in that Story room.');
   // a code that came from an invite, or that worked before, was real once
   const was = code === NET.lastJoined || code === (new URLSearchParams(location.search).get('join') || '').toUpperCase();
   // a room closed moments ago gets no answer at all, so a time-out counts as gone too, as long as we are online
@@ -3974,9 +4064,9 @@ function joinFailed(err, code) {
   netNotice('CONNECTION LOST', "Couldn't reach the party. Check your connection and try again.");
 }
 async function hostGone() {
-  const duel = G.duel; NET.leave(); $('netNote').classList.remove('on'); BV.queue.length = 0;
+  const duel = G.duel, story = NET.story; NET.leave(); $('netNote').classList.remove('on'); BV.queue.length = 0;
   if (G.mode === 'battle' || BV.B) { if (BV.B && !BV.B.over) { BV.B.over = 'fled'; G.duel = duel; await leaveBattle(); G.duel = false; } } // a duel ends back on the character screen
-  const playing = G.mode === 'explore';
+  const playing = G.mode === 'explore' && !story;
   openModal(`<div class="netcard"><h2>HOST DISCONNECTED</h2><p>The party has closed. Your own save is safe.</p><div class="opts"><button class="slant red" id="hgOnline">RETURN TO ONLINE</button><button class="slant" id="hgMenu">MAIN MENU</button>${playing ? '<button class="slant" id="hgStay">KEEP PLAYING SOLO</button>' : ''}</div></div>`);
   $('hgOnline').onclick = () => backTo(showHub); $('hgMenu').onclick = () => backTo(showMenu);
   if (playing) $('hgStay').onclick = closeModal; else modalBack = $('hgOnline').onclick;
@@ -4118,9 +4208,9 @@ let modalOk = null, modalBack = null;
 function openModal(html, onOk, okOnEnter, battle) { modalBack = null; $('modal').classList.remove('setover'); if (document.pointerLockElement) document.exitPointerLock(); $('mpanel').innerHTML = html; $('modal').classList.remove('hid'); modalOk = okOnEnter ? onOk : null; BV.modalBattle = !!battle; const f = $('mpanel').querySelector('button'); if (f && !battle) f.classList.add('focus'); }
 function closeModal() { modalBack = null; $('modal').classList.remove('setover'); $('menu').classList.remove('setting'); MENUSET.setting = false; $('modal').classList.add('hid'); $('mpanel').innerHTML = ''; modalOk = null; BV.modalBattle = false; }
 function refreshHUD() {
-  $('cal').innerHTML = calHTML(); $('hud').classList.toggle('town', !!MAPDEF && MAPDEF.kind === 'hub');
+  $('cal').innerHTML = calHTML(); $('hud').classList.toggle('town', !!MAPDEF && (MAPDEF.kind === 'hub' || MAPDEF.kind === 'story'));
   $('heatB').style.width = G.heat + '%'; $('heatV').textContent = Math.round(G.heat) + '%'; tickNum($('gilt'), SAVE.yen, n => '¥ ' + n.toLocaleString());
-  const keys = NET.mode === 'solo' ? [SAVE.leader, ...THIEF_KEYS.filter(k => k !== SAVE.leader)] : [SAVE.leader];
+  const keys = NET.mode === 'solo' && !(STORY && STORY.alone()) ? [SAVE.leader, ...THIEF_KEYS.filter(k => k !== SAVE.leader)] : [SAVE.leader];
   snapBars($('me'));
   $('me').innerHTML = keys.map(k => { const p = SAVE.party[k], s = thiefStats(k, p.lv, p.bonus), T = THIEVES[k]; return `<div class="pcard ${T.red ? 'r' : ''}"><div class="sx">${T.suit}</div><div class="bd"><div class="n">${k}<small>Lv${p.lv}</small></div><div class="bar2" data-k="mh${k}"><b></b><i data-w="${p.hp / s.hp * 100}"></i><em>${p.hp}</em></div><div class="bar2 sp" data-k="ms${k}"><b></b><i data-w="${p.sp / s.sp * 100}"></i><em>${p.sp}</em></div></div></div>`; }).join('');
   animBars($('me'));
@@ -4592,7 +4682,6 @@ function showMenuSet() {
 // a save only counts once the player has played (settings alone don't); saves from before this flag existed count
 const hasSave = () => { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s ? s.started !== false : !!localStorage.getItem(OLD_SAVE_KEY); } catch (e) { return false; } };
 // ---------- save backup: one previous save is kept in its own slot
-const BACKUP_KEY = SAVE_KEY + '.backup';
 // null = nothing stored, false = stored but unusable, otherwise the parsed save
 function readSave(raw) {
   if (!raw) return null;
@@ -4638,14 +4727,16 @@ function showMenu() {
   $('menu').classList.remove('setting'); MENUSET.setting = false; MENUSET.slide = 0;
   MENUSET.pose = null; $('menu').classList.remove('hub'); $('netNote').classList.remove('on'); crewTags(0); G.mode = 'menu'; for (const id of ['title', 'lobby', 'hud', 'bui']) $(id).classList.add('hid'); $('menu').classList.remove('hid');
   WORLD.group.visible = false; if (BV.arena) BV.arena.visible = false;
-  const has = hasSave(); $('mContinue').disabled = !has;
-  $('mContinueSub').textContent = has ? `${SAVE.leader} · Day ${SAVE.day} · ¥ ${SAVE.yen.toLocaleString()}` : 'No save yet';
+  const both = savedModes().length > 1, has = savedModes().length > 0; $('mContinue').disabled = !has;
+  if (has && !hasSave()) useSlot(savedModes()[0]);
+  $('mContinueSub').textContent = !has ? 'No save yet' : both ? 'Free Play or Story' : SAVE.mode === 'story' ? `STORY · ${SAVE.leader}` : `${SAVE.leader} · Day ${SAVE.day} · ¥ ${SAVE.yen.toLocaleString()}`;
   setFocus($(has ? 'mContinue' : 'mNew')); showMenuSet(); AUDIO.play('calm');
 }
 function leaveTitle() { AUDIO.unlock(); if (new URLSearchParams(location.search).get('join')) { G.lobbyKind = 'multi'; G.lobbyView = 'join'; showLobby(); } else showMenu(); }
 function openLobby(kind) {
   G.lobbyKind = kind; G.newLeader = 'ACE';
-  if (kind === 'new') { G.lobbyMode = 'coop'; $('modeSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.m === 'coop')); }
+  G.newMode = 'free';
+  G.lobbyMode = G.lobbyMode === 'duel' && kind !== 'new' ? 'duel' : 'coop'; $('modeSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.m === G.lobbyMode));
   lobbyInfo(''); showLobby();
 }
 function leaveLobby() {
@@ -4653,19 +4744,48 @@ function leaveLobby() {
   if (G.lobbyKind === 'new' && NET.mode === 'solo') goMenuBack(); else backTo(showHub);
 }
 async function startNewGame() {
-  const old = SAVE;
+  const old = SAVE, mode = DEMO === null && G.newMode === 'story' ? 'story' : 'free', was = SAVE_KEY === slotKey('story') ? 'story' : 'free';
+  setKeys(mode);
   try { stashCurrent(); }
-  catch (e) { toast('Could not back up your save, so nothing was changed', 'bad'); return; }
+  catch (e) { setKeys(was); toast('Could not back up your save, so nothing was changed', 'bad'); return; }
   $('bSolo').disabled = true;
-  SAVE = newSave(); SAVE.settings = old.settings; SAVE.name = old.name; SAVE.leader = G.newLeader; writeSave();
+  SAVE = newSave(); SAVE.mode = mode; SAVE.settings = old.settings; SAVE.name = old.name; SAVE.leader = G.newLeader; writeSave();
   NET.mode = 'solo'; NET.myId = 'me';
   await loadMap('town'); $('bSolo').disabled = false; startHeist();
+  if (mode === 'story') STORY.start(INTRO[SAVE.leader]);
 }
-$('mContinue').onclick = () => { if (!hasSave() || GLASS.busy) return; NET.mode = 'solo'; NET.myId = 'me'; goContinue(); };
+const savedModes = () => DEMO !== null ? (hasSave() ? ['free'] : []) : ['free', 'story'].filter(slotSave);
+async function continueIn(mode, who) {
+  if (DEMO === null) { const was = SAVE_KEY; useSlot(mode); if (SAVE_KEY !== was) { await loadMap(SAVE.lastMap || 'town'); WORLD.group.visible = false; } }
+  NET.mode = 'solo'; NET.myId = 'me';
+  if (who && mode === 'story') { // school as your own character, or one of the introductions still waiting
+    SAVE.story.lead = SAVE.story.lead || SAVE.leader; SAVE.leader = who; writeSave();
+    if (!introDone(SAVE.story, who) && !(SAVE.story.tracks[who] || {}).seq) STORY.start(INTRO[who]);
+    placeCrew(); // an introduction is played alone
+  }
+  goContinue();
+}
+function continueChosen(mode) {
+  const s = DEMO === null && mode === 'story' && slotSave('story'), st = s && s.story && normalizeStory(s.story);
+  const rest = st && schoolStarted(st) ? THIEF_KEYS.filter(k => !introDone(st, k)) : [];
+  if (!rest.length) { continueIn(mode); return; }
+  const lead = st.lead || (introDone(st, s.leader) ? s.leader : THIEF_KEYS.find(k => introDone(st, k)) || s.leader);
+  openModal(`<h2>STORY</h2><p>Introductions you have not finished are still here.</p><div class="opts"><button class="slant red" id="coSchool">CONTINUE SCHOOL AS ${lead}</button>${rest.map(k => `<button class="slant" data-later="${k}">${(st.tracks[k] || {}).seq ? 'RESUME' : 'PLAY'} ${k}'S INTRODUCTION</button>`).join('')}<button class="slant" id="coBack">${glyph('back')} BACK</button></div>`);
+  $('coSchool').onclick = () => { closeModal(); continueIn(mode, lead); };
+  $('mpanel').querySelectorAll('[data-later]').forEach(b => b.onclick = () => { closeModal(); continueIn(mode, b.dataset.later); });
+  $('coBack').onclick = closeModal;
+}
+$('mContinue').onclick = () => {
+  const modes = savedModes(); if (!modes.length || GLASS.busy) return;
+  if (modes.length === 1) { continueChosen(modes[0]); return; }
+  const free = slotSave('free'), story = slotSave('story');
+  openModal(`<h2>CONTINUE</h2><div class="opts"><button class="slant red" id="coFree">FREE PLAY<small> · ${free.leader || 'ACE'} · Day ${free.day || 1}</small></button><button class="slant" id="coStory">STORY<small> · ${story.leader || 'ACE'}</small></button><button class="slant" id="coNo">${glyph('back')} BACK</button></div>`);
+  $('coFree').onclick = () => { closeModal(); continueIn('free'); }; $('coStory').onclick = () => { closeModal(); continueChosen('story'); }; $('coNo').onclick = closeModal;
+};
 $('mNew').onclick = () => {
   if (GLASS.busy) return;
-  if (!hasSave()) { goNewPick(); return; }
-  openModal(`<h2>NEW GAME?</h2><p>You have a save: ${SAVE.leader}, day ${SAVE.day}, ¥ ${SAVE.yen.toLocaleString()}. It is only replaced once you press START, and a backup is kept.</p><div class="opts"><button class="slant" id="ngNo">KEEP MY SAVE</button><button class="slant red" id="ngYes">NEW GAME</button></div>`);
+  if (!savedModes().length) { goNewPick(); return; }
+  openModal(`<h2>NEW GAME?</h2><p>Free Play and Story are saved separately. A new game replaces only the one you pick on the next screen, once you press START, and a backup is kept.</p><div class="opts"><button class="slant" id="ngNo">KEEP MY SAVE</button><button class="slant red" id="ngYes">NEW GAME</button></div>`);
   $('ngNo').onclick = closeModal; $('ngYes').onclick = () => { closeModal(); goNewPick(); };
 };
 $('mMulti').onclick = () => { if (!GLASS.busy) goHub(); };
@@ -4687,7 +4807,11 @@ function showLobby() {
   $('lobby').querySelector('h1').textContent = { host: 'HOST PARTY', join: 'JOIN PARTY', room: 'PRIVATE ROOM' }[view] || 'PICK YOUR CHARACTER';
   $('bHost').classList.toggle('hid', h || fresh || view === 'join'); $('bHost').textContent = view === 'room' ? 'OPEN ROOM' : 'HOST PARTY';
   for (const id of ['bJoin', 'jcode']) $(id).classList.toggle('hid', h || fresh || view === 'host' || view === 'room');
-  $('pname').classList.toggle('hid', fresh); $('modeSeg').classList.toggle('hid', fresh || view === 'host' || view === 'join');
+  $('newSeg').classList.toggle('hid', !fresh || DEMO !== null); $('newSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.n === G.newMode));
+  const storyHost = canHostStory();
+  $('modeSeg').querySelector('[data-m="story"]').classList.toggle('hid', !storyHost);
+  $('modeSeg').querySelector('[data-m="duel"]').classList.toggle('hid', view === 'host');
+  $('pname').classList.toggle('hid', fresh); $('modeSeg').classList.toggle('hid', fresh || view === 'join' || view === 'host' && !storyHost);
   $('bStart').classList.toggle('hid', NET.mode !== 'host'); $('bCopy').classList.toggle('hid', NET.mode !== 'host');
   setFocus(fresh ? $('deck').querySelector('.card') : h ? $(NET.mode === 'host' ? 'bStart' : 'bBack') : $(view === 'join' ? 'jcode' : 'bHost'));
   $('lobbyHelp').innerHTML = `<b>FIELD</b> <kbd>WASD</kbd> move · <kbd>Mouse</kbd> camera · <kbd>Shift</kbd> dash · <kbd>C</kbd> take cover · <kbd>F</kbd> ambush / open · <kbd>Space</kbd> jump · <kbd>M</kbd> music · <kbd>Esc</kbd> menu · <kbd>F11</kbd> fullscreen<br><b>BATTLE</b> <kbd>W</kbd> Spirit skills · <kbd>D</kbd> Melee · <kbd>A</kbd> Gun · <kbd>S</kbd> Guard · <kbd>Q</kbd> Item · <kbd>E</kbd> Tactics / Pass · targets: <kbd>←→</kbd> or <kbd>Q</kbd>/<kbd>E</kbd>, <kbd>F</kbd>/<kbd>Enter</kbd> confirm, <kbd>Esc</kbd> back<br>Controllers: Y/△ Spirit · B/○ Melee · X/□ Gun · A/✕ Guard · LB/L1 Item · RB/R1 Tactics · in the field B/○ cover, X/□ ambush, A/✕ interact, RT dash`;
@@ -4696,7 +4820,7 @@ function renderDeck() {
   const fresh = G.lobbyKind === 'new' && NET.mode === 'solo', lead = fresh ? G.newLeader : SAVE.leader;
   const had = $('deck').querySelector('.card.focus'), hadK = had && had.dataset.k;
   $('deck').innerHTML = THIEF_KEYS.map(k => { const T = THIEVES[k], p = fresh ? { lv: 1 } : SAVE.party[k]; const taken = [...REMOTES.values()].some(r => r.key === k); return `<div class="card ${T.red ? 'r' : ''} ${lead === k ? 'sel' : ''} ${taken ? 'tk' : ''}" data-k="${k}"><span class="suit tl">${T.suit}</span><span class="suit br">${T.suit}</span><div class="nm">${k}</div><div class="role">${T.role} · Lv ${p.lv}</div><div class="big">${T.suit}</div><div class="echo">SPIRIT <b>${T.spirit}</b></div><div class="spec">${T.spec}<br>${T.melee} + ${T.gunName}</div><div class="taken">TAKEN</div></div>`; }).join('');
-  $('deck').querySelectorAll('.card').forEach(c => c.onclick = () => { if (fresh) { G.newLeader = c.dataset.k; AUDIO.sx('card'); renderDeck(); return; } SAVE.leader = c.dataset.k; writeSave(); AUDIO.sx('card'); renderDeck(); sendMyCard(); if (NET.mode === 'host') { NET.broadcast({ t: 'roster', players: lobbyRoster() }); renderLobbyPlayers(); } });
+  $('deck').querySelectorAll('.card').forEach(c => c.onclick = () => { if (fresh) { G.newLeader = c.dataset.k; AUDIO.sx('card'); renderDeck(); return; } if (SAVE.mode === 'story' || NET.story) { toast('Your character is set by your Story save.', ''); return; } SAVE.leader = c.dataset.k; writeSave(); AUDIO.sx('card'); renderDeck(); sendMyCard(); if (NET.mode === 'host') { NET.broadcast({ t: 'roster', players: lobbyRoster() }); renderLobbyPlayers(); } });
   if (hadK) setFocus($('deck').querySelector(`.card[data-k="${hadK}"]`));
 }
 function renderLobbyPlayers() {
@@ -4706,19 +4830,34 @@ function renderLobbyPlayers() {
   renderDeck();
 }
 function lobbyInfo(html) { $('lobbyInfo').innerHTML = html; }
+$('newSeg').querySelectorAll('button').forEach(b => b.onclick = () => { G.newMode = b.dataset.n; $('newSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); AUDIO.sx('move'); });
 $('modeSeg').querySelectorAll('button').forEach(b => b.onclick = () => { if (NET.mode !== 'solo') return; G.lobbyMode = b.dataset.m; $('modeSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); AUDIO.sx('move'); });
 $('pname').addEventListener('input', () => { SAVE.name = safeName($('pname').value); writeSave(); });
 $('bSolo').onclick = goNewStart;
 $('bMyMusic').onclick = () => { AUDIO.unlock(); MYMUSIC.pick(null, true); };
-$('bHost').onclick = () => {
-  SAVE.name = safeName($('pname').value || SAVE.name || 'Rook'); writeSave(); lobbyInfo('Opening the back door...'); $('bHost').disabled = true;
+$('bHost').onclick = async () => {
+  const name = safeName($('pname').value || SAVE.name || 'Rook'); lobbyInfo('Opening the back door...'); $('bHost').disabled = true;
+  // a Story room is played from the Story slot, every other room from the Free Play slot
+  const was = SAVE_KEY; useSlot(G.lobbyMode === 'story' ? 'story' : 'free');
+  if (SAVE_KEY !== was) { await loadMap(SAVE.lastMap || 'town'); WORLD.group.visible = false; }
+  SAVE.name = name; writeSave(); NET.story = SAVE.mode === 'story';
+  // you host as your school character, even if you were in the middle of someone else's introduction
+  if (NET.story && SAVE.story.lead) { SAVE.leader = SAVE.story.lead; writeSave(); }
+  if (NET.story && !introDone(SAVE.story, SAVE.leader)) {
+    NET.story = false; $('bHost').disabled = false; lobbyInfo(''); netNotice('STORY ROOM', `Finish ${SAVE.leader}'s introduction in Solo Story first.`); return;
+  }
   NET.duel = G.lobbyMode === 'duel';
-  NET.host(code => { lobbyInfo(`ROOM CODE <b>${code}</b><br>Friends: open this page, type the code and press JOIN PARTY.${NET.duel ? ' First challenger to join is your opponent.' : ' START when your crew is in (you can also start alone; others can join mid-heist).'}`); showLobby(); }, err => { $('bHost').disabled = false; lobbyInfo(''); netNotice('CONNECTION LOST', "Couldn't open a room. Check your connection and try again."); });
+  NET.host(code => { lobbyInfo(`ROOM CODE <b>${code}</b><br>Friends: open this page, type the code and press JOIN PARTY.${NET.story ? ' Story co-op: everyone needs a finished introduction, and a different character each.' : NET.duel ? ' First challenger to join is your opponent.' : ' START when your crew is in (you can also start alone; others can join mid-heist).'}`); showLobby(); }, err => { $('bHost').disabled = false; lobbyInfo(''); netNotice('CONNECTION LOST', "Couldn't open a room. Check your connection and try again."); });
 };
 $('bJoin').onclick = () => {
   const code = ($('jcode').value || '').trim().toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(code)) { netNotice('INVALID ROOM CODE', 'A room code is six letters and numbers.'); return; }
   SAVE.name = safeName($('pname').value || SAVE.name || 'Thief'); writeSave(); lobbyInfo('Knocking on the back door...'); $('bJoin').disabled = true;
   NET.join(code, m => {
+    // take the slot this kind of room is played from, then tell the host who we are
+    NET.story = !!m.story;
+    useSlot(NET.story ? 'story' : 'free');
+    if (NET.story) { NET.ownLeader = SAVE.leader; SAVE.leader = safeKey(m.key); }
+    sendMyCard();
     NET.duel = !!m.duel; G.duel = NET.duel;
     for (const p of m.players || []) if (p.id !== NET.myId) upsertRemote(p.id, safeName(p.name), safeKey(p.key));
     lobbyInfo(`Joined room <b>${NET.code}</b>. Loading the host's map...`); showLobby();
@@ -4729,7 +4868,10 @@ $('bJoin').onclick = () => {
     });
   }, err => { $('bJoin').disabled = false; lobbyInfo(''); joinFailed(err, code); });
 };
-$('bStart').onclick = () => { if (NET.mode !== 'host') return; if (NET.duel) { hostStartDuel(); return; } NET.started = true; NET.broadcast({ t: 'go' }); startHeist(); };
+$('bStart').onclick = () => {
+  if (NET.mode !== 'host') return; if (NET.duel) { hostStartDuel(); return; } NET.started = true; NET.broadcast({ t: 'go' }); startHeist();
+  if (NET.story && !SAVE.story.seq && !SAVE.story.done.includes(SCHOOL)) STORY.start(SCHOOL);
+};
 $('bCopy').onclick = () => { const url = location.origin + location.pathname + '?join=' + NET.code; (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Invite link copied', 'good'), () => toast('Code: ' + NET.code, '')); };
 $('bFull').onclick = toggleFullscreen; $('bPause').onclick = () => openPause(); $('bMusic').onclick = () => { SAVE.settings.music = !SAVE.settings.music; AUDIO.setMusic(SAVE.settings.music); writeSave(); };
 $('title').addEventListener('click', leaveTitle);
@@ -4739,7 +4881,8 @@ function startHeist() {
   $('menu').classList.add('hid'); $('lobby').classList.add('hid'); $('title').classList.add('hid'); $('hud').classList.remove('hid');
   WORLD.group.visible = true; G.mode = 'explore'; G.zone = null; spawnPlayer();
   for (const r of REMOTES.values()) rebuildRemote(r);
-  refreshHUD(); banner(MAPDEF.n, '', 1700); SAVE.started = true; writeSave(); if (MAPDEF.kind === 'hub') townHint(); setTimeout(() => toast(MAPDEF.sub || '', ''), 300);
+  refreshHUD(); banner(MAPDEF.n, '', 1700); SAVE.started = true; writeSave(); if (DEMO === null) try { localStorage.setItem(SLOT_KEY, SAVE.mode); } catch (e) { } // the town tips talk about the crew, who have not met yet before school
+  if (!(STORY && STORY.alone())) { if (MAPDEF.kind === 'hub') townHint(); setTimeout(() => toast(MAPDEF.sub || '', ''), 300); }
   setTimeout(() => toast('Click the game to steer the camera with your mouse', ''), 1800);
 }
 // ---------- maps: state, travel, progress
@@ -4764,7 +4907,7 @@ function dungeonUnlocked(id) { return id === 'undertrack' || !!(SAVE.cleared.aca
 async function hostTravel(id, floor = 1) {
   if (NET.mode === 'client') return; if ([...HB.values()].some(B => !B.over)) { toast('Finish the fight first.', 'bad'); return; }
   const seed = 1 + Math.floor(Math.random() * 1e6), D = mapDef(id, floor, seed); if (!D) return;
-  SAVE.lastMap = MAPS[id] ? id : SAVE.lastMap; writeSave(); const away = !!MAPDEF && MAPDEF.kind !== 'hub';
+  SAVE.lastMap = MAPS[id] ? id : SAVE.lastMap; writeSave(); const away = !!MAPDEF && MAPDEF.kind !== 'hub' && MAPDEF.kind !== 'story';
   G.mapLoading = true; G.mapQueue = []; try { await loadMap(id, floor, seed); } finally { G.mapLoading = false; }
   if (D.kind === 'hub' && away) comeHome();
   G.heat = 0; NET.broadcast({ t: 'map', world: worldState() });
@@ -4775,6 +4918,7 @@ function arriveOnMap() {
   if (G.mode === 'explore' || G.mode === 'battle') { closeModal(); spawnPlayer(); for (const r of REMOTES.values()) { r.seen = false; rebuildRemote(r); } G.zone = null; refreshHUD(); banner(MAPDEF.n, '', 1500); if (MAPDEF.lore && MAPDEF.floor <= 1) setTimeout(() => toast(MAPDEF.lore, ''), 1600); }
 }
 function openTravel() {
+  if (STORY.locked('travel')) { toast('Not now. Finish what you are doing first.', ''); return; }
   if (NET.mode === 'client') { toast('The host decides where the crew goes next.', 'bad'); return; }
   const row = (id, label, sub, ok, act, cls = '') => `<button class="slant ${cls}" ${ok ? '' : 'disabled'} data-tr="${id}" data-fl="${act}"><img class="crest" src="assets/ui/crest_${id}.png" alt="">${label}<small style="display:block;opacity:.75;font-size:.72em">${sub}</small></button>`;
   const pal = PALACE_ORDER.map(id => { const M = MAPS[id], C = SAVE.cleared[id] || {}, ok = palaceUnlocked(id); return row(id, M.n + (C.treasure ? ' ✓' : ''), ok ? `${M.sub} · Ruler Lv${M.rulerLv}${C.ruler ? ' (defeated)' : ''}` : 'Locked: defeat the Ruler of the ' + MAPS[M.unlock].n, ok, 1, id === MAPDEF.id ? 'red' : ''); }).join('');
@@ -4805,7 +4949,7 @@ function openSafeRoom(tab = 'rest') {
   openModal(tabs + body + `<div class="opts"><button class="slant red" id="srClose">${glyph('back')} LEAVE</button></div>`);
   $('mpanel').querySelectorAll('[data-t]').forEach(b => b.onclick = () => openSafeRoom(b.dataset.t));
   $('mpanel').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const k = b.dataset.buy, it = ITEMS[k]; if (SAVE.yen < it.price) { toast('Not enough yen', 'bad'); return; } SAVE.yen -= it.price; SAVE.items[k] = (SAVE.items[k] || 0) + 1; writeSave(); AUDIO.sx('chest'); openSafeRoom('shop'); refreshHUD(); });
-  $('mpanel').querySelectorAll('[data-lead]').forEach(b => b.onclick = () => { SAVE.leader = b.dataset.lead; writeSave(); const p = PL.pos.clone(); spawnPlayer(p); PL.pos.copy(p); sendMyCard(); if (NET.mode === 'host') NET.broadcast({ t: 'roster', players: lobbyRoster() }); refreshHUD(); openSafeRoom('crew'); });
+  $('mpanel').querySelectorAll('[data-lead]').forEach(b => b.onclick = () => { if (SAVE.mode === 'story') { toast('Your character is set by your Story save.', ''); return; } SAVE.leader = b.dataset.lead; writeSave(); const p = PL.pos.clone(); spawnPlayer(p); PL.pos.copy(p); sendMyCard(); if (NET.mode === 'host') NET.broadcast({ t: 'roster', players: lobbyRoster() }); refreshHUD(); openSafeRoom('crew'); });
   bindDeck(() => openSafeRoom('spirits'));
   $('srClose').onclick = closeModal;
   if ($('srTravel')) $('srTravel').onclick = () => { closeModal(); openTravel(); };
@@ -4869,6 +5013,7 @@ function settingsOverlay(view) {
 document.addEventListener('fullscreenchange', () => { if ($('modal').classList.contains('setover') && $('mpanel').querySelector('[data-set="fullscreen"]')) redrawSettings('fullscreen:' + !!document.fullscreenElement); });
 // ---------- pause menu
 function openPause(tab = 'main') {
+  if (STORY && STORY.blocking()) return;
   if (G.mode !== 'explore' && !(G.mode === 'menu' && (tab === 'set' || tab === 'mus'))) return;
   let body = '';
   if (tab === 'main') body = `<h2>PAUSED</h2><div class="opts"><button class="slant red" id="pmResume">RESUME</button><button class="slant" id="pmParty">PARTY &amp; ITEMS</button><button class="slant" id="pmDeck">SPIRITS</button><button class="slant" id="pmSet">SETTINGS</button><button class="slant" id="pmFull">TOGGLE FULLSCREEN</button><button class="slant" id="pmQuit">QUIT TO TITLE</button></div>${NET.code ? `<p>Room code: <b style="color:#ffe600">${NET.code}</b></p>` : ''}`;
@@ -4902,7 +5047,7 @@ function uiNav(root, dt) {
 // =====================================================================
 //  MAIN LOOP & BOOT
 // =====================================================================
-function onGlyphsChanged() { if (PL.prompt) { $('prompt').dataset.h = ''; } }
+function onGlyphsChanged() { if (PL.prompt) { $('prompt').dataset.h = ''; } if (STORY) STORY.glyphsChanged(); }
 function frame() {
   const now = performance.now(), dt = Math.min(.05, (now - G.last) / 1000); G.last = now; G.t += dt; countFps(now);
   HS.on = G.mode === 'battle' && HS.t > 0; const sdt = HS.on ? 0 : dt; if (HS.t > 0) HS.t = Math.max(0, HS.t - dt); updateTweens();
@@ -4927,7 +5072,10 @@ function frame() {
     if (!GLASS.busy && G.mode === 'menu') { renderMenuSet(dt); }
   }
   if (G.mode === 'explore') {
-    if (modalOpen) { const used = uiNav($('mpanel'), dt); if (inp.hit('back') || inp.hit('pause')) { if (VOTE.cur) VOTE.cur.end(false); else (modalBack || closeModal)(); } else if (!used && modalOk && inp.hit('ok')) modalOk(); }
+    if (STORY.blocking()) { // a story scene has the controls
+      STORY.input(dt, { ok: inp.hit('ok'), back: inp.hit('back') || inp.hit('pause'), up: inp.hit('up'), down: inp.hit('down'), number: [1, 2, 3, 4].find(n => INPUT.hits.has('Digit' + n)) || 0 });
+      if (PL.C) { PL.vel.set(0, 0, 0); if (PL.C.cur !== 'idle') PL.C.play('idle'); PL.C.update(dt); updateCamExplore(dt); }
+    } else if (modalOpen) { const used = uiNav($('mpanel'), dt); if (inp.hit('back') || inp.hit('pause')) { if (VOTE.cur) VOTE.cur.end(false); else (modalBack || closeModal)(); } else if (!used && modalOk && inp.hit('ok')) modalOk(); }
     else { if (inp.hit('pause')) openPause(); else if (inp.hit('music')) { SAVE.settings.music = !SAVE.settings.music; AUDIO.setMusic(SAVE.settings.music); writeSave(); } else updateExplore(dt); }
     if (NET.isHost()) updateGuardsHost(dt);
     drawGuards(dt); updateRemotes(dt); updateWorldFx(dt, Date.now() / 1000); drawMinimap(); netTick(dt);
@@ -4938,6 +5086,7 @@ function frame() {
     else updateBattleInput(dt);
     updateBattleViews(sdt, G.t); updateCamBattle(dt);
   }
+  STORY.update(dt, { mode: G.mode, free: G.mode === 'explore' && !modalOpen && !GLASS.busy && !G.mapLoading && !G.transition && $('splash').classList.contains('hid') });
   updateFX(sdt);
   if (G.mode === 'explore' || G.mode === 'battle') OUTLINE.render(scene, cam);
   endInputFrame();
@@ -4969,7 +5118,16 @@ function drawAll(sc, c) {
 }
 setInterval(() => NET.watch(), 1000);
 addEventListener('pagehide', () => { if (NET.peer) NET.leave(); });
+let STORY = null;
 async function boot() {
+  if (DEMO !== null) {
+    try {
+      if (DEMO === 'reset' || DEMO === 'faces') { for (const k of [SAVE_KEY, SAVE_KEY + '.backup']) localStorage.removeItem(k); if (DEMO === 'reset') history.replaceState(null, '', location.pathname + location.search.replace('storydemo=reset', 'storydemo')); }
+      const real = !localStorage.getItem(SAVE_KEY) && JSON.parse(localStorage.getItem(MAIN_KEY) || 'null'); // carry your settings into the demo slot
+      if (real && real.settings) SAVE.settings = Object.assign(SAVE.settings, real.settings);
+    } catch (e) { }
+  }
+  try { if (DEMO === null && localStorage.getItem(SLOT_KEY) === 'story' && slotSave('story')) setKeys('story'); } catch (e) { }
   loadSave(); applySettings(); MYMUSIC.load(); MYSFX.load();
   onResize(); applyGlyphSetting();
   for (const id of ['hud', 'bui', 'lobby']) { const el = $(id); let hid = el.classList.contains('hid'); new MutationObserver(() => { const h = el.classList.contains('hid'); if (hid && !h) { el.classList.add('enter'); setTimeout(() => el.classList.remove('enter'), 1100); } hid = h; }).observe(el, { attributes: true, attributeFilter: ['class'] }); } // entrance cascades play when a screen opens
@@ -4981,16 +5139,79 @@ async function boot() {
   // build the menu backdrop and draw it once while the loading screen is still up, so opening the menu doesn't freeze
   showMenuSet(); renderMenuSet(0);
   warmUp();
+  initStory();
   $('loading').classList.add('hid');
   const jc = new URLSearchParams(location.search).get('join'); if (jc) $('jcode').value = jc.toUpperCase().slice(0, 6);
   showTitle(); requestAnimationFrame(frame);
 }
+// ---------- story: the layer in story/ reaches the game only through these
+// a fight the script asks for: no guard on the map, so nothing is marked cleared and no boss flags are touched
+function storyBattle(s) {
+  if (NET.mode !== 'solo' || G.mode !== 'explore' || [...HB.values()].some(B => !B.over)) return null;
+  const crew = [SAVE.leader, ...THIEF_KEYS.filter(k => k !== SAVE.leader && (!s.party || s.party.includes(k)))];
+  const units = crew.map((k, i) => mkThiefUnit(Object.assign(unitCard(k), { pname: SAVE.name }), NET.myId, 0, NET.myId, i === 0));
+  const B = newBattle({ units: units.concat(s.foes.map(k => mkFoeUnit(k, s.lv || 1))), adv: s.adv || 'party', players: [NET.myId] });
+  HB.set(B.id, B); const ev = bStart(B); sendBattle(B, ev); scheduleAI(B, ev);
+  return B.id;
+}
+const storyPoint = d => {
+  if (!d) return null;
+  if (d.cell) return cc(d.cell[0], d.cell[1]);
+  if (d.spot) return (WORLD.spots || []).find(q => q.id === d.spot) || null;
+  const z = ZONES.find(q => q.n === d.zone); return z ? cc((z.x0 + z.x1) >> 1, (z.y0 + z.y1) >> 1) : null;
+};
+async function storyTransition(s) {
+  const move = async () => {
+    if (s.map && s.map !== MAPDEF.id) await hostTravel(s.map);
+    if (s.to) { const p = storyPoint(s.to); if (p) { PL.pos.set(p.x, 0, p.z); PL.cover = null; PL.dashTo = null; PL.C.root.position.copy(PL.pos); } }
+    G.zone = null;
+  };
+  await shatterTransition(move);
+  if (s.title) banner(s.title, 'ink', 1500);
+}
+// Story mode, between introductions: play another one (any order), or start school as someone whose week you have seen
+function storyChoose() {
+  const st = SAVE.story;
+  const rows = THIEF_KEYS.map(k => introDone(st, k)
+    ? `<button class="slant red" data-school="${k}">START SCHOOL AS ${k}<small> · intro done</small></button>`
+    : `<button class="slant" data-intro="${k}">PLAY ${k}'S INTRODUCTION</button>`).join('');
+  openModal(`<h2>BEFORE SCHOOL</h2><p>The four introductions can be played in any order.</p><div class="opts">${rows}<button class="slant" id="stMenu">MAIN MENU</button></div>`);
+  const play = k => { SAVE.leader = k; closeModal(); const p = PL.pos.clone(); spawnPlayer(p); PL.pos.copy(p); sendMyCard(); };
+  $('mpanel').querySelectorAll('[data-intro]').forEach(b => b.onclick = () => { play(b.dataset.intro); STORY.start(INTRO[SAVE.leader]); writeSave(); refreshHUD(); });
+  $('mpanel').querySelectorAll('[data-school]').forEach(b => b.onclick = () => { play(b.dataset.school); STORY.start(SCHOOL); writeSave(); refreshHUD(); placeCrew(); });
+  $('stMenu').onclick = () => { closeModal(); showMenu(); };
+}
+function initStory() {
+  STORY = createStory({
+    THREE, noOutline, markerParent: WORLD.group, glyph, reduced: reducedMotion,
+    sound: id => AUDIO.sx(id), save: () => SAVE, writeSave, solo: () => NET.mode === 'solo' && !G.duel, mapId: () => MAPDEF && MAPDEF.id,
+    release: () => { if (document.pointerLockElement) document.exitPointerLock(); showPrompt(null); PL.dashTo = null; },
+    resolve: storyPoint, distanceTo: d => { const p = storyPoint(d); return p ? Math.hypot(PL.pos.x - p.x, PL.pos.z - p.z) : null; },
+    startBattle: storyBattle, transition: storyTransition, viewer: () => SAVE.leader, heroes: () => NET.mode === 'solo' ? [SAVE.leader] : [SAVE.leader, ...[...REMOTES.values()].map(r => r.key)], dayChanged: () => refreshHUD(), choose: storyChoose, lead: k => { SAVE.leader = k; writeSave(); const p = PL.pos.clone(); spawnPlayer(p); PL.pos.copy(p); refreshHUD(); placeCrew(); },
+    coop: { hosting: () => NET.mode === 'host' && NET.story, guest: () => NET.mode === 'client' && NET.story, guests: () => [...NET.conns.keys()], name: id => (REMOTES.get(id) || {}).name || 'a player', to: (id, m) => NET.to(id, m), broadcast: m => NET.broadcast(m), send: m => NET.send(m) },
+    sceneParent: WORLD.group, toon: toonMat, position: () => PL.pos,
+    actor: (id, look, h, who) => { // townspeople: a generated body in its own colours; heroes keep their own model
+      if (who && who.hero) return makeChar('thief', who.hero);
+      if (who && who.model) { const P = TOWNLIFE.person(who.tint, h, who.model); if (P) return P; look = look || THIEVES.ACE.look; }
+      const C = makeChar('thief', 'npc_' + id, { look, h }), update = C.update;
+      const small = [['Head', .76], ['LowerArmL', .86], ['LowerArmR', .86]].map(([n, s]) => [C.bones[n], s]).filter(([b]) => b);
+      C.update = dt => { update(dt); for (const [b, s] of small) b.scale.setScalar(s); }; // after the mixer: its clips carry scale too
+      return C;
+    },
+    block: (x, z, r) => WORLD.obstacles.push({ x, z, r, kind: 'story' }), unblock: () => { WORLD.obstacles = WORLD.obstacles.filter(o => o.kind !== 'story'); },
+    mapToken: () => WORLD.loadId, onStoryMap: () => !!MAPDEF && MAPDEF.kind === 'story' && NET.mode !== 'client', goHome: () => hostTravel('town'),
+    reward: s => { if (s.yen) SAVE.yen += s.yen; for (const [k, n] of Object.entries(s.items || {})) if (ITEMS[k]) SAVE.items[k] = (SAVE.items[k] || 0) + n; AUDIO.sx('chest'); toast('Reward' + (s.yen ? ' · ¥' + s.yen.toLocaleString() : ''), 'good'); refreshHUD(); },
+  });
+  if (DEMO !== null) STORY.autoStart(DEMO === 'faces' ? 'faces' : 'demo');
+}
 // debug / test hook (used for automated checks; harmless in play)
 window.PP = {
+  get STORY() { return STORY; },
   MYMUSIC, MYSFX, AUDIO, MENUSET, GLASS, diveMove, riseMove, menuHome, crewTour,
   G, SAVE: () => SAVE, NET, BV, HB, GUARDS, WORLD, PL, THREE, MODELS, MAPS, DUNGEONS,
   travel(id, floor = 1) { return hostTravel(id, floor); }, travelMenu() { openTravel(); }, vote(v) { const b = $(v ? 'vYes' : 'vNo') || $(v ? 'vGo' : 'vStay'); if (b) { b.click(); return 'ok'; } return 'no vote'; }, daily() { return { cal: calText(), social: SAVE.social, bonds: SAVE.bonds, mood: SAVE.mood, fatigue: SAVE.fatigue, requests: SAVE.requests, spirits: SAVE.spirits, crew: (WORLD.npcs || []).map(n => n.k), spots: (WORLD.spots || []).map(s => s.id) }; }, town(type, id) { if (type === 'spot') townInteract({ type: 'spot', id }); else hangOut(id); return 'ok'; }, nextSlot() { advanceSlot(); return calText(); }, map() { return MAPDEF && { id: MAPDEF.id, floor: MAPDEF.floor, key: WORLD.mapKey, built: WORLD.built, covers: WORLD.covers.length, check: WORLD.check, gateOpen: WORLD.gateOpen, levers: WORLD.levers.length, guards: GUARDS.size, mid: [...GUARDS.values()].filter(g => g.mid).length }; }, checkWalls() { return checkWalls(); }, kick() { requestAnimationFrame(frame); return 'ok'; }, // test harness: restart the loop after swapping requestAnimationFrame in a background tab
   clips() { return { check: CLIP_CHECK, thief: MODELS.thief.clips.map(c => c.name) }; },
+  free(x, z) { const p = { x, z }; collide(p, .4); return Math.hypot(p.x - x, p.z - z) < .03; },
   tp(x, z) { PL.pos.set(x, 0, z); PL.cover = null; PL.dashTo = null; return [x, z]; }, cover() { const o = nearestCover(3); if (o) enterCover(o); return !!o; },
   battle(comp = ['monitor', 'inkhound'], adv = 'party', lv = 3) { const g = [...GUARDS.values()].find(q => q.alive && !q.battle); if (!g) return 'no guard'; g.x = PL.pos.x + 1; g.z = PL.pos.z; g.post.zone = { enc: [comp], lv }; hostEngage(g.id, NET.myId, adv); return 'ok'; },
   downAll() { for (const B of HB.values()) { for (const u of B.units) if (u.side === 1 && !u.dead) u.down = true; B.prompt = 'finisher'; B.extra = true; const a = B.units.find(u => u.side === 0 && !u.dead); B.phase = 0; B.active = a.id; a.acted = false; sendBattle(B, [{ t: 'allDown', u: a.id }, { t: 'turn', u: a.id, phase: 0, extra: true }]); return 'ok'; } return 'no battle'; },
