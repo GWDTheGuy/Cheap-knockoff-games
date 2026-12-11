@@ -320,7 +320,7 @@ export const STORY_MAPS = {
     // street furniture
     A.push(['streetlamp', 9, 6, 0, { dx: -1.4, dz: -1.4 }], ['streetlamp', 14, 6, 0, { dx: 1.4, dz: -1.4 }], ['streetlamp', 9, 11, 0, { dx: -1.4, dz: 1.4 }], ['streetlamp', 14, 11, 0, { dx: 1.4, dz: 1.4 }],
       ['post', 9, 6, 0, { dx: 1.6, dz: -1.6, h: 3, color: 0x2a2a30, flag: 0x20d0ff }], ['post', 14, 6, 0, { dx: -1.6, dz: -1.6, h: 3, color: 0x2a2a30, flag: 0xff2a7a }], ['post', 9, 11, 0, { dx: 1.6, dz: 1.6, h: 3, color: 0x2a2a30, flag: 0xffd020 }], ['post', 14, 11, 0, { dx: -1.6, dz: 1.6, h: 3, color: 0x2a2a30, flag: 0x9a40ff }],
-      ['car', 11, 4, 0, { color: 0xb02030, dz: .5 }], ['car', 12, 13, 180, { color: 0x2f5586 }], ['stall', 9, 5, 180, { dx: -1, color: 0xd98a3a }], ['stall', 14, 12, 0, { dx: 1.4, color: 0x3f6e48 }], ['vending', 8, 6, 'e', 0], ['bench', 13, 5, 180, { dz: 1.5 }], ['plant', 15, 6, 0, { dx: 1, dz: -1.2 }], ['plant', 8, 11, 0, { dx: -1, dz: 1.2 }]);
+      ['car', 11, 4, 0, { color: 0xb02030, dz: .5 }], ['car', 12, 13, 180, { color: 0x2f5586 }], ['stall', 9, 5, 180, { dx: -1, color: 0xd98a3a }], ['stall', 14, 12, 0, { dx: 1.4, color: 0x3f6e48 }], ['vending', 8, 6, 'e', 0], ['plant', 15, 6, 0, { dx: 1, dz: -1.2 }], ['plant', 8, 11, 0, { dx: -1, dz: 1.2 }]);
     // shop fronts: [model, centre x, wall line z, turn, width, how far it sticks out]. Top blocks end at z=24 and face south; bottom blocks start at z=48 and face north.
     const buildings = [
       ['arcade', 9.5, 24, 0, 11], ['konbini', 21.75, 24, 0, 11.5], ['ramen', 31.75, 24, 0, 8],
