@@ -305,6 +305,41 @@ export const STORY_MAPS = {
       ['crate', 6, 5, 8, { dz: .4, color: 0x8a6a3a }], ['rug', 7, 5, 0, { color: 0x3a2a2a, w: 4, d: 3 }], ['lantern', 3, 7, 0, { y: 3.4, color: 0xf0e0b0 }], ['lantern', 7, 7, 0, { y: 3.4, color: 0xf0e0b0 }], ['lantern', 12, 4, 0, { y: 3.4, color: 0xf0e0b0 }], ['crate', 12, 1, 15, { color: 0x6a4a2a }], ['crate', 12, 2, -10, { dx: .4, color: 0x6a4a2a }], ['door', 12, 7, 180, { dz: 1.94, dx: 1.4 }], ['desk', 1, 1, 0, { dz: -1.2, dx: -.2 }], ['chair', 2, 1, 180, { dx: -.4, dz: -.4 }],
     ],
   },
+  // A big night-time scramble crossing with four building blocks around it. The blocks are plain stand-ins for now;
+  // generated shop fronts and towers replace the `blocks` entries below.
+  st_x1: (() => {
+    const W = 24, H = 18, solid = (x, y) => y >= 1 && y <= 5 || y >= 12 && y <= 16 ? (x >= 1 && x <= 8 || x >= 15 && x <= 22) : false;
+    const grid = Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => (y === 0 || y === H - 1 || x === 0 || x === W - 1 || solid(x, y)) ? '#' : ',').join(''));
+    const NEON = [0xd8404a, 0x3a9ad8, 0xe8c040, 0x8a5ad0, 0x4ab070], A = [];
+    const road = (cx, cy, w, d, dx = 2, dz = 2) => A.push(['rug', cx, cy, 0, { color: 0x24242c, trim: 0x24242c, w, d, dx, dz, scale: 1 }]);
+    road(11, 8, 88, 24); road(11, 3, 24, 20); road(11, 14, 24, 20);
+    // zebra stripes on all four sides, then the two diagonals
+    const zebra = (cx, cy, alongX, n) => { for (let i = 0; i < n; i++) A.push(['strip', cx, cy, 0, alongX ? { w: .9, d: 7, dx: -n + 2 * i + 1, dz: 0, scale: 1 } : { w: 7, d: .9, dz: -n + 2 * i + 1, dx: 0, scale: 1 }]); };
+    zebra(11, 6, true, 12); zebra(11, 11, true, 12); zebra(8, 8, false, 8); zebra(15, 8, false, 8);
+    A.push(['strip', 11, 8, 45, { w: 34, d: 1, dx: 2, dz: 2 }], ['strip', 11, 8, -45, { w: 34, d: 1, dx: 2, dz: 2 }]);
+    // lit signs along every building face
+    let k = 0;
+    const faces = [[1, 8, 5, 'S'], [15, 22, 5, 'S'], [1, 8, 12, 'N'], [15, 22, 12, 'N'], [9, 9, 1, 'W'], [14, 14, 1, 'E']];
+    for (const [x0, x1, y, side] of faces) if (side === 'S' || side === 'N') for (let x = x0; x <= x1; x++) { const c = NEON[k++ % 5], up = side === 'N' ? -1 : 1; A.push(['block', x, y, 0, { size: [2.6, 1 + (k % 3) * .4, .16], color: c, y: 1.2 + (k % 4) * .9, dz: up * -1.95 * -1 === 0 ? 0 : (side === 'S' ? 1.96 : -1.96), scale: 1 }]); }
+    // side faces of the blocks that face the vertical streets
+    for (const [x, ys, dx] of [[8, [1, 2, 3, 4, 5, 12, 13, 14, 15, 16], 1.96], [15, [1, 2, 3, 4, 5, 12, 13, 14, 15, 16], -1.96]]) for (const y of ys) { const c = NEON[k++ % 5]; A.push(['block', x, y, 0, { size: [.16, 1.1, 2.6], color: c, y: 1.4 + (k % 4) * .9, dx, scale: 1 }]); }
+    // street furniture
+    A.push(['streetlamp', 9, 6, 0, { dx: -1.4, dz: -1.4 }], ['streetlamp', 14, 6, 0, { dx: 1.4, dz: -1.4 }], ['streetlamp', 9, 11, 0, { dx: -1.4, dz: 1.4 }], ['streetlamp', 14, 11, 0, { dx: 1.4, dz: 1.4 }],
+      ['post', 9, 6, 0, { dx: 1.6, dz: -1.6, h: 3, color: 0x2a2a30, flag: 0x20d0ff }], ['post', 14, 6, 0, { dx: -1.6, dz: -1.6, h: 3, color: 0x2a2a30, flag: 0xff2a7a }], ['post', 9, 11, 0, { dx: 1.6, dz: 1.6, h: 3, color: 0x2a2a30, flag: 0xffd020 }], ['post', 14, 11, 0, { dx: -1.6, dz: 1.6, h: 3, color: 0x2a2a30, flag: 0x9a40ff }],
+      ['car', 11, 4, 0, { color: 0xb02030, dz: .5 }], ['car', 12, 13, 180, { color: 0x2f5586 }], ['stall', 9, 5, 180, { dx: -1, color: 0xd98a3a }], ['stall', 14, 12, 0, { dx: 1.4, color: 0x3f6e48 }], ['vending', 8, 6, 'e', 0], ['bench', 13, 5, 180, { dz: 1.5 }], ['plant', 15, 6, 0, { dx: 1, dz: -1.2 }], ['plant', 8, 11, 0, { dx: -1, dz: 1.2 }]);
+    return {
+      n: 'SCRAMBLE CROSSING', sub: 'Tokyo', music: 'explore', spawn: [11, 8], district: true, wallH: 2.4, sky: 0x9ac8f0, floorStyle: 'pave',
+      theme: { floor: '#6a6872', floor2: '#4a4852', wall: '#b8aca0', trim: '#8a6a5a', accent: '#ffe8c0', cover: '#a89c90', safe: '#6a6872', fog: 0x9ac8f0 },
+      grid,
+      zones: [
+        { n: 'THE CROSSING', x0: 9, x1: 14, y0: 6, y1: 11 },
+        { n: 'EAST-WEST STREET', x0: 1, x1: 22, y0: 6, y1: 11 },
+        { n: 'NORTH STREET', x0: 9, x1: 14, y0: 1, y1: 5 },
+        { n: 'SOUTH STREET', x0: 9, x1: 14, y0: 12, y1: 16 },
+      ],
+      assets: A,
+    };
+  })(),
   st_a1: {
     n: 'HARBOUR LANE', sub: 'Kitakyushu', music: 'calm', spawn: [2, 6],
     assets: [['vending', 6, 5, 'n', 0], ['shelf', 3, 1, 'n', .6], ['shelf', 5, 10, 's', 0]],

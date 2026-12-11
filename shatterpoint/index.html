@@ -554,7 +554,7 @@ const BIND = {
   prevT: { k: ['KeyQ'], b: [4] }, nextT: { k: ['KeyE'], b: [5] },
   // exploration
   interact: { k: ['KeyF', 'KeyE'], b: [0] }, ambush: { k: ['KeyF'], b: [2] }, cover: { k: ['KeyC'], b: [1] }, dash: { k: ['ShiftLeft', 'ShiftRight'], b: [7, 10] }, jump: { k: ['Space'], b: [3] },
-  pause: { k: ['Escape'], b: [9] }, music: { k: ['KeyM'], b: [8] },
+  pause: { k: ['Escape'], b: [9] }, music: { k: ['KeyM'], b: [8] }, phone: { k: ['KeyP'], b: [] },
 };
 const inp = {
   hit(a) { const d = BIND[a]; return d.k.some(k => INPUT.hits.has(k)) || d.b.some(b => INPUT.padHits.has(b)); },
@@ -2191,6 +2191,7 @@ function updateExplore(dt) {
   const mag = Math.min(1, Math.hypot(mx, mz));
   const fwd = new THREE.Vector3(-Math.sin(PL.yaw), 0, -Math.cos(PL.yaw)), right = new THREE.Vector3(-fwd.z, 0, fwd.x);
   const dir = fwd.multiplyScalar(mz).add(right.multiplyScalar(mx)); if (dir.lengthSq() > 0) dir.normalize();
+  if (inp.hit('phone') && !STORY.blocking()) { openPhone(); return; }
   const coverHit = inp.hit('cover');
   if (PL.dashTo) { // cover-to-cover sprint
     const D = PL.dashTo; D.t = Math.min(1, D.t + dt / D.dur); const e = D.t * (2 - D.t);
@@ -3993,6 +3994,7 @@ const NET = {
       case 'sack': if (this.conns.has(id)) STORY.coop.ack(id, num(m.n)); break;
       case 'sbusy': if (this.conns.has(id)) STORY.coop.busy(id, num(m.n)); break;
       case 'ballot': if (VOTE.cur && VOTE.cur.ballot) VOTE.cur.ballot(id, !!m.v); break;
+      case 'req': if (this.conns.has(id)) hostRequest(id, m); break;
     }
   },
   async join(code, onWelcome, onErr) {
@@ -4020,12 +4022,13 @@ const NET = {
   handle(m) {
     if (!m || typeof m.t !== 'string') return;
     if (G.mapLoading && ['chest', 'lever', 'mid', 'boss', 'g'].includes(m.t)) { if (m.t !== 'g') G.mapQueue.push(m); return; }
+    if (['chest', 'lever', 'mid', 'boss'].includes(m.t) && !inSharedWorld()) return; // someone else's Palace: nothing here to open
     switch (m.t) {
       case 'roster': { for (const p of m.players || []) if (p.id !== this.myId) { const r = REMOTES.get(p.id); if (!r) upsertRemote(p.id, safeName(p.name), safeKey(p.key)); else if (r.key !== safeKey(p.key)) { r.key = safeKey(p.key); rebuildRemote(r); } } for (const id of [...REMOTES.keys()]) if (!(m.players || []).some(p => p.id === id)) removeRemote(id); renderLobbyPlayers(); break; }
       case 'join': if (m.id !== this.myId && !REMOTES.has(m.id)) { upsertRemote(m.id, safeName(m.name), safeKey(m.key)); toast(safeName(m.name) + ' joined the party', 'good'); } break;
       case 'leave': { const r = REMOTES.get(m.id); if (r) toast(r.name + ' left', ''); removeRemote(m.id); renderLobbyPlayers(); break; }
       case 'go': if (!G.duel) startHeist(); break;
-      case 'ps': for (const [id, x, z, ry, a, h, b] of m.list || []) { if (id === this.myId) continue; const r = REMOTES.get(id); if (r) applyRemotePos(r, { x, z, ry, a, h, b }); } break;
+      case 'ps': for (const [id, x, z, ry, a, h, b, k] of m.list || []) { if (id === this.myId) continue; const r = REMOTES.get(id); if (r) applyRemotePos(r, { x, z, ry, a, h, b, k }); } break;
       case 'g': if (m.k === WORLD.mapKey) applyGuardsSnapshot(m.list || []); break;
       case 'lever': pullLeverLocal(String(m.id), m.by === this.myId); break;
       case 'mid': killMid(); markCleared('mid'); break;
@@ -4033,7 +4036,7 @@ const NET = {
       case 'chest': openChestLocal(m.id, m.by === this.myId); break;
       case 'heat': G.heat = clamp(num(m.v), 0, 100); refreshHUD(); break;
       case 'spotted': if (m.pid === this.myId) { AUDIO.sx('spot'); toast('SPOTTED!', 'bad'); } break;
-      case 'busted': busted(); break;
+      case 'busted': if (inSharedWorld()) busted(); break;
       case 'boss': G.bossDone = !!m.done; if (m.done) markCleared('ruler'); break;
       case 'bstate': onBattleMsg(m); break;
       case 'duel': G.duel = true; break;
@@ -4087,27 +4090,33 @@ function rebuildRemote(r) {
   r.C = makeChar('thief', r.key); r.C.showWeapon('melee'); const lab = textSprite(r.name, '#fff', 'rgba(230,0,18,.9)', .9); lab.position.y = r.C.h + .45; r.C.root.add(lab); WORLD.group.add(r.C.root); r.anim = '';
 }
 function removeRemote(id) { const r = REMOTES.get(id); if (r && r.C) WORLD.group.remove(r.C.root); REMOTES.delete(id); }
-function applyRemotePos(r, m) { r.tpos.set(num(m.x), 0, num(m.z)); r.try = num(m.ry); r.a = typeof m.a === 'string' ? m.a.slice(0, 8) : 'idle'; r.hidden = !!m.h; r.battle = !!m.b; r.dash = !!m.d; if (!r.seen) { r.pos.copy(r.tpos); r.ry = r.try; r.seen = true; } }
+function applyRemotePos(r, m) { const k = typeof m.k === 'string' ? m.k.slice(0, 40) : null; if (k !== r.map) { r.map = k; r.seen = false; } r.tpos.set(num(m.x), 0, num(m.z)); r.try = num(m.ry); r.a = typeof m.a === 'string' ? m.a.slice(0, 8) : 'idle'; r.hidden = !!m.h; r.battle = !!m.b; r.dash = !!m.d; if (!r.seen) { r.pos.copy(r.tpos); r.ry = r.try; r.seen = true; } }
 function updateRemotes(dt) {
   for (const r of REMOTES.values()) {
     if (!r.C) rebuildRemote(r); if (!r.C) continue;
     r.pos.lerp(r.tpos, Math.min(1, dt * 10)); r.ry += angDiff(r.ry, r.try) * Math.min(1, dt * 10);
-    r.C.root.position.copy(r.pos); r.C.root.rotation.y = r.ry; r.C.root.visible = !r.battle;
+    r.C.root.position.copy(r.pos); r.C.root.rotation.y = r.ry; r.C.root.visible = !r.battle && (!r.map || r.map === WORLD.mapKey);
     const a = ['idle', 'run', 'cover', 'jump'].includes(r.a) ? r.a : 'idle'; if (r.anim !== a) { r.anim = a; r.C.play(a); }
     r.C.update(dt);
   }
 }
 // everyone walking around the hotel, as the host's guard AI sees them
 function allExplorers() {
-  const L = [{ id: NET.myId, x: PL.pos.x, z: PL.pos.z, hidden: PL.hidden, dash: PL.dash, battle: G.mode !== 'explore' }];
-  for (const r of REMOTES.values()) if (r.seen) L.push({ id: r.id, x: r.pos.x, z: r.pos.z, hidden: r.hidden, dash: r.dash, battle: r.battle });
+  const L = [{ id: NET.myId, k: WORLD.mapKey, x: PL.pos.x, z: PL.pos.z, hidden: PL.hidden, dash: PL.dash, battle: G.mode !== 'explore' }];
+  for (const r of REMOTES.values()) if (r.seen && (!r.map || r.map === WORLD.mapKey)) L.push({ id: r.id, x: r.pos.x, z: r.pos.z, hidden: r.hidden, dash: r.dash, battle: r.battle });
+  return L;
+}
+// everyone, wherever they are, for the position messages (guards and fights use allExplorers, which only has this map)
+function syncList() {
+  const L = [{ id: NET.myId, k: WORLD.mapKey, x: PL.pos.x, z: PL.pos.z, hidden: PL.hidden, dash: PL.dash, battle: G.mode !== 'explore' }];
+  for (const r of REMOTES.values()) if (r.seen) L.push({ id: r.id, k: r.map || WORLD.mapKey, x: r.pos.x, z: r.pos.z, hidden: r.hidden, dash: r.dash, battle: r.battle });
   return L;
 }
 function netTick(dt) {
   NET.tick -= dt; if (NET.tick > 0) return; NET.tick = .1;
-  if (NET.mode === 'client') NET.send({ t: 'p', x: +PL.pos.x.toFixed(2), z: +PL.pos.z.toFixed(2), ry: +PL.ry.toFixed(2), a: PL.anim, h: PL.hidden ? 1 : 0, d: PL.dash ? 1 : 0, b: G.mode !== 'explore' ? 1 : 0 });
+  if (NET.mode === 'client') NET.send({ t: 'p', k: WORLD.mapKey, x: +PL.pos.x.toFixed(2), z: +PL.pos.z.toFixed(2), ry: +PL.ry.toFixed(2), a: PL.anim, h: PL.hidden ? 1 : 0, d: PL.dash ? 1 : 0, b: G.mode !== 'explore' ? 1 : 0 });
   else if (NET.mode === 'host') {
-    NET.broadcast({ t: 'ps', list: allExplorers().map(p => [p.id, +p.x.toFixed(2), +p.z.toFixed(2), p.id === NET.myId ? +PL.ry.toFixed(2) : +(REMOTES.get(p.id) || {}).try || 0, p.id === NET.myId ? PL.anim : (REMOTES.get(p.id) || {}).a || 'idle', p.hidden ? 1 : 0, p.battle ? 1 : 0]) });
+    NET.broadcast({ t: 'ps', list: syncList().map(p => [p.id, +p.x.toFixed(2), +p.z.toFixed(2), p.id === NET.myId ? +PL.ry.toFixed(2) : +(REMOTES.get(p.id) || {}).try || 0, p.id === NET.myId ? PL.anim : (REMOTES.get(p.id) || {}).a || 'idle', p.hidden ? 1 : 0, p.battle ? 1 : 0, p.k]) });
     NET.broadcast({ t: 'g', k: WORLD.mapKey, list: guardsSnapshot() });
   }
 }
@@ -4128,7 +4137,7 @@ function addHeat(v) {
 function busted() { if (G.mode !== 'explore') return; banner('SECURITY LOCKDOWN!', 'ink', 1500); AUDIO.sx('alarm'); const s = WORLD.save[0]; if (s) PL.pos.set(s.x + 2, 0, s.z + 1.5); else PL.pos.copy(spawnPoint().p); PL.cover = null; PL.dashTo = null; toast('Heat maxed out. Regroup in the safe room.', 'bad'); }
 // ---------------------------------------------------------------- host: battles
 function netEngage(gid, adv) { if (NET.isHost()) hostEngage(gid, NET.myId, adv); else NET.send({ t: 'engage', gid, adv, k: WORLD.mapKey }); }
-function explorerPos(pid) { if (pid === NET.myId) return { x: PL.pos.x, z: PL.pos.z, battle: G.mode !== 'explore' }; const r = REMOTES.get(pid); return r ? { x: r.pos.x, z: r.pos.z, battle: r.battle } : null; }
+function explorerPos(pid) { if (pid === NET.myId) return { x: PL.pos.x, z: PL.pos.z, battle: G.mode !== 'explore' }; const r = REMOTES.get(pid); if (r && r.map && r.map !== WORLD.mapKey) return null; return r ? { x: r.pos.x, z: r.pos.z, battle: r.battle } : null; }
 function playerCard(pid) { if (pid === NET.myId) return Object.assign(unitCard(SAVE.leader), { pname: SAVE.name }); const r = REMOTES.get(pid); return r && r.card ? Object.assign({}, r.card, { pname: r.name }) : null; }
 function hostEngage(gid, pid, adv) {
   const ip = explorerPos(pid); if (!ip || ip.battle) return;
@@ -4888,7 +4897,7 @@ function startHeist() {
 // ---------- maps: state, travel, progress
 function worldState() { return { map: { id: MAPDEF.id, floor: MAPDEF.floor, seed: MAPDEF.seed || 1 }, chests: WORLD.chests.filter(q => q.open).map(q => q.id), levers: WORLD.levers.filter(q => q.pulled).map(q => q.id), mid: [...GUARDS.values()].some(g => g.mid && !g.alive), heat: G.heat, bossDone: G.bossDone, heistDone: G.heistDone, time: { day: SAVE.day, slot: SAVE.slot } }; }
 async function applyWorldState(w) {
-  const mp = w.map || {}, id = (MAPS[mp.id] || DUNGEONS[mp.id]) ? mp.id : 'academy';
+  const mp = w.map || {}, id = (MAPS[mp.id] || DUNGEONS[mp.id] || (STORY_MAPS[mp.id] || {}).district) ? mp.id : 'academy';
   G.mapLoading = true; G.mapQueue = [];
   try { await loadMap(id, clamp(Math.floor(num(mp.floor)) || 1, 1, 99), Math.floor(num(mp.seed)) || 1); } finally { G.mapLoading = false; }
   if (w.time) G.hostTime = { day: Math.max(1, Math.floor(num(w.time.day, 1))), slot: w.time.slot ? 1 : 0 };
@@ -4916,6 +4925,70 @@ async function hostTravel(id, floor = 1) {
 async function clientTravel(m) { const away = !!MAPDEF && MAPDEF.kind !== 'hub'; await applyWorldState(m.world || {}); if (MAPDEF.kind === 'hub' && away) comeHome(); arriveOnMap(); }
 function arriveOnMap() {
   if (G.mode === 'explore' || G.mode === 'battle') { closeModal(); spawnPlayer(); for (const r of REMOTES.values()) { r.seen = false; rebuildRemote(r); } G.zone = null; refreshHUD(); banner(MAPDEF.n, '', 1500); if (MAPDEF.lore && MAPDEF.floor <= 1) setTimeout(() => toast(MAPDEF.lore, ''), 1600); }
+}
+// ---------- the phone: a city map. Places without guards (the town and the districts) are per player and load locally.
+// Palaces and dungeons are one shared world run by the host, so going there asks the whole crew.
+const DISTRICTS = [
+  { id: 'town', n: 'HOME TOWN', sub: 'Safe room, shops, friends', x: 16, y: 56 },
+  { id: 'st_x1', n: 'SCRAMBLE CROSSING', sub: 'Shops and a very big crosswalk', x: 40, y: 34, dev: true },
+];
+{ const st = document.createElement('style'); st.textContent = `
+.phone{position:relative;width:min(92vw,720px);height:min(62vh,430px);margin:.4em auto;background:linear-gradient(160deg,#10183a,#1b2a5a);border:3px solid #ffe600;border-radius:14px;overflow:hidden}
+.phone svg{position:absolute;inset:0;width:100%;height:100%}
+.phone .pn{position:absolute;transform:translate(-50%,-50%);min-width:9.5em;padding:.45em .7em;text-align:center;background:#0b0f26;border:2px solid #fff;color:#fff;font:700 .85em var(--f,sans-serif);cursor:pointer;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%)}
+.phone .pn small{display:block;font-weight:400;opacity:.75;font-size:.78em}
+.phone .pn.here{background:#e60012;border-color:#ffe600}
+.phone .pn.pal{border-color:#ff6070}.phone .pn.dun{border-color:#6ad0ff}
+.phone .pn[disabled]{opacity:.45;cursor:default}
+.phone .pn i{display:block;font-style:normal;color:#ffe600;font-size:.78em;margin-top:.2em}
+@media (prefers-reduced-motion:no-preference){.phone .pn{transition:transform .12s}.phone .pn:not([disabled]):hover{transform:translate(-50%,-50%) scale(1.06)}}
+`; document.head.appendChild(st); }
+function phoneBlocked() {
+  if (G.mode !== 'explore') return 'Not now.';
+  if ([...HB.values()].some(B => !B.over)) return 'Finish the fight first.';
+  if (STORY.locked('travel') || SAVE.mode === 'story' && STORY.state().active) return 'Finish what you are doing first.';
+  return '';
+}
+function inSharedWorld() { return !!MAPDEF && (MAPDEF.kind === 'palace' || MAPDEF.kind === 'dungeon'); }
+async function goDistrict(id) {
+  const why = phoneBlocked(); if (why) { toast(why, ''); return; }
+  if (inSharedWorld()) { toast('You are in a Palace. Heading back is the crew\'s call.', ''); return; }
+  if (MAPDEF && MAPDEF.id === id) { closeModal(); return; }
+  closeModal(); G.mapLoading = true; G.mapQueue = [];
+  try { await loadMap(id); } finally { G.mapLoading = false; }
+  if (NET.mode !== 'client' && MAPS[id]) { SAVE.lastMap = id; writeSave(); }
+  G.heat = 0; arriveOnMap();
+}
+function askCrew(id, fl = 1) {
+  const why = phoneBlocked(); if (why) { toast(why, ''); return; }
+  closeModal();
+  if (NET.mode === 'client') { NET.send({ t: 'req', id, fl }); toast('Asking the crew...', ''); return; }
+  teamVote(id, fl).then(ok => { if (ok) hostTravel(id, fl); });
+}
+function hostRequest(pid, m) {
+  if (NET.mode !== 'host') return;
+  const id = String(m.id || ''), fl = clamp(Math.floor(num(m.fl)) || 1, 1, 99);
+  const ok = MAPS[id] ? (MAPS[id].kind === 'hub' || palaceUnlocked(id)) : DUNGEONS[id] ? dungeonUnlocked(id) : false; if (!ok) return;
+  if (VOTE.cur || phoneBlocked()) { NET.to(pid, { t: 'refused', why: 'busy' }); return; }
+  const r = REMOTES.get(pid); toast((r ? r.name : 'A player') + ' wants to go to ' + voteName(id, fl), '');
+  teamVote(id, fl).then(go => { if (go) hostTravel(id, fl); });
+}
+function openPhone() {
+  const why = phoneBlocked(); if (why) { toast(why, ''); return; }
+  const shared = inSharedWorld(), dev = new URLSearchParams(location.search).has('districts');
+  const where = new Map();
+  const mark = (key, name) => { const k = String(key || '').split(':')[0]; where.set(k, (where.get(k) || []).concat(name)); };
+  mark(WORLD.mapKey, 'You'); for (const r of REMOTES.values()) if (r.map) mark(r.map, r.name); else mark(WORLD.mapKey, r.name);
+  const chips = id => (where.get(id) || []).map(n => esc(n)).join(', ');
+  const nodes = [], lines = [];
+  const node = (id, cls, n, sub, x, y, ok, act) => { const here = (where.get(id) || []).length ? `<i>${chips(id)}</i>` : ''; nodes.push(`<button class="pn ${cls} ${MAPDEF && MAPDEF.id === id ? 'here' : ''}" ${ok ? '' : 'disabled'} data-ph="${id}" data-act="${act}" style="left:${x}%;top:${y}%">${esc(n)}<small>${esc(sub)}</small>${here}</button>`); lines.push([x, y]); };
+  for (const D of DISTRICTS) { if (D.dev && !dev) continue; const home = D.id === 'town' && shared; node(D.id, '', D.n, home ? 'Crew goes home together' : D.sub, D.x, D.y, home || !shared, home ? 'crew' : 'go'); }
+  PALACE_ORDER.forEach((id, i) => { const M = MAPS[id], ok = palaceUnlocked(id); node(id, 'pal', M.n, ok ? 'Palace · asks the crew' : 'Locked', 58 + (i % 3) * 17, 20 + Math.floor(i / 3) * 26, ok, 'crew'); });
+  Object.keys(DUNGEONS).forEach((id, j) => { const D = DUNGEONS[id], ok = dungeonUnlocked(id); node(id, 'dun', D.n, ok ? 'Dungeon · asks the crew' : 'Locked', 40 + j * 28, 82, ok, 'crew'); });
+  const svg = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><g stroke="#ffe600" stroke-width=".5" fill="none" opacity=".6">${lines.slice(1).map(([x, y]) => `<line x1="${lines[0][0]}" y1="${lines[0][1]}" x2="${x}" y2="${y}"/>`).join('')}</g></svg>`;
+  openModal(`<h2>PHONE · CITY MAP</h2><p style="opacity:.8">${esc(calText())}. Walk anywhere you like. Palaces and dungeons need everyone's yes.</p><div class="phone">${svg}${nodes.join('')}</div><div class="opts"><button class="slant" id="phClose">CLOSE</button></div>`);
+  $('mpanel').querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { if (b.disabled) return; const id = b.dataset.ph; if (b.dataset.act === 'go') goDistrict(id); else askCrew(id, 1); });
+  $('phClose').onclick = closeModal;
 }
 function openTravel() {
   if (STORY.locked('travel')) { toast('Not now. Finish what you are doing first.', ''); return; }
@@ -5199,13 +5272,13 @@ function initStory() {
       return C;
     },
     block: (x, z, r) => WORLD.obstacles.push({ x, z, r, kind: 'story' }), unblock: () => { WORLD.obstacles = WORLD.obstacles.filter(o => o.kind !== 'story'); },
-    mapToken: () => WORLD.loadId, onStoryMap: () => !!MAPDEF && MAPDEF.kind === 'story' && NET.mode !== 'client', goHome: () => hostTravel('town'),
+    mapToken: () => WORLD.loadId, onStoryMap: () => !!MAPDEF && MAPDEF.kind === 'story' && !MAPDEF.district && NET.mode !== 'client', goHome: () => hostTravel('town'),
     reward: s => { if (s.yen) SAVE.yen += s.yen; for (const [k, n] of Object.entries(s.items || {})) if (ITEMS[k]) SAVE.items[k] = (SAVE.items[k] || 0) + n; AUDIO.sx('chest'); toast('Reward' + (s.yen ? ' · ¥' + s.yen.toLocaleString() : ''), 'good'); refreshHUD(); },
   });
   if (DEMO !== null) STORY.autoStart(DEMO === 'faces' ? 'faces' : 'demo');
 }
 // debug / test hook (used for automated checks; harmless in play)
-window.PP = {
+window.PP = { REMOTES,
   get STORY() { return STORY; },
   MYMUSIC, MYSFX, AUDIO, MENUSET, GLASS, diveMove, riseMove, menuHome, crewTour,
   G, SAVE: () => SAVE, NET, BV, HB, GUARDS, WORLD, PL, THREE, MODELS, MAPS, DUNGEONS,
